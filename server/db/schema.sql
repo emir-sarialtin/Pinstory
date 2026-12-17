@@ -1,0 +1,61 @@
+-- Pinstory database (DRAFT)
+-- Only the tables the year review needs. Deniz will merge this with the
+-- full schema (friendships, shared memories, time capsules ...).
+-- Run it once in Supabase > SQL editor.
+
+CREATE TABLE IF NOT EXISTS users (
+  id            SERIAL PRIMARY KEY,
+  username      VARCHAR(40)  UNIQUE NOT NULL,
+  email         VARCHAR(120) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role          VARCHAR(10)  NOT NULL DEFAULT 'user', -- 'user' | 'admin'
+  avatar_url    TEXT,
+  bio           TEXT,
+  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS maps (
+  id         SERIAL PRIMARY KEY,
+  owner_id   INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      VARCHAR(80) NOT NULL,
+  privacy    VARCHAR(10) NOT NULL DEFAULT 'private', -- 'public' | 'friends' | 'private'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS memories (
+  id          SERIAL PRIMARY KEY,
+  map_id      INT NOT NULL REFERENCES maps(id) ON DELETE CASCADE,
+  owner_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title       VARCHAR(120) NOT NULL,
+  note        TEXT,
+  memory_date DATE NOT NULL,
+  lat         DOUBLE PRECISION NOT NULL,
+  lng         DOUBLE PRECISION NOT NULL,
+  place_name  VARCHAR(120),            -- what the user typed ("Kordon")
+  district    VARCHAR(80),             -- filled automatically from lat/lng ("Konak")
+  city        VARCHAR(80),             -- filled automatically from lat/lng ("İzmir")
+  emotion     VARCHAR(20),             -- nostalji | mutluluk | huzun | ask | heyecan | huzur
+  tags        TEXT[] NOT NULL DEFAULT '{}', -- e.g. {mezuniyet, dogum-gunu}
+  photo_url   TEXT,
+  music_url   TEXT,                    -- spotify / youtube link
+  privacy     VARCHAR(10) NOT NULL DEFAULT 'private',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS memories_owner_date_idx ON memories (owner_id, memory_date);
+
+-- "rehber": people you tag in memories.
+-- A person can be a friend who uses Pinstory (friend_user_id) or just a name.
+CREATE TABLE IF NOT EXISTS people (
+  id             SERIAL PRIMARY KEY,
+  owner_id       INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name           VARCHAR(80) NOT NULL,
+  friend_user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  UNIQUE (owner_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS memory_people (
+  memory_id INT NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+  person_id INT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  PRIMARY KEY (memory_id, person_id)
+);
