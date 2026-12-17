@@ -1,0 +1,16 @@
+# dependencies
+node_modules/
+
+# env files (never push secrets!)
+.env
+.env.local
+.env.*.local
+
+# build output
+dist/
+build/
+
+# logs and os stuff
+*.log
+.DS_Store
+.vscode/
