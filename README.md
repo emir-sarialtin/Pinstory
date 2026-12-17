@@ -53,6 +53,17 @@ npm run dev
 
 Open http://localhost:5173. The home page shows if the server is reachable.
 
+## Year review (Yıl Özeti)
+
+Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
+uses sample data from `server/src/data/demoMemories.js`, so it works without a database or login.
+
+- `GET /api/year-review/:year` (login needed) and `GET /api/year-review/demo/:year`
+- Captions are picked by rules, no AI: special tags (`mezuniyet`, `dogum-gunu`, `kutlama`, `veda`, `vefat`)
+  > the person you spent the most time with > the memory's emotion. See `server/src/services/yearReview.js`.
+- Tables it needs (emotion, district, tagged people): `server/db/schema.sql` (draft).
+- `server/src/services/geocode.js` fills district/city from lat/lng; call it when a memory is saved.
+
 ## Rules for us
 
 - Never push `.env` files, only `.env.example`.
