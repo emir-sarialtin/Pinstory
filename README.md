@@ -53,6 +53,19 @@ npm run dev
 
 Open http://localhost:5173. The home page shows if the server is reachable.
 
+## Memory map (Anı Haritası)
+
+Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample data from
+`GET /api/memories/demo`, so it works without a database or login.
+
+- Pins are colored by emotion, nearby pins are grouped when zoomed out.
+- Filters: year, emotion, person.
+- Click on the map → "Buraya anı ekle" → short form → the new pin appears. For now it is only kept
+  in the page (lost on refresh) until the memories API exists (issue #8).
+- Expected shape of one memory from `GET /api/memories` (issue #8 should return the same):
+  `{ id, title, note, date: 'YYYY-MM-DD', lat, lng, placeName, district, city, emotion, tags, people, photoUrl, musicUrl, privacy }`
+  (`toMemoryJson` in `server/src/controllers/memoryController.js` already does this conversion).
+
 ## Year review (Yıl Özeti)
 
 Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
