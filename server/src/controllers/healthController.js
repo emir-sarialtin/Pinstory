@@ -4,7 +4,7 @@ const db = require('../config/db')
 function getHealth(req, res) {
   // if there is no db url yet, just say server is ok
   if (!process.env.DATABASE_URL) {
-    return res.json({ status: 'ok', db: 'not configured' })
+    return res.json({ status: 'ok', db: db.embedded ? 'local' : 'not configured' })
   }
 
   db.query('SELECT 1', function (err) {
