@@ -10,6 +10,7 @@ import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/m
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
 import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
 import NewMemoryForm from '../components/memoryMap/NewMemoryForm.jsx'
+import KeepSelectedVisible from '../components/memoryMap/KeepSelectedVisible.jsx'
 import '../components/memoryMap/memoryMap.css'
 
 const IZMIR = [38.42, 27.14]
@@ -41,25 +42,6 @@ function FitToMemories({ memories, fitKey }) {
     // only refit when fitKey changes, not when a memory is added
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, map])
-
-  return null
-}
-
-// move the map so the selected pin is not hidden behind the card
-// (card is on the right on desktop, at the bottom on phones)
-function KeepSelectedVisible({ memory }) {
-  const map = useMap()
-
-  useEffect(() => {
-    if (!memory) return
-    const size = map.getSize()
-    const narrow = size.x < 640
-    const pin = map.latLngToContainerPoint([memory.lat, memory.lng])
-    const target = narrow ? { x: size.x / 2, y: size.y * 0.22 } : { x: (size.x - 340) / 2, y: size.y / 2 }
-    // only move if the pin is under the card
-    const hidden = narrow ? pin.y > size.y * 0.4 : pin.x > size.x - 360
-    if (hidden) map.panBy([pin.x - target.x, pin.y - target.y], { duration: 0.5 })
-  }, [memory, map])
 
   return null
 }

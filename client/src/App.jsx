@@ -6,6 +6,9 @@ import Home from './pages/Home.jsx'
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
 // leaflet is only needed on the map page
 const MemoryMap = lazy(() => import('./pages/MemoryMap.jsx'))
+const FriendMap = lazy(() => import('./pages/FriendMap.jsx'))
+const Friends = lazy(() => import('./pages/Friends.jsx'))
+const Profile = lazy(() => import('./pages/Profile.jsx'))
 
 // all pages are listed here
 function App() {
@@ -14,6 +17,9 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/map" element={<MemoryMap />} />
+        <Route path="/friends" element={<Friends />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/u/:userId" element={<FriendMap />} />
         <Route path="/year-review" element={<YearReview />} />
       </Routes>
     </Suspense>

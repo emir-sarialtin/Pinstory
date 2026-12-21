@@ -18,6 +18,8 @@ function Home() {
       <p className="text-gray-500">server: {status}</p>
       <Link to="/map" className="underline">Anı Haritası (demo)</Link>
       <Link to="/year-review" className="underline">Yıl Özeti (demo)</Link>
+      <Link to="/friends" className="underline">Arkadaşlar (demo)</Link>
+      <Link to="/profile" className="underline">Profil (demo)</Link>
     </main>
   )
 }

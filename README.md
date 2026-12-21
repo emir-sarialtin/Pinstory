@@ -66,6 +66,13 @@ Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample da
   `{ id, title, note, date: 'YYYY-MM-DD', lat, lng, placeName, district, city, emotion, tags, people, photoUrl, musicUrl, privacy }`
   (`toMemoryJson` in `server/src/controllers/memoryController.js` already does this conversion).
 
+## Friends, profile and shared memories
+
+Pages: `/friends`, `/profile`, `/u/:userId` (someone's map). Until the API exists (issue #8) they run on
+demo data saved in the browser. Use "Demo kullanıcı" in the top bar to act as another person (for example,
+send a request as Burcu, then switch to Deniz and accept it). "Sıfırla" restores the sample data.
+The endpoints and privacy rules the backend needs are in `docs/social-api.md`.
+
 ## Year review (Yıl Özeti)
 
 Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
