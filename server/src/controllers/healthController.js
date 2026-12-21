@@ -9,6 +9,7 @@ function getHealth(req, res) {
 
   db.query('SELECT 1', function (err) {
     if (err) {
+      console.error('Database health check failed', err.code || err.name)
       return res.json({ status: 'ok', db: 'error' })
     }
     res.json({ status: 'ok', db: 'connected' })
