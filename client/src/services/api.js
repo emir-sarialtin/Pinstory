@@ -27,3 +27,17 @@ export function getMemories({ demo = false, token } = {}) {
     return res.json()
   })
 }
+
+export async function api(path, method = 'GET', body) {
+  const token = localStorage.getItem('token')
+  const response = await fetch(API_URL + '/api/' + path, {
+    method,
+    headers: {
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error(String(response.status))
+  if (response.status !== 204) return response.json()
+}
