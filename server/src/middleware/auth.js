@@ -1,22 +1,33 @@
 const jwt = require('jsonwebtoken')
-
-// checks the "Authorization: Bearer <token>" header
-// put this before any route that needs a logged in user
-function requireAuth(req, res, next) {
-  const header = req.headers.authorization || ''
-  const token = header.split(' ')[1]
-
-  if (!token) {
-    return res.status(401).json({ message: 'no token' })
-  }
-
-  jwt.verify(token, process.env.JWT_SECRET, function (err, payload) {
-    if (err) {
-      return res.status(401).json({ message: 'invalid token' })
-    }
-    req.user = payload
-    next()
-  })
+const db = require('../config/db')
+const { check } = require('../utils')
+function secret() {
+  const key = process.env.JWT_SECRET
+  check(key?.length >= 32, 503, 'Authentication is not configured')
+  return key
 }
-
+async function requireAuth(req, res, next) {
+  const key = secret()
+  let payload
+  try {
+    payload = jwt.verify(/^Bearer (\S+)$/.exec(req.headers.authorization)?.[1], key, {
+      algorithms: ['HS256'],
+    })
+  } catch {
+    return res.status(401).json({ message: 'Sign in required' })
+  }
+  req.user = (
+    await db.query(
+      'SELECT id,username,email,role,bio,avatar_url AS "avatarKey" FROM users WHERE id=$1',
+      [payload.id],
+    )
+  ).rows[0]
+  check(req.user, 401, 'Account unavailable')
+  next()
+}
+requireAuth.sign = (id) => jwt.sign({ id }, secret(), { expiresIn: '12h' })
+requireAuth.admin = (req, res, next) => {
+  check(req.user.role === 'admin', 403, 'Admin only')
+  next()
+}
 module.exports = requireAuth
