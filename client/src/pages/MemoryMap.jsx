@@ -80,12 +80,26 @@ function MemoryMap() {
   const [formOpen, setFormOpen] = useState(false)
 
   useEffect(() => {
+    // if the checkbox is toggled again before the answer comes, ignore the old answer
+    let ignore = false
     setLoading(true)
     setError('')
+    setSelectedId(null)
     getMemories({ demo, token })
-      .then(setMemories)
-      .catch(() => setError(demo ? 'Anılar yüklenemedi. Sunucu çalışıyor mu?' : 'Anıların yüklenemedi.'))
-      .finally(() => setLoading(false))
+      .then((list) => {
+        if (!ignore) setMemories(list)
+      })
+      .catch(() => {
+        if (ignore) return
+        setMemories([]) // do not keep showing the previous (e.g. demo) pins under an error
+        setError(demo ? 'Anılar yüklenemedi. Sunucu çalışıyor mu?' : 'Anıların yüklenemedi.')
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false)
+      })
+    return () => {
+      ignore = true
+    }
   }, [demo, token])
 
   const options = useMemo(() => getFilterOptions(memories), [memories])
@@ -115,7 +129,8 @@ function MemoryMap() {
       ...data,
     }
     setMemories((list) => [...list, memory])
-    setFilters(EMPTY_FILTERS) // so the new pin is not hidden by a filter
+    // clear the filters only if they would hide the new pin
+    if (filterMemories([memory], filters).length === 0) setFilters(EMPTY_FILTERS)
     cancelDraft()
     setSelectedId(memory.id)
   }
