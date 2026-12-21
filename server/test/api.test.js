@@ -58,8 +58,9 @@ test('Pinstory API', async (t) => {
     await call(null, 'POST', 'auth/login', 200, user)
     await call(null, 'POST', 'auth/register', 409, user)
     await call(a, 'GET', 'admin/users', 403)
-    await call(a, 'PATCH', 'profile', 200, { bio: 'Hello' })
+    await call(a, 'PATCH', 'profile', 200, { bio: 'Hello', name: 'Kuzey' })
     assert.equal((await call(b, 'GET', 'users/1')).bio, 'Hello')
+    assert.equal((await call(b, 'GET', 'users?q=kuzey'))[0].name, 'Kuzey')
   })
   await t.test('friend approval and map privacy', async () => {
     const memory = await call(a, 'POST', 'memories', 201, pin)
@@ -102,7 +103,19 @@ test('Pinstory API', async (t) => {
       await call(a, 'PATCH', path + '/2', 204)
     }
     await call(b, 'PUT', 'memories/1/participation/shared/me', 204, { note: 'Hello' })
-    assert.equal((await call(a, 'GET', 'memories/participation')).length, 2)
+    const incoming = await call(a, 'GET', 'memories/participation')
+    assert.deepEqual(
+      incoming.map((x) => x.kind),
+      ['shared'],
+    )
+    await call(a, 'PUT', 'memories/1/participation/shared/me', 204, { note: 'Owner' })
+    assert.deepEqual(
+      (await call(b, 'GET', 'memories/participation'))
+        .filter((x) => x.kind === 'shared')
+        .map((x) => x.note)
+        .sort(),
+      ['Hello', 'Owner'],
+    )
     await call(b, 'DELETE', 'friends/1', 204)
     assert.deepEqual(await call(b, 'GET', 'memories/participation'), [])
   })
