@@ -41,7 +41,13 @@ export default function Account() {
   }
   if (user)
     return (
-      <div className="flex gap-4 items-center">
+      <div className="flex flex-wrap justify-center gap-4 items-center">
+        <Link className="underline" to="/profile">
+          Profil
+        </Link>
+        <Link className="underline" to="/friends">
+          Arkadaşlar
+        </Link>
         <span>Merhaba, {user.username}</span>
         {user.role === 'admin' && (
           <Link className="underline" to="/admin">

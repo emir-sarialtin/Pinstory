@@ -4,7 +4,8 @@ import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 're
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'leaflet/dist/leaflet.css'
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css'
-import { api, getMemories } from '../services/api.js'
+import KeepSelectedVisible from '../components/memoryMap/KeepSelectedVisible.jsx'
+import { api, getMemories, uploadPhoto } from '../services/api.js'
 import { pinIcon, clusterIcon } from '../components/memoryMap/pinIcon.js'
 import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
@@ -36,30 +37,11 @@ function FitToMemories({ memories, fitKey }) {
     }
     map.flyToBounds(
       memories.map((m) => [m.lat, m.lng]),
-      { padding: [60, 60], maxZoom: 13, duration: 0.8 }
+      { padding: [60, 60], maxZoom: 13, duration: 0.8 },
     )
     // only refit when fitKey changes, not when a memory is added
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, map])
-
-  return null
-}
-
-// move the map so the selected pin is not hidden behind the card
-// (card is on the right on desktop, at the bottom on phones)
-function KeepSelectedVisible({ memory }) {
-  const map = useMap()
-
-  useEffect(() => {
-    if (!memory) return
-    const size = map.getSize()
-    const narrow = size.x < 640
-    const pin = map.latLngToContainerPoint([memory.lat, memory.lng])
-    const target = narrow ? { x: size.x / 2, y: size.y * 0.22 } : { x: (size.x - 340) / 2, y: size.y / 2 }
-    // only move if the pin is under the card
-    const hidden = narrow ? pin.y > size.y * 0.4 : pin.x > size.x - 360
-    if (hidden) map.panBy([pin.x - target.x, pin.y - target.y], { duration: 0.5 })
-  }, [memory, map])
 
   return null
 }
@@ -86,7 +68,7 @@ function MemoryMap() {
     setSelectedId(null)
     getMemories({ demo, token })
       .then((list) => {
-        if (!ignore) setMemories(list.filter(m=>!m.locked))
+        if (!ignore) setMemories(list.filter((m) => !m.locked))
       })
       .catch(() => {
         if (ignore) return
@@ -116,29 +98,35 @@ function MemoryMap() {
     setFormOpen(false)
   }
 
-  const [saving,setSaving]=useState(false)
+  const [saving, setSaving] = useState(false)
   async function saveMemory(data) {
     if (saving) return
     setSaving(true)
     setError('')
     try {
-      const memory = !demo ? await api("memories","POST",data) : {
-        id: 'local-' + Date.now(),
-        placeName: null,
-        district: null,
-        city: null,
-        photoUrl: null,
-        tags: [],
-        ...data,
-      }
+      const { file, ...fields } = data
+      if (file && !demo) fields.photoKey = await uploadPhoto(file)
+      const memory = !demo
+        ? await api('memories', 'POST', fields)
+        : {
+            id: 'local-' + Date.now(),
+            placeName: null,
+            district: null,
+            city: null,
+            photoUrl: null,
+            tags: [],
+            ...data,
+          }
       setMemories((list) => [...list, memory])
       // clear the filters only if they would hide the new pin
       if (filterMemories([memory], filters).length === 0) setFilters(EMPTY_FILTERS)
       cancelDraft()
       setSelectedId(memory.id)
     } catch {
-      setError("Anı kaydedilemedi. Giriş yaptığından emin ol.")
-    } finally { setSaving(false) }
+      setError('Anı kaydedilemedi. Giriş yaptığından emin ol.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const panelOpen = formOpen || selected
@@ -160,7 +148,12 @@ function MemoryMap() {
           total={memories.length}
         />
         <label className="mm-demo">
-          <input type="checkbox" disabled={saving || !token} checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+          <input
+            type="checkbox"
+            disabled={saving || !token}
+            checked={demo}
+            onChange={(e) => setDemo(e.target.checked)}
+          />
           Örnek anılar
         </label>
       </header>
@@ -177,7 +170,11 @@ function MemoryMap() {
           <KeepSelectedVisible memory={selected} />
           <FitToMemories memories={visible} fitKey={JSON.stringify(filters) + '|' + demo + '|' + loading} />
 
-          <MarkerClusterGroup iconCreateFunction={clusterIcon} showCoverageOnHover={false} maxClusterRadius={45}>
+          <MarkerClusterGroup
+            iconCreateFunction={clusterIcon}
+            showCoverageOnHover={false}
+            maxClusterRadius={45}
+          >
             {visible.map((m) => (
               <Marker
                 key={m.id}
@@ -226,7 +223,13 @@ function MemoryMap() {
         {panelOpen && (
           <aside className="mm-panel">
             {formOpen && draft ? (
-              <NewMemoryForm location={draft} onSave={saveMemory} onCancel={cancelDraft} />
+              <NewMemoryForm
+                demo={demo}
+                saving={saving}
+                location={draft}
+                onSave={saveMemory}
+                onCancel={cancelDraft}
+              />
             ) : (
               <MemoryPreview memory={selected} onClose={() => setSelectedId(null)} />
             )}
