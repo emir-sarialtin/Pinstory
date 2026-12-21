@@ -9,7 +9,9 @@ function today() {
 
 // minimal "new memory" form opened after clicking the map.
 // The full form (photo, music, tags, privacy) is Emir's issue #3, it will take this place.
-function NewMemoryForm({ location, onSave, onCancel }) {
+function NewMemoryForm({ demo, saving, location, onSave, onCancel }) {
+  const [file, setFile] = useState(null)
+  const [privacy, setPrivacy] = useState('private')
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(today())
   const [emotion, setEmotion] = useState('')
@@ -21,6 +23,8 @@ function NewMemoryForm({ location, onSave, onCancel }) {
     if (!title.trim()) return
     onSave({
       title: title.trim(),
+      file,
+      privacy,
       date,
       emotion: emotion || null,
       people: people
@@ -72,7 +76,28 @@ function NewMemoryForm({ location, onSave, onCancel }) {
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
       </label>
 
-      <button className="mm-button" type="submit">
+      {!demo && (
+        <>
+          <label>
+            Fotoğraf (en fazla 5 MB)
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setFile(e.target.files[0])}
+            />
+          </label>
+          <label>
+            Gizlilik
+            <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}>
+              <option value="private">Sadece ben</option>
+              <option value="friends">Arkadaşlar</option>
+              <option value="public">Herkese açık</option>
+            </select>
+          </label>
+          <small>Profilindeki harita gizliliği de geçerlidir.</small>
+        </>
+      )}
+      <button disabled={saving} className="mm-button" type="submit">
         Haritaya iğnele
       </button>
     </form>
