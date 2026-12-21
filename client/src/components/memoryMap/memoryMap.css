@@ -1,0 +1,315 @@
+/* Memory map styles. Same warm paper colors as the year review;
+   Emir can replace the variables with the design system (issue #2). */
+
+.mm-page {
+  --paper: #f6ecd9;
+  --paper-dark: #e9d8b8;
+  --ink: #3b2a1e;
+  --ink-soft: #6e5643;
+  --accent: #a4472c;
+  --hand: 'Caveat', 'Segoe Print', cursive;
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* ---------- header + filters ---------- */
+.mm-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  padding: 0.6rem 1rem;
+  background: var(--paper);
+  border-bottom: 1px solid #d9c3a0;
+  box-shadow: 0 2px 8px #3b2a1e22;
+  z-index: 1000; /* above leaflet panes */
+}
+.mm-logo {
+  font-family: var(--hand);
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--accent);
+  text-decoration: none;
+}
+.mm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  flex: 1;
+}
+.mm-filters label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.mm-filters select,
+.mm-form input,
+.mm-form select,
+.mm-form textarea {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #c9b08a;
+  border-radius: 6px;
+  background: #fffaf0;
+  color: var(--ink);
+  font: inherit;
+}
+.mm-count {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mm-count button,
+.mm-link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.mm-demo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* ---------- map ---------- */
+.mm-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.mm-map {
+  position: absolute;
+  inset: 0;
+  background: var(--paper-dark);
+  cursor: crosshair;
+}
+/* old-map look: only the tiles get the sepia filter, not the pins */
+.mm-map .leaflet-tile-pane {
+  filter: sepia(0.55) saturate(0.85) brightness(1.02) contrast(0.95);
+}
+.mm-map .leaflet-interactive,
+.mm-map .leaflet-marker-icon {
+  cursor: pointer;
+}
+
+/* pushpin: round head + small needle, tip on the location */
+.mm-pin {
+  background: none;
+  border: 0;
+}
+.mm-pin-head {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff9, var(--pin-color) 45%, #3b2a1e 130%);
+  box-shadow: 0 3px 4px #0006;
+  transition: transform 0.2s;
+}
+.mm-pin-needle {
+  position: absolute;
+  left: 13px;
+  top: 20px;
+  width: 2px;
+  height: 18px;
+  background: linear-gradient(#777, #bbb);
+  border-radius: 1px;
+}
+.mm-pin:hover .mm-pin-head,
+.mm-pin.is-active .mm-pin-head {
+  transform: scale(1.25) translateY(-2px);
+}
+.mm-pin.is-active .mm-pin-head {
+  box-shadow: 0 0 0 4px #fffaf0cc, 0 4px 8px #0007;
+}
+.mm-pin.is-draft .mm-pin-head {
+  animation: mm-bob 1s ease-in-out infinite;
+}
+@keyframes mm-bob {
+  50% { transform: translateY(-4px); }
+}
+
+.mm-cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--accent);
+  box-shadow: 0 3px 8px #0005;
+  font-family: var(--hand);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mm-popup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+.mm-map .leaflet-popup-content-wrapper {
+  background: var(--paper);
+  border-radius: 8px;
+}
+
+/* status messages over the map */
+.mm-status {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+  border-radius: 999px;
+  box-shadow: 0 3px 10px #0003;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.mm-error { color: var(--accent); }
+
+/* ---------- side panel: card or form ---------- */
+.mm-panel {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 950;
+  width: min(20rem, calc(100% - 2rem));
+  max-height: calc(100% - 3rem);
+  overflow-y: auto;
+  padding: 14px 24px 48px; /* room for the tack and the card's shadow */
+  margin: -14px -24px 0 0;
+}
+.mm-card {
+  position: relative;
+  background: #fffaf0;
+  padding: 0.9rem 0.9rem 1.1rem;
+  box-shadow: 0 12px 28px #0006;
+  transform: rotate(1.5deg);
+  animation: mm-drop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.mm-tack {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff9c8a, var(--pin-color, var(--accent)) 60%, #5a1d10);
+  box-shadow: 0 3px 4px #0006;
+}
+.mm-close {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.4rem;
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.mm-photo {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--paper-dark), var(--pin-color));
+  font-size: 3rem;
+  overflow: hidden;
+}
+.mm-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mm-title {
+  margin-top: 0.6rem;
+  font-family: var(--hand);
+  font-size: 1.9rem;
+  line-height: 1.05;
+}
+.mm-meta {
+  margin-top: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.mm-note {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.mm-emotion {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-family: var(--hand);
+  font-size: 1.3rem;
+  color: var(--pin-color);
+}
+
+.mm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transform: rotate(-1deg);
+}
+.mm-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.mm-button {
+  align-self: flex-start;
+  font-family: var(--hand);
+  font-size: 1.4rem;
+  padding: 0.15rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  cursor: pointer;
+  box-shadow: 0 3px 8px #0004;
+}
+
+@keyframes mm-drop {
+  from { opacity: 0; transform: translateY(-30px) rotate(-8deg); }
+}
+
+/* phones: the card becomes a sheet at the bottom */
+@media (max-width: 640px) {
+  .mm-header { padding: 0.5rem 0.7rem; gap: 0.4rem 0.8rem; }
+  .mm-logo { font-size: 1.6rem; }
+  .mm-demo { margin-left: auto; }
+  /* filters go to their own row and scroll sideways instead of stacking */
+  .mm-filters { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .mm-filters label span { display: none; }
+  .mm-count { white-space: nowrap; }
+  .mm-photo { aspect-ratio: 16 / 7; font-size: 2.2rem; }
+  .mm-panel {
+    top: auto;
+    right: 50%;
+    bottom: 0.8rem;
+    transform: translateX(50%);
+    max-height: 62%;
+    margin: 0;
+  }
+  .mm-status { white-space: normal; width: max-content; max-width: calc(100% - 2rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-card, .mm-pin.is-draft .mm-pin-head { animation: none; }
+}
