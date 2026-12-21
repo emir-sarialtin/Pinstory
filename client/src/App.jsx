@@ -1,3 +1,4 @@
+import { Admin } from './pages/Account.jsx'
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home.jsx'
@@ -12,6 +13,7 @@ function App() {
   return (
     <Suspense fallback={null}>
       <Routes>
+        <Route path="/admin" element={<Admin />} />
         <Route path="/" element={<Home />} />
         <Route path="/map" element={<MemoryMap />} />
         <Route path="/year-review" element={<YearReview />} />
