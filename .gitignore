@@ -14,3 +14,4 @@ build/
 *.log
 .DS_Store
 .vscode/
+/server/.local-data/
