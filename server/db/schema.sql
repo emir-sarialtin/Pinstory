@@ -1,7 +1,4 @@
--- Pinstory database (DRAFT)
--- Only the tables the year review needs. Deniz will merge this with the
--- full schema (friendships, shared memories, time capsules ...).
--- Run it once in Supabase > SQL editor.
+BEGIN;
 
 CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
@@ -59,3 +56,32 @@ CREATE TABLE IF NOT EXISTS memory_people (
   person_id INT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   PRIMARY KEY (memory_id, person_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_ci ON users(lower(email));
+CREATE UNIQUE INDEX IF NOT EXISTS users_name_ci ON users(lower(username));
+ALTER TABLE memories ADD COLUMN IF NOT EXISTS hide_photo boolean NOT NULL DEFAULT false;
+ALTER TABLE memories ADD COLUMN IF NOT EXISTS opens_on date;
+CREATE TABLE IF NOT EXISTS friendships (
+ sender int REFERENCES users ON DELETE CASCADE NOT NULL,
+ recipient int REFERENCES users ON DELETE CASCADE NOT NULL,
+ accepted boolean NOT NULL DEFAULT false,
+ CHECK(sender <> recipient), PRIMARY KEY(sender,recipient)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS friendship_pair ON friendships(least(sender,recipient),greatest(sender,recipient));
+CREATE TABLE IF NOT EXISTS participation (
+ memory_id int REFERENCES memories ON DELETE CASCADE,
+ user_id int REFERENCES users ON DELETE CASCADE,
+ kind text CHECK(kind IN ('there','shared')),
+ approved boolean NOT NULL DEFAULT false,
+ note text, photo_url text,
+ PRIMARY KEY(memory_id,user_id,kind)
+);
+-- Only the backend database owner accesses these tables. No anonymous REST policies.
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE maps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE memories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE people ENABLE ROW LEVEL SECURITY;
+ALTER TABLE memory_people ENABLE ROW LEVEL SECURITY;
+ALTER TABLE friendships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE participation ENABLE ROW LEVEL SECURITY;
+COMMIT;
