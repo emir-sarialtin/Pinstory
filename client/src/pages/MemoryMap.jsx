@@ -4,7 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 're
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'leaflet/dist/leaflet.css'
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css'
-import { getMemories } from '../services/api.js'
+import { api, getMemories } from '../services/api.js'
 import { pinIcon, clusterIcon } from '../components/memoryMap/pinIcon.js'
 import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
@@ -66,7 +66,6 @@ function KeepSelectedVisible({ memory }) {
 
 // the main map screen: the user's memories as pushpins
 function MemoryMap() {
-  // login is not built yet (issue #7); with a token we ask for the user's own memories
   const token = localStorage.getItem('token')
   const [demo, setDemo] = useState(!token)
 
@@ -87,7 +86,7 @@ function MemoryMap() {
     setSelectedId(null)
     getMemories({ demo, token })
       .then((list) => {
-        if (!ignore) setMemories(list)
+        if (!ignore) setMemories(list.filter(m=>!m.locked))
       })
       .catch(() => {
         if (ignore) return
@@ -117,22 +116,29 @@ function MemoryMap() {
     setFormOpen(false)
   }
 
-  // saved only in the page for now; POST /api/memories comes with issue #8
-  function saveMemory(data) {
-    const memory = {
-      id: 'local-' + Date.now(),
-      placeName: null,
-      district: null,
-      city: null,
-      photoUrl: null,
-      tags: [],
-      ...data,
-    }
-    setMemories((list) => [...list, memory])
-    // clear the filters only if they would hide the new pin
-    if (filterMemories([memory], filters).length === 0) setFilters(EMPTY_FILTERS)
-    cancelDraft()
-    setSelectedId(memory.id)
+  const [saving,setSaving]=useState(false)
+  async function saveMemory(data) {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const memory = !demo ? await api("memories","POST",data) : {
+        id: 'local-' + Date.now(),
+        placeName: null,
+        district: null,
+        city: null,
+        photoUrl: null,
+        tags: [],
+        ...data,
+      }
+      setMemories((list) => [...list, memory])
+      // clear the filters only if they would hide the new pin
+      if (filterMemories([memory], filters).length === 0) setFilters(EMPTY_FILTERS)
+      cancelDraft()
+      setSelectedId(memory.id)
+    } catch {
+      setError("Anı kaydedilemedi. Giriş yaptığından emin ol.")
+    } finally { setSaving(false) }
   }
 
   const panelOpen = formOpen || selected
@@ -154,7 +160,7 @@ function MemoryMap() {
           total={memories.length}
         />
         <label className="mm-demo">
-          <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+          <input type="checkbox" disabled={saving || !token} checked={demo} onChange={(e) => setDemo(e.target.checked)} />
           Örnek anılar
         </label>
       </header>
