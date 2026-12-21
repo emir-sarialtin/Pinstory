@@ -6,7 +6,7 @@ const db = require('../config/db')
 const { check, id, str, privacy, found } = require('../utils')
 const photos = require('../services/photos')
 const multer = require('multer')
-const profile = 'id,username,bio,avatar_url AS "avatarKey"'
+const profile = 'id,username,COALESCE(display_name,username) AS name,bio,avatar_url AS "avatarKey"'
 async function present({ avatarKey, ...user }) {
   return { ...user, avatarUrl: await photos.sign(avatarKey) }
 }
@@ -49,17 +49,29 @@ router.post(
   multer({ limits: { fileSize: 5242880, files: 1, parts: 3 } }).single('photo'),
   photos.upload,
 )
-router.get('/profile', async (req, res) => res.json(await present(req.user)))
+router.get('/profile', async (req, res) =>
+  res.json(
+    await present({
+      ...req.user,
+      ...found((await db.query('SELECT ' + profile + ' FROM users WHERE id=$1', [req.user.id])).rows[0]),
+    }),
+  ),
+)
 router.patch('/profile', async (req, res) => {
   const { bio = req.user.bio, avatarKey = req.user.avatarKey } = req.body || {}
   res.json(
     await present(
       (
-        await db.query('UPDATE users SET bio=$2,avatar_url=$3 WHERE id=$1 RETURNING ' + profile, [
-          req.user.id,
-          str(bio, 500),
-          photos.key(avatarKey, req.user.id),
-        ])
+        await db.query(
+          'UPDATE users SET bio=$2,avatar_url=$3,display_name=COALESCE($4,display_name) WHERE id=$1 RETURNING ' +
+            profile,
+          [
+            req.user.id,
+            str(bio, 500),
+            photos.key(avatarKey, req.user.id),
+            req.body?.name === undefined ? null : str(req.body.name, 40, true),
+          ],
+        )
       ).rows[0],
     ),
   )
@@ -69,7 +81,7 @@ router.get('/users', async (req, res) => {
   const { rows } = await db.query(
     'SELECT ' +
       profile +
-      ' FROM users WHERE id<>$1 AND strpos(lower(username),lower($2))>0 ORDER BY username LIMIT 30',
+      ' FROM users WHERE id<>$1 AND (strpos(lower(username),lower($2))>0 OR strpos(lower(display_name),lower($2))>0) ORDER BY username LIMIT 30',
     [req.user.id, q],
   )
   res.json(await Promise.all(rows.map(present)))
@@ -78,7 +90,14 @@ router.get('/users/:id', async (req, res) =>
   res.json(
     await present(
       found(
-        (await db.query('SELECT ' + profile + ' FROM users WHERE id=$1', [id(req.params.id)])).rows[0],
+        (
+          await db.query(
+            'SELECT ' +
+              profile +
+              ',(SELECT privacy FROM maps WHERE owner_id=users.id ORDER BY id LIMIT 1) AS "mapPrivacy" FROM users WHERE id=$1',
+            [id(req.params.id)],
+          )
+        ).rows[0],
       ),
     ),
   ),

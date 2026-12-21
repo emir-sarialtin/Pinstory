@@ -13,9 +13,9 @@ const geo = require('../services/geocode')
 router.use(require('../middleware/auth'))
 
 // $1 is always the viewer. Sharing never overrides either privacy setting.
-const visible = `SELECT m.*, (m.opens_on IS NOT NULL AND m.opens_on>CURRENT_DATE) AS locked,
+const visible = `SELECT m.*, COALESCE(author.display_name,author.username) AS owner_name,f.accepted AS is_friend, (m.opens_on IS NOT NULL AND m.opens_on>CURRENT_DATE) AS locked,
  ARRAY(SELECT name FROM people p JOIN memory_people mp ON mp.person_id=p.id WHERE mp.memory_id=m.id ORDER BY name) AS people
- FROM memories m JOIN maps a ON a.id=m.map_id AND a.owner_id=m.owner_id
+ FROM memories m JOIN users author ON author.id=m.owner_id JOIN maps a ON a.id=m.map_id AND a.owner_id=m.owner_id
  LEFT JOIN friendships f ON f.accepted AND ((f.sender=$1 AND f.recipient=m.owner_id) OR (f.recipient=$1 AND f.sender=m.owner_id))
  WHERE (m.owner_id=$1 OR (
  (m.opens_on IS NULL OR m.opens_on<=CURRENT_DATE)
@@ -28,6 +28,8 @@ async function present(m, viewer) {
   return {
     ...toMemoryJson(m),
     ownerId: m.owner_id,
+    ownerName: m.owner_name,
+    isFriend: !!m.is_friend,
     mapId: m.map_id,
     opensOn: m.opens_on,
     locked: false,
@@ -155,9 +157,14 @@ router.delete('/:id', async (req, res) => {
 router.get('/participation', async (req, res) => {
   const uid = req.user.id
   const { rows } = await db.query(
-    `SELECT v.*,p.user_id,p.kind,p.approved,p.note AS extra,p.photo_url AS extra_photo,u.username
+    `SELECT v.*,p.user_id,p.kind,p.approved,p.note AS extra,p.photo_url AS extra_photo,u.username,COALESCE(u.display_name,u.username) AS participant_name
  FROM (${visible}) v JOIN participation p ON p.memory_id=v.id JOIN users u ON u.id=p.user_id
- WHERE NOT v.locked AND (p.user_id=$1 OR v.owner_id=$1)`,
+ WHERE NOT v.locked AND (
+  (p.kind='there' AND p.user_id=$1 AND v.is_friend)
+  OR (p.kind='shared' AND (
+     v.owner_id=$1 OR (v.is_friend AND (p.user_id=$1 OR
+      (p.approved AND EXISTS (SELECT 1 FROM participation mine WHERE mine.memory_id=v.id AND mine.kind='shared' AND mine.user_id=$1 AND mine.approved))))
+  )))`,
     [uid],
   )
   res.json(
@@ -166,10 +173,12 @@ router.get('/participation', async (req, res) => {
         memory: await present(m, uid),
         userId: m.user_id,
         username: m.username,
+        name: m.participant_name,
         kind: m.kind,
         approved: m.approved,
         note: m.extra,
         photoUrl: await photos.sign(m.extra_photo),
+        ...(m.user_id === uid ? { photoKey: m.extra_photo } : {}),
       })),
     ),
   )
@@ -185,11 +194,12 @@ router.post('/:id/participation/:kind', async (req, res) => {
   const uid = req.user.id,
     mid = id(req.params.id)
   await one(uid, mid, 'AND f.accepted')
-  await db.query('INSERT INTO participation(memory_id,user_id,kind) VALUES($1,$2,$3)', [
-    mid,
-    uid,
-    req.params.kind,
-  ])
+  await db.query(
+    `INSERT INTO participation(memory_id,user_id,kind,approved)
+ SELECT $1,$2,kind,kind='there' FROM unnest($3::text[]) AS k(kind)
+ ON CONFLICT DO NOTHING`,
+    [mid, uid, req.params.kind === 'shared' ? ['there', 'shared'] : ['there']],
+  )
   res.sendStatus(201)
 })
 router.patch('/:id/participation/:kind/:userId', async (req, res) => {
@@ -206,7 +216,21 @@ router.patch('/:id/participation/:kind/:userId', async (req, res) => {
 router.put('/:id/participation/shared/me', async (req, res) => {
   const uid = req.user.id,
     mid = id(req.params.id)
-  await one(uid, mid, 'AND f.accepted')
+  const memory = await one(uid, mid, 'AND (m.owner_id=$1 OR f.accepted)')
+  if (memory.locked) return res.sendStatus(423)
+  if (memory.owner_id === uid) {
+    found(
+      (
+        await db.query(
+          `INSERT INTO participation(memory_id,user_id,kind,approved,note,photo_url)
+ SELECT $1,$2,'shared',true,$3,$4 WHERE EXISTS (SELECT 1 FROM participation WHERE memory_id=$1 AND user_id<>$2 AND kind='shared' AND approved)
+ ON CONFLICT(memory_id,user_id,kind) DO UPDATE SET note=excluded.note,photo_url=excluded.photo_url RETURNING user_id`,
+          [mid, uid, str(req.body?.note, 500), photos.key(req.body?.photoKey, uid)],
+        )
+      ).rows[0],
+    )
+    return res.sendStatus(204)
+  }
   found(
     (
       await db.query(
