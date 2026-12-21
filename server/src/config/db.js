@@ -1,13 +1,25 @@
 const { Pool, types } = require('pg')
-
-// give DATE columns back as plain 'YYYY-MM-DD' strings instead of js Dates,
-// otherwise the server's timezone can shift a memory to the day before
 types.setTypeParser(1082, (value) => value)
-
-// one pool for the whole app, supabase needs ssl
-const pool = new Pool({
+const db = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
+  ssl:
+    process.env.PG_LOCAL === 'true'
+      ? false
+      : { rejectUnauthorized: true, ca: process.env.PG_CA?.replace(/\\n/g, '\n') },
+  connectionTimeoutMillis: 5000,
 })
-
-module.exports = pool
+db.transaction = async (work) => {
+  const client = await db.connect()
+  try {
+    await client.query('BEGIN')
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+module.exports = db
