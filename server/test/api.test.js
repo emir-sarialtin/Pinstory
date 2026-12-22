@@ -82,6 +82,39 @@ test('Pinstory API', async (t) => {
     await call(a, 'PATCH', 'maps/1', 200, { privacy: 'friends' })
     assert.equal((await call(b, 'GET', 'users?q=kuzey'))[0].name, 'Kuzey')
   })
+  await t.test('a forgotten password is set again with the link from the mail', async () => {
+    const mail = require('../src/services/mail')
+    const sent = []
+    mail.ready = () => true
+    mail.send = async (message) => sent.push(message)
+    const forgetful = { ...user, username: 'unutkan', email: 'unutkan@example.org', name: 'Ece <b>' }
+    await call(null, 'POST', 'auth/register', 201, forgetful)
+    // an unknown address gets the same answer, but no mail
+    await call(null, 'POST', 'auth/forgot', 204, { email: 'nobody@example.org' })
+    assert.equal(sent.length, 0)
+    await call(null, 'POST', 'auth/forgot', 204, { email: 'Unutkan@example.org' })
+    assert.equal(sent.length, 1)
+    assert.equal(sent[0].to, forgetful.email)
+    assert.ok(sent[0].html.includes('Ece &lt;b&gt;'))
+    const token = new URL(/http\S+/.exec(sent[0].text)[0]).searchParams.get('token')
+    assert.ok(sent[0].html.includes(token))
+
+    // only a few calls here: the /auth routes allow 25 requests for the whole test file
+    const password = 'aBrandNewOne'
+    await call(null, 'POST', 'auth/reset', 400, { token: token + 'x', password })
+    // a login token is not a reset link
+    await call(null, 'POST', 'auth/reset', 400, { token: a, password })
+    await call(null, 'POST', 'auth/reset', 204, { token, password })
+    const { token: fresh } = await call(null, 'POST', 'auth/login', 200, { ...forgetful, password })
+    // the link works only once, and it is not a login token
+    await call(null, 'POST', 'auth/reset', 400, { token, password: 'anotherOne1' })
+    await call(token, 'GET', 'profile', 401)
+    await call(fresh, 'DELETE', 'profile', 204, { password })
+
+    // without a mail account the form is told so
+    mail.ready = () => false
+    await call(null, 'POST', 'auth/forgot', 503, { email: forgetful.email })
+  })
   await t.test('name and bio can be sent while signing up', async () => {
     const ada = { ...user, username: 'ada', email: 'ada@example.org', name: ' Ada Yılmaz ', bio: 'Merhaba' }
     await call(null, 'POST', 'auth/register', 400, { ...ada, name: 'x'.repeat(41) })

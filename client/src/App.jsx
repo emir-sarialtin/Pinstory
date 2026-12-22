@@ -85,6 +85,8 @@ function App() {
         <Route path="/" element={<Home />} />
         {/* the map of someone else is the same globe with other pins, so it is the same page */}
         <Route path="/u/:userId" element={<Home />} />
+        {/* the link in the "Şifremi unuttum" mail, the new password form opens in front of the globe */}
+        <Route path="/reset-password" element={<Home />} />
         {/* the globe is our only map now, old links still work */}
         <Route path="/map" element={<Navigate to="/" replace />} />
         <Route element={<SignedIn />}>

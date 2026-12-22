@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FirstPin from '../components/auth/FirstPin.jsx'
+import ForgotForm from '../components/auth/ForgotForm.jsx'
 import LoginForm from '../components/auth/LoginForm.jsx'
+import ResetForm from '../components/auth/ResetForm.jsx'
 import RegisterForm from '../components/auth/RegisterForm.jsx'
 import Logo from '../components/layout/Logo.jsx'
 import Navbar from '../components/layout/Navbar.jsx'
@@ -67,8 +69,10 @@ function Pager({ text, onStep }) {
 
 // what is in front of the globe before login
 // leaving: the login was right and we are diving into the globe
-function Welcome({ leaving, onSignedIn, onRegistered }) {
-  const [form, setForm] = useState(null) // null | 'login' | 'register'
+// resetToken: the page was opened with the link from the "Şifremi unuttum" mail
+function Welcome({ leaving, resetToken, onSignedIn, onRegistered }) {
+  const [form, setForm] = useState(resetToken == null ? null : 'reset') // null | 'login' | 'register' | 'forgot' | 'reset'
+  const [email, setEmail] = useState('') // typed in the login form, the "forgot" form starts with it
 
   const register = form === 'register'
 
@@ -95,6 +99,21 @@ function Welcome({ leaving, onSignedIn, onRegistered }) {
         <LoginForm
           onSignedIn={onSignedIn}
           onRegister={() => setForm('register')}
+          onForgot={(typed) => {
+            setEmail(typed)
+            setForm('forgot')
+          }}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {form === 'forgot' && (
+        <ForgotForm email={email} onLogin={() => setForm('login')} onClose={() => setForm(null)} />
+      )}
+      {form === 'reset' && (
+        <ResetForm
+          token={resetToken}
+          onLogin={() => setForm('login')}
+          onForgot={() => setForm('forgot')}
           onClose={() => setForm(null)}
         />
       )}
@@ -116,7 +135,14 @@ function Welcome({ leaving, onSignedIn, onRegistered }) {
 // both use the same globe, so logging in feels like the globe stops at your memories.
 // "/u/5" : the same globe again, it turns and shows the memories of user 5 ("Burcu'nun zihnindesin")
 function Home() {
-  const [signedIn, setSignedIn] = useState(Boolean(localStorage.getItem('token')))
+  // the link from the "Şifremi unuttum" mail: /reset-password?token=... (null on every other address)
+  const [resetToken] = useState(() =>
+    window.location.pathname === '/reset-password'
+      ? new URLSearchParams(window.location.search).get('token') || ''
+      : null,
+  )
+  // with that link the new password form comes first, also on a browser that is still logged in
+  const [signedIn, setSignedIn] = useState(Boolean(localStorage.getItem('token')) && resetToken == null)
   const [newUser, setNewUser] = useState(null) // just signed up: { name, photoFailed }
   const [firstPin, setFirstPin] = useState(false) // the "İlk anını iğnele" note is open
   const [dive, setDive] = useState(null) // after a login: 'in' = diving into the globe, 'out' = coming up in our own map
@@ -218,6 +244,11 @@ function Home() {
     )
     return () => clearTimeout(timer)
   }, [dive])
+
+  // the token is kept above, it does not have to stay in the address bar
+  useEffect(() => {
+    if (resetToken != null) navigate('/', { replace: true })
+  }, [resetToken, navigate])
 
   // "/u/5" only works after login, and our own id is just our own map
   useEffect(() => {
@@ -378,6 +409,7 @@ function Home() {
       {!signedIn && (
         <Welcome
           leaving={dive === 'in'}
+          resetToken={resetToken}
           onSignedIn={enterMind}
           onRegistered={(user) => {
             setNewUser(user)

@@ -9,9 +9,9 @@ function lessMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-// "/u/5" is the same globe as "/", so that is not another page
+// "/u/5" and the new password form are on the same globe as "/", so that is not another page
 function isGlobe(path) {
-  return path === '/' || path.startsWith('/u/')
+  return path === '/' || path.startsWith('/u/') || path === '/reset-password'
 }
 
 // 'next' | 'back' when the page should turn, null when it just changes
