@@ -67,6 +67,16 @@ Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample da
   `{ id, title, note, date: 'YYYY-MM-DD', lat, lng, placeName, district, city, emotion, tags, people, photoUrl, musicUrl, privacy }`
   (`toMemoryJson` in `server/src/controllers/memoryController.js` already does this conversion).
 
+## Friends, profile and shared memories
+
+Pages: `/friends`, `/profile`, `/u/:userId` (someone's map). They need a login and use the real API.
+
+- Friends: search people, send, accept, decline or cancel requests. Friendship is mutual.
+- Profile: photo, name and bio, privacy of the map, each memory and its photo, shared memories,
+  and the private "Orada olduklarım" list.
+- On a friend's memory: "Ben de oradaydım" and "Ortak anı yap". After the owner approves, both people can add a note.
+- All requests are in `client/src/services/socialApi.js`. The endpoints are listed under "Backend contract" below.
+
 ## Year review (Yıl Özeti)
 
 Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
