@@ -1,0 +1,64 @@
+// small helpers shared by the memory card, form, list and detail pages
+
+export const PRIVACY = {
+  private: '🔒 Sadece ben',
+  friends: '👥 Arkadaşlar',
+  public: '🌍 Herkese açık',
+}
+
+// tags the year review gives special captions to (server/src/services/yearReview.js)
+export const SUGGESTED_TAGS = ['mezuniyet', 'dogum-gunu', 'kutlama', 'gezi', 'okul', 'veda', 'vefat']
+
+export function formatDate(isoDate, options = { day: 'numeric', month: 'long', year: 'numeric' }) {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('tr-TR', options)
+}
+
+export function today() {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+
+// "Malatya, Battalgazi, Malatya" -> "Malatya, Battalgazi"
+export function placeOf(memory) {
+  return [...new Set([memory.placeName, memory.district, memory.city].filter(Boolean))].join(', ')
+}
+
+// id of the signed-in user, read from the token (only to decide which buttons to show;
+// the server checks ownership itself)
+export function currentUserId() {
+  const token = localStorage.getItem('token')
+  if (!token) return null
+  try {
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id
+  } catch {
+    return null
+  }
+}
+
+export function isOwnMemory(memory) {
+  const me = currentUserId()
+  return me != null && (memory.ownerId == null || memory.ownerId === me)
+}
+
+// "Doğum günü" / "dogum gunu" / "#dogum-gunu" -> "dogum-gunu"
+export function normalizeTag(text) {
+  return text
+    .trim()
+    .toLocaleLowerCase('tr')
+    .replace(/^#/, '')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+}
+
+export function tagLabel(tag) {
+  return '#' + tag
+}

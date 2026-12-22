@@ -67,6 +67,13 @@ Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample da
   `{ id, title, note, date: 'YYYY-MM-DD', lat, lng, placeName, district, city, emotion, tags, people, photoUrl, musicUrl, privacy }`
   (`toMemoryJson` in `server/src/controllers/memoryController.js` already does this conversion).
 
+## Memory cards, form and timeline (issue #3)
+
+- `/memories`: "Anılarım", every memory on a timeline grouped by year and month, with search (title, place, person, tag) and year/emotion/person filters.
+- `/memories/:id`: one memory as a pinned polaroid card with photo, note, people, tags and its YouTube/Spotify song. The owner can edit or delete it. "Haritada gör" opens it on the map.
+- `/add`: the full form (title, date, place on a small map, emotion, note, people, tags, song link, photo, privacy). The map panel uses the same card and form.
+- Emotion animations play when a card opens (click the emotion to replay): nostalji = sepia photo that gets its colors back, mutluluk = confetti, hüzün = rain, aşk = hearts, heyecan = sparkles, huzur = leaves. CSS only, off with reduced motion. See `client/src/components/memory/`.
+
 ## Year review (Yıl Özeti)
 
 Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
