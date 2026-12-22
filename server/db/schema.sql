@@ -101,7 +101,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 -- profile page: background colour, and maps are only 'public' or 'friends' now
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_color varchar(20);
-UPDATE maps SET privacy = 'friends' WHERE privacy = 'private';
 ALTER TABLE maps ALTER COLUMN privacy SET DEFAULT 'friends';
 -- shared memories ("ortak anı"): kind 'shared' rows of participation. own_view = the friend tells it in their own words
 -- (note, photo_url, music_url, emotion are their side). allow_sharing: friends may ask to join this user's memories
