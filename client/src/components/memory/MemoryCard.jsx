@@ -4,6 +4,7 @@ import ShareActions from '../shared/ShareActions.jsx'
 import TwoViews from '../shared/TwoViews.jsx'
 import { sharedTitle, viewsOf } from '../shared/sharedUtils.js'
 import { emotionOf } from '../yearReview/emotions.js'
+import Atmosphere from './Atmosphere.jsx'
 import EditMemory from './EditMemory.jsx'
 import EmotionAnimation from './EmotionAnimation.jsx'
 import OwnerActions from './OwnerActions.jsx'
@@ -48,7 +49,8 @@ function Paper({ memory, view, shown, second, children }) {
 }
 
 // an opened memory: a pinned polaroid in the middle of the screen (note paper if it has no photo).
-// its emotion animation plays around it and its song starts by itself.
+// its emotion animation plays around it, the whole screen takes the mood of the emotion
+// (Atmosphere.jsx) and its song starts by itself.
 // onChanged(memory) after an edit, onDeleted(id) after a delete.
 // fromCapsule: it just came out of its envelope.
 // guest: we are on the map of someone else, so there is nothing to change.
@@ -136,6 +138,7 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
         }}
         onClick={clickedOutside}
       >
+        <Atmosphere emotion={view.emotion} />
         <button type="button" className="oc-close" onClick={onClose} aria-label="Kapat">
           ✕
         </button>
@@ -148,10 +151,10 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
           )}
         </EmotionAnimation>
 
-        {(emotion.label || children) && (
+        {((emotion.label && !emotion.onlyAtmosphere) || children) && (
           <div className="oc-bar">
             {children}
-            {emotion.label && (
+            {emotion.label && !emotion.onlyAtmosphere && (
               <button type="button" className="oc-replay" onClick={() => setPlayKey(playKey + 1)}>
                 {emotion.label} animasyonunu tekrar oynat
               </button>

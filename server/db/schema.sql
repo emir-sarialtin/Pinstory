@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS memories (
   place_name  VARCHAR(120),            -- what the user typed ("Kordon")
   district    VARCHAR(80),             -- filled automatically from lat/lng ("Konak")
   city        VARCHAR(80),             -- filled automatically from lat/lng ("İzmir")
-  emotion     VARCHAR(20),             -- nostalji | mutluluk | huzun | ask | heyecan | huzur
+  emotion     VARCHAR(20),             -- nostalji | mutluluk | huzun | ask | heyecan | huzur | gurur | korku
   tags        TEXT[] NOT NULL DEFAULT '{}', -- e.g. {mezuniyet, dogum-gunu}
   photo_url   TEXT,
   music_url   TEXT,                    -- spotify / youtube link
