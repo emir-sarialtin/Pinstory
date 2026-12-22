@@ -16,6 +16,16 @@ export function getYearReview(year, { demo = false, token } = {}) {
   })
 }
 
+// the years that have memories, newest first: [{ year, count }]
+export function getYears({ demo = false, token } = {}) {
+  const headers = token ? { Authorization: 'Bearer ' + token } : {}
+
+  return fetch(API_URL + (demo ? '/api/year-review/demo' : '/api/year-review'), { headers }).then((res) => {
+    if (!res.ok) throw new Error('years failed: ' + res.status)
+    return res.json()
+  })
+}
+
 // memories for the map. demo = sample data from the server (no login needed);
 // otherwise the logged in user's own memories (GET /api/memories, comes with issue #8)
 export function getMemories({ demo = false, token } = {}) {

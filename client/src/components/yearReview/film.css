@@ -1,0 +1,566 @@
+/* the year review film (pages/YearReview.jsx, components/yearReview/) */
+@property --n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.fm-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0c1b1f;
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+}
+
+/* ---------- pick a year: frames on a strip of film ---------- */
+.fm-picker {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 24px 0;
+  overflow-y: auto;
+  text-align: center;
+}
+.fm-picker-title {
+  font: 400 clamp(40px, 7vw, 64px) / 1.1 var(--font-display);
+}
+.fm-picker-text,
+.fm-picker-empty p {
+  max-width: 30rem;
+  padding: 0 20px;
+  color: #a9bab6;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.fm-picker-error {
+  margin: 0 20px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.fm-picker-empty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+.fm-strip {
+  display: flex;
+  gap: 14px;
+  max-width: 100%;
+  margin: 18px 0;
+  padding: 30px 28px;
+  overflow-x: auto;
+  /* the holes of the film, above and below the pictures */
+  background:
+    repeating-linear-gradient(90deg, #0c1b1f 0 12px, transparent 12px 26px) 6px 9px / 100% 12px no-repeat local,
+    repeating-linear-gradient(90deg, #0c1b1f 0 12px, transparent 12px 26px) 6px calc(100% - 9px) / 100% 12px no-repeat local,
+    #2a3a40;
+}
+.fm-frame {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  width: 168px;
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+  background: radial-gradient(ellipse at 50% 40%, #f6efdc, #dccfa9);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: transform 0.18s ease-out;
+}
+.fm-frame:hover:enabled,
+.fm-frame:focus-visible {
+  transform: scale(1.06);
+}
+.fm-frame:focus-visible {
+  outline-color: var(--color-note);
+}
+.fm-frame:disabled {
+  cursor: progress;
+}
+.fm-frame-year {
+  font: 700 44px/1 var(--font-hand);
+}
+.fm-frame-count {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.fm-picker-back {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #8cc4bf;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- the film ---------- */
+.fm-film,
+.fm-globe,
+.fm-vignette,
+.fm-shade,
+.fm-canvas,
+.fm-stage {
+  position: absolute;
+  inset: 0;
+}
+.fm-globe {
+  opacity: 0;
+}
+/* darker corners, like through a lens */
+.fm-vignette {
+  background: radial-gradient(ellipse at center, transparent 40%, #0c1b1f80 120%);
+}
+.fm-shade {
+  background: #0c1b1f;
+  opacity: 0;
+}
+.fm-canvas,
+.fm-stage {
+  pointer-events: none;
+}
+.fm-stage button {
+  pointer-events: auto;
+}
+/* "Durdur" really stops everything on the screen */
+.fm-film.is-paused *,
+.fm-film.is-paused *::before,
+.fm-film.is-paused *::after {
+  animation-play-state: paused !important;
+}
+.fm-wait,
+.fm-paused {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #a9bab6;
+  font-size: 18px;
+  pointer-events: none;
+}
+.fm-paused {
+  inset: 18px auto auto 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: #0c1b1fcc;
+  color: var(--color-paper);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fm-center {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 20px 90px;
+  text-align: center;
+}
+.fm-kicker {
+  color: #a9bab6;
+  font: 400 clamp(20px, 3vw, 26px) / 1.2 var(--font-display);
+  animation: fm-rise 1s ease-out 0.2s both;
+}
+.fm-caption {
+  max-width: 34rem;
+  font: 400 clamp(22px, 3.4vw, 30px) / 1.35 var(--font-hand);
+  text-shadow: 0 2px 12px #0c1b1f;
+  text-wrap: balance;
+}
+.fm-center:has(.fm-year) {
+  padding-bottom: 34vh; /* the globe comes up from below */
+}
+.fm-intro-caption {
+  animation: fm-rise 1.2s ease-out 4.4s both;
+}
+@keyframes fm-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* the year, written by a pen (HandYear.jsx) */
+.fm-year svg {
+  display: block;
+  width: min(78vw, 560px);
+  overflow: visible;
+  filter: drop-shadow(0 4px 18px #0c1b1f);
+}
+.fm-year path {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.05;
+  animation: fm-write linear forwards;
+}
+@keyframes fm-write {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- a memory ---------- */
+.fm-month {
+  position: absolute;
+  inset: auto 0 22%;
+  text-align: center;
+  font: 700 clamp(40px, 8vw, 72px) / 1 var(--font-hand);
+  text-shadow: 0 3px 20px #0c1b1f;
+  animation: fm-month 2.6s ease-in-out both;
+}
+@keyframes fm-month {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  25%,
+  75% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* the pin is on the left, so the card and its animation take the right side */
+.fm-card {
+  position: absolute;
+  inset: 0 0 0 36%;
+  transform-origin: -8% 50%; /* about where the pin is */
+}
+.fm-card .em {
+  height: 100%;
+  padding: 40px 24px 150px;
+}
+.fm-card .em-layer {
+  mask-image: linear-gradient(90deg, transparent, #000 34%);
+}
+.fm-card .em-holder {
+  width: min(380px, 100%, 50vh);
+}
+.fm-card .oc-paper {
+  color: var(--color-ink);
+}
+.fm-card .oc-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.fm-card.is-leaving {
+  animation: fm-leave 0.6s ease-in both;
+}
+@keyframes fm-leave {
+  to {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+.fm-subtitle {
+  position: absolute;
+  inset: auto 16px 92px;
+  width: fit-content;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 6px 18px;
+  border-radius: 6px;
+  background: #0c1b1fcc;
+  text-align: center;
+  font: 400 clamp(20px, 2.6vw, 27px) / 1.35 var(--font-hand);
+  text-wrap: balance;
+  animation: fm-rise 0.9s ease-out 1.1s both;
+}
+.fm-subtitle.is-leaving {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* ---------- the numbers ---------- */
+.fm-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 34px 56px;
+  margin-top: 22px;
+}
+.fm-stats li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  animation: fm-rise 0.9s ease-out both;
+}
+.fm-stats li:nth-child(1) { animation-delay: 1.2s; }
+.fm-stats li:nth-child(2) { animation-delay: 2.6s; }
+.fm-stats li:nth-child(3) { animation-delay: 4s; }
+.fm-stats li:nth-child(4) { animation-delay: 5.4s; }
+.fm-number,
+.fm-word {
+  font: 400 clamp(44px, 8vw, 84px) / 1.05 var(--font-display);
+}
+/* counts up from 0 to --to */
+.fm-number {
+  --n: var(--to);
+  counter-reset: n var(--n);
+  font-variant-numeric: tabular-nums;
+  animation: fm-count 1.3s ease-out both;
+  animation-delay: inherit;
+}
+.fm-number::after {
+  content: counter(n);
+}
+@keyframes fm-count {
+  from {
+    --n: 0;
+  }
+}
+.fm-word {
+  max-width: 11em;
+  font-size: clamp(32px, 5.2vw, 56px);
+  color: var(--color-note);
+  overflow-wrap: anywhere;
+}
+.fm-word[style] {
+  color: color-mix(in srgb, var(--color), #fff 25%);
+}
+.fm-label {
+  color: #c9d6d2;
+  font-size: clamp(16px, 2vw, 19px);
+}
+
+/* ---------- the end ---------- */
+.fm-outro {
+  position: absolute;
+  inset: auto 0 84px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  text-align: center;
+}
+.fm-outro.is-empty {
+  inset: 0;
+  align-content: center;
+}
+.fm-last-words {
+  font: 700 clamp(30px, 5vw, 52px) / 1.15 var(--font-hand);
+  animation: fm-rise 1.4s ease-out 5.4s both;
+}
+.fm-outro .fm-caption {
+  color: #c9d6d2;
+  font-size: clamp(18px, 2.4vw, 22px);
+  animation: fm-rise 1.2s ease-out 6.6s both;
+}
+.fm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  animation: fm-rise 1s ease-out 7.8s both;
+}
+.fm-outro.is-empty * {
+  animation-delay: 2.4s;
+}
+
+/* ---------- song and buttons ---------- */
+.fm-song {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(22rem, calc(100% - 32px));
+  padding: 8px 12px 8px 8px;
+  border-radius: 6px;
+  background: #0c1b1fd9;
+  animation: fm-rise 0.6s ease-out both;
+}
+.fm-song img {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+}
+.fm-song div {
+  min-width: 0;
+}
+.fm-song-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fm-song-store {
+  color: #a9bab6;
+  font-size: 12px;
+}
+.fm-song-store a {
+  color: #8cc4bf;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fm-youtube {
+  position: absolute;
+  left: 16px;
+  bottom: 74px;
+  width: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 6px;
+}
+.fm-source {
+  position: absolute;
+  right: 0;
+  bottom: 70px;
+  padding: 0 8px;
+  background: #0c1b1fb3;
+  font-size: 12px;
+}
+.fm-source a {
+  text-decoration: underline;
+}
+.fm-controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 12px 10px;
+  background: linear-gradient(transparent, #0c1b1fd9 45%);
+}
+.fm-progress {
+  display: flex;
+  gap: 4px;
+}
+/* a thin line, but the place to click is bigger */
+.fm-step {
+  flex: 1;
+  height: 22px;
+  padding: 9px 0;
+  background: linear-gradient(#f1ead640, #f1ead640) content-box;
+  cursor: pointer;
+}
+.fm-step span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-paper);
+}
+.fm-step.is-done span {
+  width: 100%;
+}
+.fm-control-row {
+  display: flex;
+  gap: 6px;
+}
+.fm-control-gap {
+  flex: 1;
+}
+.fm-control {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  color: var(--color-paper);
+  cursor: pointer;
+}
+.fm-control:hover:enabled {
+  background: #f1ead626;
+}
+.fm-control:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fm-control:focus-visible,
+.fm-step:focus-visible {
+  outline-color: var(--color-note);
+}
+.fm-control svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* phones: the pin is at the top, the card under it */
+@media (max-width: 639px) {
+  .fm-card {
+    inset: 22% 0 0;
+    transform-origin: 50% -4%;
+  }
+  .fm-card .em {
+    padding: 8px 20px 150px;
+  }
+  .fm-card .em-layer {
+    mask-image: linear-gradient(transparent, #000 26%);
+  }
+  .fm-card .em-holder {
+    width: min(290px, 100%, 34vh);
+  }
+  .fm-card .oc-paper {
+    padding: 26px 18px 22px;
+  }
+  .fm-card .oc-polaroid {
+    padding: 12px 12px 14px;
+  }
+  .fm-card .oc-photo {
+    aspect-ratio: 16 / 10;
+    margin-bottom: 8px;
+  }
+  .fm-card .oc-title {
+    font-size: 23px;
+  }
+  .fm-card .oc-text {
+    -webkit-line-clamp: 2;
+    font-size: 16px;
+  }
+  .fm-card .oc-small,
+  .fm-card .oc-place,
+  .fm-card .oc-date {
+    font-size: 13px;
+  }
+  .fm-card .oc-foot {
+    margin-top: 10px;
+  }
+  .fm-subtitle {
+    inset: auto 12px 78px;
+    font-size: 18px;
+  }
+  .fm-song {
+    left: 8px;
+    top: 8px;
+    padding: 5px 10px 5px 5px;
+  }
+  .fm-song img {
+    width: 36px;
+    height: 36px;
+  }
+  .fm-stats {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-top: 12px;
+  }
+  .fm-frame {
+    width: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-film *,
+  .fm-film *::before,
+  .fm-film *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+  }
+  .fm-frame {
+    transition: none;
+  }
+}
