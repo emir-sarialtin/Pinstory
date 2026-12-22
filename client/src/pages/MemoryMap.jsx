@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'leaflet/dist/leaflet.css'
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css'
 import KeepSelectedVisible from '../components/memoryMap/KeepSelectedVisible.jsx'
-import { api, getMemories, uploadPhoto } from '../services/api.js'
+import { getMemories } from '../services/api.js'
+import { createMemory, deleteMemory, updateMemory } from '../services/memories.js'
 import { pinIcon, clusterIcon } from '../components/memoryMap/pinIcon.js'
 import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
-import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
-import NewMemoryForm from '../components/memoryMap/NewMemoryForm.jsx'
+import MemoryCard from '../components/memory/MemoryCard.jsx'
+import MemoryForm from '../components/memory/MemoryForm.jsx'
+import { isOwnMemory } from '../components/memory/memoryUtils.js'
+import '../components/memory/memory.css'
 import '../components/memoryMap/memoryMap.css'
 
 const IZMIR = [38.42, 27.14]
@@ -46,6 +49,21 @@ function FitToMemories({ memories, fitKey }) {
   return null
 }
 
+// "Haritada gör" from a memory page: open that memory once the pins are loaded.
+// Declared after FitToMemories so its move wins over the fit.
+function FocusMemory({ memory, loading }) {
+  const map = useMap()
+  const done = useRef(false)
+
+  useEffect(() => {
+    if (loading || !memory || done.current) return
+    done.current = true
+    map.flyTo([memory.lat, memory.lng], 15, { duration: 0.8 })
+  }, [memory, loading, map])
+
+  return null
+}
+
 // the main map screen: the user's memories as pushpins
 function MemoryMap() {
   const token = localStorage.getItem('token')
@@ -59,6 +77,9 @@ function MemoryMap() {
   const [selectedId, setSelectedId] = useState(null)
   const [draft, setDraft] = useState(null) // { lat, lng } of a clicked spot
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState(false) // editing the selected memory in the panel
+  const [formError, setFormError] = useState('')
+  const focusId = useLocation().state?.selectId
 
   useEffect(() => {
     // if the checkbox is toggled again before the answer comes, ignore the old answer
@@ -68,7 +89,9 @@ function MemoryMap() {
     setSelectedId(null)
     getMemories({ demo, token })
       .then((list) => {
-        if (!ignore) setMemories(list.filter((m) => !m.locked))
+        if (ignore) return
+        setMemories(list.filter((m) => !m.locked))
+        if (!demo && focusId != null) setSelectedId(focusId)
       })
       .catch(() => {
         if (ignore) return
@@ -81,54 +104,77 @@ function MemoryMap() {
     return () => {
       ignore = true
     }
-  }, [demo, token])
+  }, [demo, token]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const options = useMemo(() => getFilterOptions(memories), [memories])
   const visible = useMemo(() => filterMemories(memories, filters), [memories, filters])
   const selected = memories.find((m) => m.id === selectedId) || null
 
   function placeDraft(location) {
+    if (formOpen) {
+      // while the new-memory form is open, a click only moves its pin
+      setDraft(location)
+      return
+    }
     setSelectedId(null)
-    setFormOpen(false)
+    setEditing(false)
     setDraft(location)
   }
 
   function cancelDraft() {
     setDraft(null)
     setFormOpen(false)
+    setFormError('')
   }
 
   const [saving, setSaving] = useState(false)
-  async function saveMemory(data) {
+
+  // new memory from the map (demo: only kept in the page)
+  async function saveMemory(fields, photo) {
     if (saving) return
     setSaving(true)
-    setError('')
+    setFormError('')
     try {
-      const { file, ...fields } = data
-      if (file && !demo) fields.photoKey = await uploadPhoto(file)
-      const memory = !demo
-        ? await api('memories', 'POST', fields)
-        : {
-            id: 'local-' + Date.now(),
-            placeName: null,
-            district: null,
-            city: null,
-            photoUrl: null,
-            tags: [],
-            ...data,
-          }
+      const memory = demo
+        ? { id: 'local-' + Date.now(), district: null, city: null, photoUrl: null, ...fields }
+        : await createMemory(fields, photo)
       setMemories((list) => [...list, memory])
       // clear the filters only if they would hide the new pin
       if (filterMemories([memory], filters).length === 0) setFilters(EMPTY_FILTERS)
       cancelDraft()
       setSelectedId(memory.id)
-    } catch {
-      setError('Anı kaydedilemedi. Giriş yaptığından emin ol.')
+    } catch (err) {
+      setFormError(err.message || 'Anı kaydedilemedi. Giriş yaptığından emin ol.')
     } finally {
       setSaving(false)
     }
   }
 
+  async function saveEdit(fields, photo) {
+    setSaving(true)
+    setFormError('')
+    try {
+      const updated = await updateMemory(selected.id, fields, photo)
+      setMemories((list) => list.map((m) => (m.id === updated.id ? updated : m)))
+      setEditing(false)
+    } catch (err) {
+      setFormError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeSelected() {
+    try {
+      await deleteMemory(selected.id)
+      setMemories((list) => list.filter((m) => m.id !== selected.id))
+      setSelectedId(null)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const canChange = selected && !demo && isOwnMemory(selected)
   const panelOpen = formOpen || selected
 
   return (
@@ -169,6 +215,7 @@ function MemoryMap() {
           <ClickToPlace onPlace={placeDraft} />
           <KeepSelectedVisible memory={selected} />
           <FitToMemories memories={visible} fitKey={JSON.stringify(filters) + '|' + demo + '|' + loading} />
+          <FocusMemory memory={memories.find((m) => m.id === focusId)} loading={loading} />
 
           <MarkerClusterGroup
             iconCreateFunction={clusterIcon}
@@ -184,6 +231,7 @@ function MemoryMap() {
                 eventHandlers={{
                   click: () => {
                     cancelDraft()
+                    setEditing(false)
                     setSelectedId(m.id)
                   },
                 }}
@@ -223,15 +271,44 @@ function MemoryMap() {
         {panelOpen && (
           <aside className="mm-panel">
             {formOpen && draft ? (
-              <NewMemoryForm
+              <MemoryForm
+                key="new"
                 demo={demo}
                 saving={saving}
+                error={formError}
                 location={draft}
                 onSave={saveMemory}
                 onCancel={cancelDraft}
               />
+            ) : editing && canChange ? (
+              <MemoryForm
+                key={'edit-' + selected.id}
+                memory={selected}
+                saving={saving}
+                error={formError}
+                onSave={saveEdit}
+                onCancel={() => {
+                  setEditing(false)
+                  setFormError('')
+                }}
+                showPicker
+              />
             ) : (
-              <MemoryPreview memory={selected} onClose={() => setSelectedId(null)} />
+              <MemoryCard
+                key={selected.id}
+                memory={selected}
+                compactMusic
+                onClose={() => setSelectedId(null)}
+                onEdit={canChange ? () => setEditing(true) : undefined}
+                onDelete={canChange ? removeSelected : undefined}
+                extra={
+                  !demo && (
+                    <Link className="mc-link" to={'/memories/' + selected.id}>
+                      Anı sayfasını aç
+                    </Link>
+                  )
+                }
+              />
             )}
           </aside>
         )}
