@@ -8,7 +8,8 @@ const ERRORS = {
 }
 
 // login form. signing up has its own one, RegisterForm.jsx
-function LoginForm({ onRegister, onSignedIn, onClose }) {
+// onForgot(email): "Şifremi unuttum", with the e-mail that is already typed
+function LoginForm({ onRegister, onForgot, onSignedIn, onClose }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -75,13 +76,22 @@ function LoginForm({ onRegister, onSignedIn, onClose }) {
       <button disabled={busy} className="btn btn-pin">
         {busy ? 'Bekle…' : 'Giriş yap'}
       </button>
-      <button
-        type="button"
-        className="min-h-11 cursor-pointer text-sea underline underline-offset-4"
-        onClick={onRegister}
-      >
-        Hesabım yok, kayıt ol
-      </button>
+      <div className="grid">
+        <button
+          type="button"
+          className="min-h-11 cursor-pointer text-sea underline underline-offset-4"
+          onClick={(e) => onForgot(e.currentTarget.form.email.value)}
+        >
+          Şifremi unuttum
+        </button>
+        <button
+          type="button"
+          className="min-h-11 cursor-pointer text-sea underline underline-offset-4"
+          onClick={onRegister}
+        >
+          Hesabım yok, kayıt ol
+        </button>
+      </div>
     </form>
   )
 }

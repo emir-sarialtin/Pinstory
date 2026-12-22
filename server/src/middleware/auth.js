@@ -26,6 +26,22 @@ async function requireAuth(req, res, next) {
   next()
 }
 requireAuth.sign = (id) => jwt.sign({ id }, secret(), { expiresIn: '12h' })
+// the link in the "forgot password" mail. the old password hash is part of the key,
+// so the link stops working by itself as soon as the password is changed (one use only)
+const RESET_MINUTES = 30
+requireAuth.RESET_MINUTES = RESET_MINUTES
+requireAuth.signReset = (id, passwordHash) =>
+  jwt.sign({ id }, secret() + passwordHash, { expiresIn: RESET_MINUTES + 'm' })
+// whose link is it? the answer is not trusted yet, checkReset does that
+requireAuth.resetUserId = (token) => (typeof token === 'string' ? jwt.decode(token)?.id : undefined)
+requireAuth.checkReset = (token, passwordHash) => {
+  try {
+    jwt.verify(token, secret() + passwordHash, { algorithms: ['HS256'] })
+    return true
+  } catch {
+    return false
+  }
+}
 requireAuth.admin = (req, res, next) => {
   check(req.user.role === 'admin', 403, 'Admin only')
   next()

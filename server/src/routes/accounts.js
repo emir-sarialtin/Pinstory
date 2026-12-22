@@ -3,7 +3,7 @@ const multer = require('multer')
 const { rateLimit } = require('express-rate-limit')
 const requireAuth = require('../middleware/auth')
 const photos = require('../services/photos')
-const { register, login } = require('../controllers/authController')
+const { register, login, forgotPassword, resetPassword } = require('../controllers/authController')
 const users = require('../controllers/userController')
 const friends = require('../controllers/friendController')
 const maps = require('../controllers/mapController')
@@ -14,6 +14,9 @@ const router = express.Router()
 router.use('/auth', rateLimit({ windowMs: 900000, limit: 25 }))
 router.post('/auth/register', register)
 router.post('/auth/login', login)
+// every request sends a mail, so only 5 of them in 15 minutes
+router.post('/auth/forgot', rateLimit({ windowMs: 900000, limit: 5 }), forgotPassword)
+router.post('/auth/reset', resetPassword)
 
 // everything below needs a logged in user
 router.use(requireAuth)

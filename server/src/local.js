@@ -14,6 +14,7 @@ async function start() {
   db.transaction = (fn) => engine.transaction((tx) => fn(adapter(tx)))
   process.env.JWT_SECRET = randomBytes(32).toString('hex')
   process.env.GEOCODE = 'off'
+  process.env.MAIL = 'print'
   const app = require('./index')
   process.env.DATABASE_URL = ''
   process.env.SUPABASE_SERVICE_ROLE_KEY = ''

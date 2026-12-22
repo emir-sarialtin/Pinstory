@@ -54,10 +54,13 @@ function createUser({ username, email, passwordHash, name, bio }) {
   })
 }
 
-// for the login, this is the only query that reads the password hash
+// for the login and the "forgot password" mail
 function getUserByEmail(email) {
   return db
-    .query('SELECT id,username,role,password_hash FROM users WHERE lower(email)=lower($1)', [email])
+    .query(
+      'SELECT id,username,role,password_hash,email,COALESCE(display_name,username) AS name FROM users WHERE lower(email)=lower($1)',
+      [email],
+    )
     .then((result) => result.rows[0])
 }
 
