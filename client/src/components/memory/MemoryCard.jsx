@@ -8,6 +8,7 @@ import EditMemory from './EditMemory.jsx'
 import EmotionAnimation from './EmotionAnimation.jsx'
 import OwnerActions from './OwnerActions.jsx'
 import SongPlayer from './SongPlayer.jsx'
+import { useCrumple } from '../transitions/useCrumple.js'
 import { currentUserId, formatDate, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
 import './memory.css'
 import './memoryCard.css'
@@ -56,6 +57,8 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
   const dialog = useRef()
   const [playKey, setPlayKey] = useState(0)
   const [editing, setEditing] = useState(false)
+  // after a delete the paper is crumpled first, then onDeleted runs
+  const [crumpled, crumple] = useCrumple(onDeleted)
   const me = currentUserId()
   const own = isOwnMemory(memory)
   // the sample memories have no owner, they can not be changed
@@ -111,7 +114,7 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
           <OwnerActions
             memory={memory}
             onEdit={canChange ? () => setEditing(true) : undefined}
-            onDeleted={onDeleted}
+            onDeleted={crumple}
           />
         )}
         {shown && canShare && <ShareActions memory={memory} />}
@@ -123,7 +126,7 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
     <>
       <dialog
         ref={dialog}
-        className={'oc-dialog' + (fromCapsule ? ' oc-from-capsule' : '')}
+        className={'oc-dialog' + (fromCapsule ? ' oc-from-capsule' : '') + (crumpled ? ' crumpled' : '')}
         aria-labelledby="oc-title"
         onCancel={(e) => {
           // Esc in a window that was opened from the card (own side, joining) is not for the card

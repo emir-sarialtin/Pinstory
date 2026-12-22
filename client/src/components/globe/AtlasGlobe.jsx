@@ -18,6 +18,7 @@ const NOTHING = []
 const NOTE_GAP = 75 // px between two pins before they become one
 const TILE_ALTITUDE = 0.5 // map tiles are shown below this height
 const ADD_ALTITUDE = 0.15 // a click is exact enough to add a memory below this height
+const DIVE_ALTITUDE = 0.04 // how deep the login dive goes
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
@@ -201,6 +202,24 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
     [moveTo],
   )
 
+  // login: fly straight down into the globe, slow at first and then very fast. takes `time` ms.
+  // the globe stays down there, the resting position below brings it back up after the login
+  const dive = useCallback((time) => {
+    cancelAnimationFrame(frame.current)
+    const from = view.current
+    goal.current = { ...from, altitude: DIVE_ALTITUDE }
+    const began = performance.now()
+
+    function step(now) {
+      const t = clamp((now - began) / time, 0, 1)
+      // heights are multiplied, not added: this way the ground comes closer at an even speed
+      view.current = { ...from, altitude: from.altitude * (DIVE_ALTITUDE / from.altitude) ** (t * t) }
+      applyRef.current()
+      if (t < 1) frame.current = requestAnimationFrame(step)
+    }
+    frame.current = requestAnimationFrame(step)
+  }, [])
+
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current)
@@ -230,10 +249,11 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
       zoomOut: () => zoomBy(2),
       flyTo: (place, alt) => moveTo({ lat: place.lat, lng: place.lng, altitude: Math.min(alt, view.current.altitude) }),
       spinTo,
+      dive,
       clearDraft: () => setDraft(null),
       takePicture: () => takePicture(globeRef.current, stageRef.current),
     }),
-    [zoomBy, moveTo, spinTo],
+    [zoomBy, moveTo, spinTo, dive],
   )
 
   // camera settings
@@ -269,8 +289,9 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
       goal.current = null
       view.current = { lat: 39, lng: view.current.lng, altitude: homeRef.current }
       applyRef.current()
-    } else if (start) {
-      moveTo({ ...start, altitude: homeRef.current })
+    } else {
+      // before the memories are loaded there is no place yet: only go (back) up to the resting height
+      moveTo({ ...(start || view.current), altitude: homeRef.current })
     }
   }, [ready, spinning, start, moveTo])
 
