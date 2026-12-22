@@ -242,6 +242,19 @@
   font-size: 13px;
   line-height: 1.35;
 }
+/* on a computer the list is the right part of the profile, so it starts at the left edge */
+@media (min-width: 1024px) {
+  .sh-list {
+    justify-items: start;
+    margin-top: 0;
+  }
+  .sh-list-empty {
+    text-align: left;
+  }
+  .sh-papers {
+    justify-content: flex-start;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sh-paper {
     transition: none;

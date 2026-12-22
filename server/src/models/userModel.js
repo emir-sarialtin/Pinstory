@@ -68,7 +68,8 @@ function getProfile(userId) {
     .then((result) => result.rows[0])
 }
 
-// the numbers under the profile photo. time capsules that are still closed do not count
+// the numbers under the profile photo. time capsules that are still closed do not count.
+// topEmotions: the most felt emotion, more than one when they are tied
 function getStats(userId) {
   const mine = `FROM memories WHERE owner_id=$1 AND (opens_on IS NULL OR (opens_on<=${TODAY} AND owner_opened))`
   return db
@@ -76,7 +77,9 @@ function getStats(userId) {
       `SELECT
          (SELECT count(*)::int ${mine}) AS "memoryCount",
          (SELECT count(DISTINCT city)::int ${mine}) AS "cityCount",
-         (SELECT emotion ${mine} AND emotion IS NOT NULL GROUP BY emotion ORDER BY count(*) DESC, emotion LIMIT 1) AS "topEmotion",
+         (SELECT COALESCE(array_agg(emotion ORDER BY emotion), '{}') FROM (
+            SELECT emotion, rank() OVER (ORDER BY count(*) DESC) AS place ${mine} AND emotion IS NOT NULL GROUP BY emotion
+          ) counted WHERE place=1) AS "topEmotions",
          (SELECT count(*)::int FROM friendships WHERE accepted AND $1 IN (sender,recipient)) AS "friendCount"`,
       [userId],
     )
