@@ -172,3 +172,14 @@ html.turn-back .nav-links {
     opacity: 0;
   }
 }
+/* a shared memory has two papers on top of each other, each one cut at the thread:
+   only the side we look at is crumpled, and nothing may cut the ball while it falls */
+.crumpled .sh-names,
+.crumpled .sh-thread,
+.crumpled .sh-pin,
+.crumpled .sh-side[inert] {
+  visibility: hidden;
+}
+.crumpled .sh-side {
+  clip-path: none;
+}

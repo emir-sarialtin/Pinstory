@@ -1,10 +1,14 @@
 import { PAPER } from '../globe/globeNote.js'
 import { emotionOf } from '../yearReview/emotions.js'
-import { formatDate, isOwnMemory, tagLabel } from '../memory/memoryUtils.js'
+import { currentUserId, formatDate, tagLabel } from '../memory/memoryUtils.js'
+import { faceOf, otherName } from '../shared/sharedUtils.js'
 
 // one memory on the nerve line: the same note / polaroid as on the globe, just opened.
 // link: what it shares with the memory under the mouse (or undefined)
-function ListItem({ memory, index, link, active, onActive, onOpen }) {
+function ListItem({ memory: whole, index, link, active, onActive, onOpen }) {
+  // a shared memory with two sides shows our own side in the list
+  const me = currentUserId()
+  const memory = faceOf(whole, me)
   const place = memory.placeName || memory.city
   const reasons = link && [...link.people, link.place, link.emotion && emotionOf(link.emotion).label].filter(Boolean)
 
@@ -25,7 +29,7 @@ function ListItem({ memory, index, link, active, onActive, onOpen }) {
         onPointerLeave={(e) => e.pointerType === 'mouse' && onActive(null)}
         onFocus={(e) => e.target.matches(':focus-visible') && onActive(memory.id)}
         onBlur={() => onActive(null)}
-        onClick={() => onOpen(memory)}
+        onClick={() => onOpen(whole)}
       >
         {memory.photoUrl && <img src={memory.photoUrl} alt="" loading="lazy" className="nl-photo" />}
         <span className="nl-title">{memory.title}</span>
@@ -37,9 +41,7 @@ function ListItem({ memory, index, link, active, onActive, onOpen }) {
         {(memory.people.length > 0 || memory.tags.length > 0) && (
           <span className="nl-meta">{[...memory.people, ...memory.tags.map(tagLabel)].join('  ')}</span>
         )}
-        {!isOwnMemory(memory) && memory.ownerName && (
-          <span className="nl-meta">{memory.ownerName} ile ortak anı</span>
-        )}
+        {memory.shared && <span className="nl-meta nl-shared">{otherName(memory, me)} ile ortak anı</span>}
       </button>
       {reasons && <span className={'nl-why nl-' + link.kind}>{reasons.join(', ')}</span>}
     </li>

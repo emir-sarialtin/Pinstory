@@ -85,9 +85,6 @@
 .vs-button:disabled {
   opacity: 0.6;
 }
-.vs-button.vs-on {
-  background: var(--color-note);
-}
 .vs-hint {
   flex-basis: 100%;
   padding: 6px 12px;

@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../social/Avatar.jsx'
 import { acceptFriendRequest, removeFriend } from '../../services/socialApi.js'
+import { approveShare, endShare } from '../../services/shares.js'
 import PersonRow from './PersonRow.jsx'
 import { timeAgo } from './timeAgo.js'
 
-// the panel under the bell: friend requests wait on top, new memories of friends are below
+// the panel under the bell: friend requests and requests to join a memory wait on top,
+// approved requests and new memories of friends are below
 function NotificationBox({ news, failed }) {
   const [accepted, setAccepted] = useState([]) // people accepted just now, to show their map
   const [busy, setBusy] = useState(false)
@@ -22,8 +24,22 @@ function NotificationBox({ news, failed }) {
       .finally(() => setBusy(false))
   }
 
+  // a friend wants to join one of our memories. the row leaves the list when the navbar loads again
+  function answerShare(request, approve) {
+    setBusy(true)
+    setError('')
+    const action = approve ? approveShare : endShare
+    action(request.memoryId, request.user.id)
+      .catch((err) => setError(err.message))
+      .finally(() => setBusy(false))
+  }
+
   const requests = news ? news.requests.filter((u) => !accepted.some((a) => a.id === u.id)) : []
-  const empty = news && requests.length + accepted.length + news.memories.length === 0
+  const shareRequests = news?.shareRequests || []
+  const shareAnswers = news?.shareAnswers || []
+  const empty =
+    news &&
+    requests.length + accepted.length + news.memories.length + shareRequests.length + shareAnswers.length === 0
 
   return (
     <section className="fr-panel" aria-label="Bildirimler">
@@ -61,6 +77,47 @@ function NotificationBox({ news, failed }) {
               </button>
             </div>
           </PersonRow>
+        ))}
+        {shareRequests.map((r) => (
+          <li key={'s' + r.memoryId + '-' + r.user.id} className="fr-row fr-share">
+            <Avatar user={r.user} />
+            <div className="min-w-0 flex-1">
+              <p>
+                <b className="font-semibold">{r.user.name}</b>{' '}
+                {r.ownView ? 'bu anını kendi gözünden de anlatmak istiyor' : 'bu anına ortak olmak istiyor'}
+              </p>
+              <Link to={'/?memory=' + r.memoryId} className="block truncate text-muted hover:underline">
+                “{r.title}”
+              </Link>
+              <div className="fr-answers pt-1">
+                <button type="button" className="fr-button" disabled={busy} onClick={() => answerShare(r, true)}>
+                  Onayla
+                </button>
+                <button
+                  type="button"
+                  className="fr-button fr-button-quiet"
+                  disabled={busy}
+                  onClick={() => answerShare(r, false)}
+                >
+                  Reddet
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
+        {shareAnswers.map((n) => (
+          <li key={'o' + n.memoryId}>
+            <Link to={'/?memory=' + n.memoryId} className="fr-row fr-memory">
+              <Avatar user={n.user} />
+              <span className="min-w-0 flex-1">
+                <span className="block">
+                  <b className="font-semibold">{n.user.name}</b> ortak olma isteğini onayladı
+                </span>
+                <span className="block truncate text-muted">“{n.title}” artık ortak anınız</span>
+              </span>
+              {!n.seen && <span className="fr-new">Yeni</span>}
+            </Link>
+          </li>
         ))}
         {news?.memories.map((n) => (
           <li key={n.id}>

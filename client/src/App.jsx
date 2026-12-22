@@ -1,4 +1,3 @@
-import { Admin } from './pages/Account.jsx'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Home from './pages/Home.jsx'
@@ -10,9 +9,11 @@ import { usePageTurn } from './components/transitions/usePageTurn.js'
 const loadYearReview = () => import('./pages/YearReview.jsx')
 const loadFriends = () => import('./pages/Friends.jsx')
 const loadProfile = () => import('./pages/Profile.jsx')
+const loadAdmin = () => import('./pages/Admin.jsx')
 const YearReview = lazy(loadYearReview)
 const Friends = lazy(loadFriends)
 const Profile = lazy(loadProfile)
+const Admin = lazy(loadAdmin)
 // the "Anı ekle" window
 const AddMemory = lazy(() => import('./components/memory/AddMemory.jsx'))
 
@@ -21,6 +22,7 @@ function loadPage(path) {
   if (path.startsWith('/friends')) return loadFriends()
   if (path.startsWith('/profile')) return loadProfile()
   if (path.startsWith('/year-review')) return loadYearReview()
+  if (path.startsWith('/admin')) return loadAdmin()
   return Promise.resolve()
 }
 

@@ -1,0 +1,208 @@
+/* the admin page: calm and flat, numbers on top and the accounts under them */
+.ad-page {
+  min-height: 100dvh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+.ad-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(58rem, 100%);
+  margin: 0 auto;
+  padding: 28px 16px 104px; /* the menu is at the bottom on phones */
+}
+.ad-h1 {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+.ad-lead {
+  max-width: 38rem;
+  margin-top: 4px;
+  color: var(--color-muted);
+}
+.ad-problem {
+  color: var(--color-pin-dark);
+  font-weight: 600;
+}
+.ad-link {
+  width: fit-content;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ad-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.ad-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: var(--color-card);
+}
+.ad-number {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ad-label {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.ad-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ad-search {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 26rem;
+  font-weight: 600;
+}
+.ad-search .field {
+  background: var(--color-card);
+  font-weight: 400;
+}
+.ad-found {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-list {
+  border-radius: 6px;
+  background: var(--color-card);
+}
+.ad-user {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem 5rem 9rem;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 16px;
+}
+.ad-user + .ad-user {
+  border-top: 1px solid var(--color-paper);
+}
+.ad-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ad-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-shallow);
+  color: var(--color-deep);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+}
+.ad-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ad-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-mail {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-cell {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.ad-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 6px;
+  min-height: 44px;
+}
+/* the "are you sure" question gets a line of its own under the account */
+.ad-action.is-asking {
+  grid-column: 1 / -1;
+}
+.ad-role {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--color-shallow);
+  color: var(--color-deep);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ad-quiet {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--color-sea);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ad-quiet:hover {
+  background: var(--color-paper);
+}
+.ad-quiet.is-danger {
+  color: var(--color-pin-dark);
+}
+.ad-quiet:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.ad-empty {
+  padding: 20px 16px;
+  color: var(--color-muted);
+}
+
+@media (max-width: 720px) {
+  .ad-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* one account becomes a small block: who, then the details, then the button */
+  .ad-user {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ad-who {
+    grid-column: 1 / -1;
+  }
+  .ad-action {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin-left: -10px;
+  }
+  .ad-action /* the "are you sure" question gets a line of its own under the account */
+.ad-action.is-asking {
+  grid-column: 1 / -1;
+}
+.ad-role {
+    margin-left: 10px;
+  }
+}

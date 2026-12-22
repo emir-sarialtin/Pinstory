@@ -9,7 +9,7 @@ import GlassCapsule from '../components/profile/GlassCapsule.jsx'
 import ProfileCard from '../components/profile/ProfileCard.jsx'
 import Settings from '../components/profile/Settings.jsx'
 import { colorOf } from '../components/profile/colors.js'
-import ProfileTabs from '../components/social/ProfileTabs.jsx'
+import SharedList from '../components/shared/SharedList.jsx'
 import { getUserProfile, savePhoto, signOut } from '../services/profile.js'
 import { acceptFriendRequest, getFriends, profileData, sendFriendRequest } from '../services/socialApi.js'
 import '../components/profile/profile.css'
@@ -71,7 +71,9 @@ function MyProfile() {
   useEffect(() => {
     window.addEventListener('friends-changed', reload)
     window.addEventListener('memory-added', reload)
+    window.addEventListener('shares-changed', reload)
     return () => {
+      window.removeEventListener('shares-changed', reload)
       window.removeEventListener('friends-changed', reload)
       window.removeEventListener('memory-added', reload)
     }
@@ -183,7 +185,7 @@ function MyProfile() {
         </Link>
       )}
 
-      <ProfileTabs data={data} onChange={reload} />
+      <SharedList memories={data.shared} />
 
       <div className="pf-foot">
         {profile.role === 'admin' && (

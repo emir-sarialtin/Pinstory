@@ -563,19 +563,6 @@ body:has(.pf-dialog[open]) {
   accent-color: var(--color-sea);
 }
 
-/* the older parts under the capsule keep their own paper look */
-.pf-tabs.sc-page {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-  min-height: 0;
-  background: none;
-  font-family: var(--font-sans);
-}
-.pf-page:has(.pf-tabs) .sc-tabs button:not(.is-active) {
-  color: var(--pf-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pf-page,
   .pf-polaroid {

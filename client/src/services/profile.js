@@ -11,7 +11,7 @@ export function getUserProfile(id) {
   return api('users/' + encodeURIComponent(id))
 }
 
-// changes: any of { name, username, bio, color, avatarKey }. what is not sent stays as it is
+// changes: any of { name, username, bio, color, avatarKey, allowSharing }. what is not sent stays as it is
 export function saveProfile(changes) {
   return api('profile', 'PATCH', changes)
 }

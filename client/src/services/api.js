@@ -27,21 +27,14 @@ export function getYears({ demo = false, token } = {}) {
 }
 
 // memories for the map. demo = sample data from the server (no login needed);
-// otherwise the logged in user's own memories (GET /api/memories, comes with issue #8)
+// otherwise the logged in user's own memories and the shared ones they joined (GET /api/memories)
 export function getMemories({ demo = false, token } = {}) {
   const path = demo ? '/api/memories/demo' : '/api/memories'
   const headers = token ? { Authorization: 'Bearer ' + token } : {}
 
   return fetch(API_URL + path, { headers }).then((res) => {
     if (!res.ok) throw new Error('memories failed: ' + res.status)
-    return res.json().then(async (list) => {
-      if (demo) return list
-      const rows = await api('memories/participation')
-      const pins = new Map(list.map((m) => [m.id, m]))
-      for (const r of rows)
-        if (r.kind === 'shared' && r.approved && !pins.has(r.memory.id)) pins.set(r.memory.id, r.memory)
-      return [...pins.values()]
-    })
+    return res.json()
   })
 }
 

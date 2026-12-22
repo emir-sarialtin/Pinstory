@@ -115,6 +115,20 @@ function MemoriesList() {
     setAdded(null)
   }, [added])
 
+  // a shared memory changed or ended: load the list again and show the new version of the open card
+  useEffect(() => {
+    function onShares() {
+      listMemories()
+        .then((all) => {
+          setMemories(all)
+          setOpened((old) => (old ? all.find((m) => m.id === old.id) || null : null))
+        })
+        .catch(() => {})
+    }
+    window.addEventListener('shares-changed', onShares)
+    return () => window.removeEventListener('shares-changed', onShares)
+  }, [])
+
   // the open memory was edited or deleted on its card
   function memoryChanged(saved) {
     setMemories((all) => newestFirst(all.map((m) => (m.id === saved.id ? saved : m))))

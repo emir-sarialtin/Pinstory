@@ -24,11 +24,12 @@ async function getProfile(req, res) {
   res.json(await toUserJson({ ...req.user, ...profile, ...stats }))
 }
 
-// PATCH /api/profile { bio, avatarKey, name, username, color } -> what is not sent stays as it is
+// PATCH /api/profile { bio, avatarKey, name, username, color, allowSharing } -> what is not sent stays as it is
 async function updateProfile(req, res) {
   const old = found(await users.getProfile(req.user.id))
-  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color } = req.body || {}
+  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color, allowSharing } = req.body || {}
   check(color === null || COLORS.includes(color))
+  check(allowSharing === undefined || typeof allowSharing === 'boolean')
   const profile = await users
     .updateProfile(req.user.id, {
       bio: str(bio, 500),
@@ -36,6 +37,7 @@ async function updateProfile(req, res) {
       name: name === undefined ? null : str(name, 40, true),
       username: username === undefined ? null : validName(username),
       color,
+      allowSharing: allowSharing ?? null,
     })
     .catch((err) => {
       // tell the form that the username is taken
@@ -83,12 +85,20 @@ async function getUser(req, res) {
 
 // GET /api/admin/users (admin only)
 async function getAllUsers(req, res) {
-  res.json(await users.getAllUsers())
+  const rows = await users.getAllUsers()
+  res.json(await Promise.all(rows.map(toUserJson)))
+}
+
+// GET /api/admin/stats (admin only) -> how many users, memories and friendships there are
+async function getAdminStats(req, res) {
+  res.json(await users.getCounts())
 }
 
 // DELETE /api/admin/users/:id (admin only)
 async function deleteUser(req, res) {
-  found(await users.deleteUser(id(req.params.id)))
+  const userId = id(req.params.id)
+  found(await users.deleteUser(userId))
+  await photos.removeAll(userId)
   res.sendStatus(204)
 }
 
@@ -101,5 +111,6 @@ module.exports = {
   deleteAccount,
   getUser,
   getAllUsers,
+  getAdminStats,
   deleteUser,
 }

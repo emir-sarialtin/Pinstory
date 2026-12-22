@@ -126,29 +126,13 @@ test('Pinstory API', async (t) => {
       photos.sign = sign
     }
   })
-  await t.test('sharing requires approval and respects revocation', async () => {
-    for (const kind of ['shared', 'there']) {
-      const path = 'memories/1/participation/' + kind
-      await call(b, 'POST', path, 201)
-      if (kind === 'shared') await call(b, 'PUT', path + '/me', 404, { note: 'Hello' })
-      await call(a, 'PATCH', path + '/2', 204)
-    }
-    await call(b, 'PUT', 'memories/1/participation/shared/me', 204, { note: 'Hello' })
-    const incoming = await call(a, 'GET', 'memories/participation')
-    assert.deepEqual(
-      incoming.map((x) => x.kind),
-      ['shared'],
-    )
-    await call(a, 'PUT', 'memories/1/participation/shared/me', 204, { note: 'Owner' })
-    assert.deepEqual(
-      (await call(b, 'GET', 'memories/participation'))
-        .filter((x) => x.kind === 'shared')
-        .map((x) => x.note)
-        .sort(),
-      ['Hello', 'Owner'],
-    )
+  await t.test('a shared memory ends with the friendship', async () => {
+    await call(b, 'POST', 'memories/1/share', 201)
+    await call(a, 'PATCH', 'memories/1/share/2', 204)
+    assert.equal((await call(b, 'GET', 'memories'))[0].shared.partnerId, 2)
     await call(b, 'DELETE', 'friends/1', 204)
-    assert.deepEqual(await call(b, 'GET', 'memories/participation'), [])
+    assert.deepEqual(await call(b, 'GET', 'memories'), [])
+    assert.equal((await call(a, 'GET', 'memories/1')).shared, null)
   })
   await t.test('capsules excluded from reviews and protected from edits', async () => {
     const capsule = await call(a, 'POST', 'memories', 201, {
@@ -199,7 +183,7 @@ test('Pinstory API', async (t) => {
     assert.deepEqual(await titles(b), [undefined])
     // it is on the friend's own map, not a second time on the sender's
     assert.deepEqual(await call(b, 'GET', 'memories?ownerId=1'), [])
-    await call(b, 'POST', path + '/participation/there', 423)
+    await call(b, 'POST', path + '/share', 423)
 
     // the day has come: still closed until each of them breaks the seal
     await db.query('UPDATE memories SET opens_on=$2 WHERE id=$1', [sent.id, today])
@@ -347,8 +331,161 @@ test('Pinstory API', async (t) => {
     await require('../src/config/updateSchema')()
     assert.equal((await call(d, 'GET', 'profile')).mapPrivacy, 'friends')
   })
+  await t.test('shared memories: request, approval, two views, privacy and leaving', async () => {
+    const photos = require('../src/services/photos')
+    const sign = photos.sign
+    photos.sign = async (path) => (path ? 'signed' : null)
+    t.after(() => (photos.sign = sign))
+    const join = async (username) => {
+      const { token, user: u } = await call(null, 'POST', 'auth/register', 201, {
+        ...user,
+        username,
+        email: username + '@example.org',
+      })
+      return [token, u.id]
+    }
+    const [[ali, aliId], [ayse, ayseId], [zeynep, zeynepId]] = [await join('ali'), await join('ayse'), await join('zeynep')]
+    const friends = async (from, to, toId, fromId) => {
+      await call(from, 'POST', 'friends/' + toId, 201)
+      await call(to, 'PATCH', 'friends/' + fromId, 204)
+    }
+    const box = (token) => call(token, 'GET', 'notifications')
+    await friends(ayse, ali, aliId, ayseId)
+    const memory = await call(ali, 'POST', 'memories', 201, { ...pin, note: 'Ali wrote this', emotion: 'mutluluk' })
+    const path = 'memories/' + memory.id
+    const share = path + '/share'
+    const get = (token) => call(token, 'GET', path)
+
+    // nobody can join the own memory, a stranger's memory or with the setting switched off
+    assert.deepEqual([memory.canJoin, memory.shared], [false, null])
+    await call(ali, 'POST', share, 404)
+    await call(zeynep, 'POST', share, 404)
+    assert.equal((await get(ayse)).canJoin, true)
+    assert.equal((await call(ali, 'PATCH', 'profile', 200, { allowSharing: false })).allowSharing, false)
+    assert.equal((await get(ayse)).canJoin, false)
+    await call(ayse, 'POST', share, 403)
+    await call(ali, 'PATCH', 'profile', 400, { allowSharing: 'yes' })
+    await call(ali, 'PATCH', 'profile', 200, { bio: 'x' }) // not sent = stays off
+    assert.equal((await call(ali, 'GET', 'profile')).allowSharing, false)
+    await call(ali, 'PATCH', 'profile', 200, { allowSharing: true })
+
+    // the request waits in the owner's box, only the owner can approve it
+    await call(ayse, 'POST', share, 201)
+    const asked = await get(ayse)
+    assert.deepEqual([asked.canJoin, asked.joinStatus, asked.shared], [false, 'pending', null])
+    assert.deepEqual(
+      (await box(ali)).shareRequests.map((r) => [r.memoryId, r.title, r.ownView, r.user.username]),
+      [[memory.id, 'Kordon', false, 'ayse']],
+    )
+    assert.deepEqual(await call(ayse, 'GET', 'memories'), []) // not on her map yet
+    await call(ayse, 'PATCH', share + '/' + ayseId, 404)
+    await call(zeynep, 'DELETE', share + '/' + ayseId, 404)
+    await call(ali, 'PATCH', share + '/' + ayseId, 204)
+    assert.deepEqual((await box(ali)).shareRequests, [])
+    assert.deepEqual((await box(ayse)).shareAnswers.map((r) => [r.title, r.seen, r.user.username]), [['Kordon', false, 'ali']])
+    await call(ayse, 'PATCH', 'notifications/shares-seen', 204)
+    assert.equal((await box(ayse)).shareAnswers[0].seen, true)
+
+    // same view: one memory on both maps, only the owner can change it
+    for (const token of [ali, ayse]) {
+      const [m] = await call(token, 'GET', 'memories')
+      assert.deepEqual([m.id, m.note, m.shared.partnerName, m.shared.ownView, m.shared.views], [memory.id, 'Ali wrote this', 'ayse', false, null])
+    }
+    await call(ayse, 'PATCH', path, 404, { title: 'oops' })
+    await call(ayse, 'DELETE', path, 404)
+    await call(ali, 'PATCH', path, 400, { opensOn: '2099-01-01' }) // can not become a capsule
+    assert.equal((await call(ayse, 'GET', 'year-review/2026')).scenes.find((s) => s.memory).memory.note, 'Ali wrote this')
+    // a memory has one partner at most
+    await friends(zeynep, ali, aliId, zeynepId)
+    assert.equal((await get(zeynep)).canJoin, false)
+    await call(zeynep, 'POST', share, 403)
+
+    // two views: the partner tells it in her own words
+    await call(ayse, 'PUT', share, 400, {})
+    await call(ayse, 'PUT', share, 400, { note: 'x', photoKey: aliId + '/' + require('node:crypto').randomUUID() + '.jpg' })
+    const photoKey = ayseId + '/' + require('node:crypto').randomUUID() + '.jpg'
+    await call(ayse, 'PUT', share, 204, { note: 'Ayse remembers', emotion: 'huzur', photoKey, musicUrl: 'https://example.org/song' })
+    const two = await get(ali)
+    assert.equal(two.note, 'Ali wrote this')
+    assert.deepEqual(
+      two.shared.views.map((v) => [v.userId, v.name, v.note, v.emotion, v.photoUrl, v.musicUrl]),
+      [
+        [aliId, 'ali', 'Ali wrote this', 'mutluluk', null, null],
+        [ayseId, 'ayse', 'Ayse remembers', 'huzur', 'signed', 'https://example.org/song'],
+      ],
+    )
+    assert.equal(two.shared.myPhotoKey, undefined)
+    assert.equal((await get(ayse)).shared.myPhotoKey, photoKey)
+    const review = (await call(ayse, 'GET', 'year-review/2026')).scenes.find((s) => s.memory).memory
+    assert.deepEqual([review.note, review.emotion], ['Ayse remembers', 'huzur'])
+    assert.deepEqual(await call(ayse, 'GET', 'year-review'), [{ year: 2026, count: 1 }])
+
+    // on the partner's map others see it only if the owner's settings let them
+    const onAyseMap = async (token) => (await call(token, 'GET', 'memories?ownerId=' + ayseId)).map((m) => m.id)
+    assert.deepEqual(await onAyseMap(ali), [memory.id])
+    assert.deepEqual(await onAyseMap(zeynep), []) // friend of ali, but may not see ayse's map
+    await friends(zeynep, ayse, ayseId, zeynepId)
+    assert.deepEqual(await onAyseMap(zeynep), [memory.id])
+    await call(ali, 'PATCH', path, 200, { privacy: 'private' })
+    assert.deepEqual(await onAyseMap(zeynep), [])
+    assert.equal((await get(ayse)).title, 'Kordon') // the partner still sees it
+    await call(ali, 'PATCH', path, 200, { privacy: 'friends' })
+
+    // the owner deletes the memory: her side stays with her as a normal memory, only for her
+    await call(ali, 'DELETE', path, 204)
+    const [kept] = await call(ayse, 'GET', 'memories')
+    assert.deepEqual(
+      [kept.ownerId, kept.title, kept.note, kept.emotion, kept.date, kept.privacy, kept.photoKey, kept.shared],
+      [ayseId, 'Kordon', 'Ayse remembers', 'huzur', pin.date, 'private', photoKey, null],
+    )
+    assert.deepEqual(await call(ali, 'GET', 'memories'), [])
+
+    // a request with an own view, declined, sent again, approved, and then she leaves
+    const second = await call(ali, 'POST', 'memories', 201, { ...pin, title: 'Second' })
+    const share2 = 'memories/' + second.id + '/share'
+    await call(ayse, 'POST', share2, 400, { ownView: true })
+    await call(ayse, 'POST', share2, 201, { ownView: true, note: 'Mine' })
+    assert.equal((await box(ali)).shareRequests[0].ownView, true)
+    await call(ali, 'DELETE', share2 + '/' + ayseId, 204)
+    assert.equal((await call(ayse, 'GET', 'memories')).length, 1) // a declined request leaves nothing behind
+    await call(ayse, 'POST', share2, 201, { ownView: true, note: 'Mine' })
+    await call(zeynep, 'POST', share2, 201)
+    await call(ali, 'PATCH', share2 + '/' + ayseId, 204)
+    await call(ali, 'PATCH', share2 + '/' + zeynepId, 404) // her request went away with the approval
+    assert.equal((await call(zeynep, 'GET', 'memories/' + second.id)).joinStatus, null)
+    await call(ayse, 'DELETE', share2 + '/' + ayseId, 204)
+    assert.deepEqual((await call(ayse, 'GET', 'memories')).map((m) => [m.title, m.note]).sort(), [['Kordon', 'Ayse remembers'], ['Second', 'Mine']])
+    const alone = await call(ali, 'GET', 'memories/' + second.id)
+    assert.deepEqual([alone.shared, alone.title], [null, 'Second'])
+
+    // deleting the owner's account keeps the partner's side too
+    await call(zeynep, 'POST', share2, 201)
+    await call(ali, 'PATCH', share2 + '/' + zeynepId, 204)
+    await call(zeynep, 'PUT', share2, 204, { note: 'Zeynep was there' })
+    await call(ali, 'DELETE', 'profile', 204, { password: user.password })
+    assert.deepEqual((await call(zeynep, 'GET', 'memories')).map((m) => [m.title, m.note, m.ownerId]), [['Second', 'Zeynep was there', zeynepId]])
+  })
   await t.test('admin removal invalidates login', async () => {
+    await call(b, 'GET', 'admin/stats', 403)
     await db.query("UPDATE users SET role='admin' WHERE id=1")
+    // the admin sees numbers and accounts, but nothing that is written in a memory
+    const stats = await call(a, 'GET', 'admin/stats')
+    const list = await call(a, 'GET', 'admin/users')
+    assert.equal(stats.userCount, list.length)
+    assert.equal(
+      stats.memoryCount,
+      list.reduce((sum, u) => sum + u.memoryCount, 0),
+    )
+    assert.deepEqual(Object.keys(list[0]).sort(), [
+      'avatarUrl',
+      'createdAt',
+      'email',
+      'id',
+      'memoryCount',
+      'name',
+      'role',
+      'username',
+    ])
     await call(a, 'DELETE', 'admin/users/2', 204)
     await call(b, 'GET', 'profile', 401)
   })
