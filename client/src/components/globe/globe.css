@@ -4,10 +4,6 @@
   inset: 0;
   overflow: hidden;
   touch-action: none;
-  transition: opacity 0.35s ease-in;
-}
-.globe-stage.is-leaving {
-  opacity: 0;
 }
 /* thin brass ring around the globe, like the frame of a real one */
 .globe-ring {
@@ -108,9 +104,23 @@
   text-align: center;
 }
 
+/* "add a memory here", on a clicked spot */
+.gn-draft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, calc(-100% - 38px));
+  pointer-events: auto;
+  box-shadow: 0 2px 8px #20323a40;
+}
+.gn-spot > .gn-tack {
+  inset: auto;
+  left: -13px;
+  top: -33px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gn-paper,
-  .globe-stage {
+  .gn-paper {
     transition: none;
   }
 }

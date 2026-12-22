@@ -1,3 +1,5 @@
+import SongPlayer from '../memory/SongPlayer.jsx'
+import '../memory/memory.css'
 import { emotionOf } from '../yearReview/emotions.js'
 
 function formatDate(isoDate) {
@@ -29,6 +31,12 @@ function MemoryPreview({ memory, onClose }) {
       {memory.note && <p className="mm-note">{memory.note}</p>}
       {memory.people.length > 0 && <p className="mm-meta">ile: {memory.people.join(', ')}</p>}
       {emotion.label && <span className="mm-emotion">{emotion.label}</span>}
+      {/* the key starts the song again when another memory is opened */}
+      {memory.musicUrl && (
+        <div className="mt-3">
+          <SongPlayer key={memory.id} url={memory.musicUrl} autoPlay />
+        </div>
+      )}
     </article>
   )
 }

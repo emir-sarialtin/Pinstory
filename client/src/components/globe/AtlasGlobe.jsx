@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import Globe from 'react-globe.gl'
-import { createNote } from './globeNote.js'
+import { createDraft, createNote } from './globeNote.js'
+import { MAP_TILES } from '../../services/mapTiles.js'
+import { TILE_HEIGHT, createTiles } from './globeTiles.js'
 import {
-  MAP_ALTITUDE,
+  CLOSE_ALTITUDE,
+  MIN_ALTITUDE,
   altitudeFor,
-  flatZoom,
+  altitudeForGroup,
   groupMemories,
-  mainPlace,
   radiusAt,
   threadBetween,
   turn,
@@ -15,17 +17,45 @@ import './globe.css'
 
 const NOTHING = []
 const NOTE_GAP = 75 // px between two pins before they become one
+const TILE_ALTITUDE = 0.5 // map tiles are shown below this height
+const ADD_ALTITUDE = 0.15 // a click is exact enough to add a memory below this height
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
 }
 
+function lessMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+// the place under a point of the screen (px), or null next to the globe.
+// globe.gl has toGlobeCoords for this, but its globe is made of flat pieces:
+// at street level that is off by a lot, so we use a perfect ball
+function coordsAt(globe, x, y) {
+  const camera = globe.camera()
+  camera.updateMatrixWorld()
+  const { width, height } = globe.renderer().domElement.getBoundingClientRect()
+  const from = camera.position
+  const ray = from.clone().set((x / width) * 2 - 1, 1 - (y / height) * 2, 0.5)
+  ray.unproject(camera).sub(from).normalize()
+  const radius = globe.getGlobeRadius() * (1 + TILE_HEIGHT)
+  const along = from.dot(ray)
+  const inside = along ** 2 - from.lengthSq() + radius ** 2
+  if (inside < 0) return null
+  const point = ray.multiplyScalar(-along - Math.sqrt(inside)).add(from)
+  const { lat, lng } = globe.toGeoCoords(point)
+  return { lat, lng }
+}
+
 // the big atlas globe with its lower half below the edge of the screen.
 // spinning: landing page, turns by itself and can not be touched.
-// otherwise: the user's memory network. when zoomed in enough, onOpenMap is called
-function AtlasGlobe({ ref, width, height, spinning, memories = NOTHING, onOpenMap, leaving }) {
+// otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
+// start: where to look first, shift: [x, y] px to make room for an open memory,
+// onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
+function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, shift, onOpen, onAdd, onClose }) {
   const globeRef = useRef()
   const stageRef = useRef()
+  const tilesRef = useRef(null)
 
   // the resting size: as wide as the screen allows, but the top always fits.
   // on phones it is wider than the screen, otherwise it would look tiny
@@ -37,85 +67,117 @@ function AtlasGlobe({ ref, width, height, spinning, memories = NOTHING, onOpenMa
   const view = useRef({ lat: 39, lng: 10, altitude: homeAltitude })
   const goal = useRef(null)
   const frame = useRef(0)
-  const opened = useRef(false)
+  const tileTimer = useRef(0)
   const [ready, setReady] = useState(false)
   const [altitude, setAltitude] = useState(homeAltitude)
+  const [draft, setDraft] = useState(null)
 
   // 1 = resting (lower half cut), 0 = close, globe centered on the screen
-  const cut = clamp((altitude - MAP_ALTITUDE) / (homeAltitude - MAP_ALTITUDE), 0, 1)
-  const offsetY = cut * height * (spinning ? 0.5 : 0.46)
+  const cutAt = useCallback(
+    (alt) => clamp((alt - CLOSE_ALTITUDE) / (homeAltitude - CLOSE_ALTITUDE), 0, 1),
+    [homeAltitude],
+  )
+  const [shiftX, shiftY] = shift || [0, 0]
+  const offsetY = cutAt(altitude) * height * (spinning ? 0.5 : 0.46) + shiftY
+
+  // load the tiles for what we see now, but not on every frame
+  const updateTiles = useCallback(() => {
+    const tiles = tilesRef.current
+    if (!tiles) return
+    tiles.visible = view.current.altitude < TILE_ALTITUDE
+    if (!tiles.visible || tileTimer.current) return
+    tileTimer.current = setTimeout(() => {
+      tileTimer.current = 0
+      tiles.updatePov(globeRef.current.camera())
+    }, 150)
+  }, [])
 
   // with the lower half cut we aim the camera lower, so the place itself stays in the visible part
-  const tiltAt = useCallback(
-    (alt) => 21 * clamp((alt - MAP_ALTITUDE) / (homeAltitude - MAP_ALTITUDE), 0, 1),
-    [homeAltitude]
-  )
-
   const applyView = useCallback(() => {
     const v = view.current
-    globeRef.current?.pointOfView({ lat: v.lat - tiltAt(v.altitude), lng: v.lng, altitude: v.altitude }, 0)
+    globeRef.current?.pointOfView({ lat: v.lat - 21 * cutAt(v.altitude), lng: v.lng, altitude: v.altitude }, 0)
     setAltitude(v.altitude)
-  }, [tiltAt])
+    updateTiles()
+  }, [cutAt, updateTiles])
 
-  // move a bit closer to the goal on every frame
-  const moveTo = useCallback(
-    (next) => {
-      goal.current = next
+  // the movement always uses the newest applyView, also when the window size changes meanwhile
+  const applyRef = useRef(applyView)
+  useEffect(() => {
+    applyRef.current = applyView
+  }, [applyView])
+
+  // move a bit closer to the goal on every frame.
+  // goal.hold = { x, y, place }: zoom, but keep this place under this point of the screen
+  const moveTo = useCallback((next) => {
+    goal.current = next
+    cancelAnimationFrame(frame.current)
+    let last = performance.now()
+
+    function step(now) {
+      const v = view.current
+      const g = goal.current
+      const part = lessMotion() ? 1 : 1 - Math.exp(-(now - last) / 160)
+      last = now
+      let dLat = 0
+      let dLng = 0
+      if (g.hold) {
+        const under = coordsAt(globeRef.current, g.hold.x, g.hold.y)
+        const max = v.altitude * 20 // near the edge of the globe one pixel can be many degrees
+        if (under) {
+          dLat = clamp(g.hold.place.lat - under.lat, -max, max)
+          dLng = clamp(turn(under.lng, g.hold.place.lng), -max, max)
+        }
+      } else {
+        dLat = g.lat - v.lat
+        dLng = turn(v.lng, g.lng)
+      }
+      const ratio = g.altitude / v.altitude
+      const done = Math.abs(dLat) + Math.abs(dLng) < v.altitude * 0.01 && Math.abs(ratio - 1) < 0.003
+      const move = done || g.hold ? 1 : part
+      view.current = {
+        lat: clamp(v.lat + dLat * move, -80, 85),
+        lng: v.lng + dLng * move,
+        altitude: done ? g.altitude : v.altitude * ratio ** part,
+      }
+      applyRef.current()
+      if (done) goal.current = null
+      else frame.current = requestAnimationFrame(step)
+    }
+    frame.current = requestAnimationFrame(step)
+  }, [])
+
+  useEffect(
+    () => () => {
       cancelAnimationFrame(frame.current)
-      let last = performance.now()
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-      function step(now) {
-        const v = view.current
-        const g = goal.current
-        const part = still ? 1 : 1 - Math.exp(-(now - last) / 160)
-        last = now
-        const dLat = g.lat - v.lat
-        const dLng = turn(v.lng, g.lng)
-        const dAlt = g.altitude - v.altitude
-        const done = Math.abs(dLat) + Math.abs(dLng) + Math.abs(dAlt) * 50 < 0.05
-        view.current = done
-          ? { ...g }
-          : { lat: v.lat + dLat * part, lng: v.lng + dLng * part, altitude: v.altitude + dAlt * part }
-        applyView()
-        if (done) goal.current = null
-        else frame.current = requestAnimationFrame(step)
-      }
-      frame.current = requestAnimationFrame(step)
+      clearTimeout(tileTimer.current)
+      tileTimer.current = 0
     },
-    [applyView]
-  )
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
-
-  // close enough: hand over to the flat map at the same place and scale
-  const openMap = useCallback(
-    (place, zoom) => {
-      if (opened.current) return
-      opened.current = true
-      onOpenMap({ center: [place.lat, place.lng], zoom })
-    },
-    [onOpenMap]
+    [],
   )
 
-  // zoom towards `place` (or the middle). factor < 1 = closer
+  // factor < 1 = closer. hold: the place under the cursor stays there, without it we zoom to the middle
   const zoomBy = useCallback(
-    (factor, place) => {
-      if (spinning || opened.current) return
+    (factor, hold) => {
+      if (spinning) return
       const from = goal.current || view.current
-      const next = { ...from, altitude: clamp(from.altitude * factor, 0.2, homeAltitude * 1.25) }
-      if (place && factor < 1) {
-        const part = 1 - factor ** 3
-        next.lat += (place.lat - next.lat) * part
-        next.lng += turn(next.lng, place.lng) * part
-      }
-      moveTo(next)
-      if (next.altitude < MAP_ALTITUDE) {
-        openMap(place || next, flatZoom(MAP_ALTITUDE, height, (place || next).lat))
-      }
+      const altitude = clamp(from.altitude * factor, MIN_ALTITUDE, homeAltitude * 1.25)
+      // after a zoom with `hold` the goal has no place of its own, so take the current one
+      const { lat, lng } = from.hold ? view.current : from
+      moveTo({ lat, lng, altitude, hold })
     },
-    [spinning, homeAltitude, height, moveTo, openMap]
+    [spinning, homeAltitude, moveTo],
   )
-  useImperativeHandle(ref, () => ({ zoomIn: () => zoomBy(0.75), zoomOut: () => zoomBy(1.35) }), [zoomBy])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      zoomIn: () => zoomBy(0.5),
+      zoomOut: () => zoomBy(2),
+      flyTo: (place, alt) => moveTo({ lat: place.lat, lng: place.lng, altitude: Math.min(alt, view.current.altitude) }),
+      clearDraft: () => setDraft(null),
+    }),
+    [zoomBy, moveTo],
+  )
 
   // camera settings
   useEffect(() => {
@@ -124,42 +186,71 @@ function AtlasGlobe({ ref, width, height, spinning, memories = NOTHING, onOpenMa
     controls.enableZoom = false // we do the zooming ourselves (see below)
     controls.enableRotate = !spinning
     controls.autoRotateSpeed = 0.5
-    controls.autoRotate = spinning && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    controls.autoRotate = spinning && !lessMotion()
   }, [ready, spinning])
 
+  // the map tiles are only needed on the user's own globe
+  useEffect(() => {
+    if (!ready || spinning) return
+    const globe = globeRef.current
+    const tiles = createTiles(globe.getGlobeRadius())
+    tilesRef.current = tiles
+    globe.scene().add(tiles)
+    updateTiles()
+    return () => {
+      globe.scene().remove(tiles)
+      tiles.clearTiles()
+      tilesRef.current = null
+    }
+  }, [ready, spinning, updateTiles])
+
   // resting position. after login this is the move from the spinning globe to the user's memories
+  const homeRef = useRef(homeAltitude)
   useEffect(() => {
     if (!ready) return
     if (spinning) {
       cancelAnimationFrame(frame.current)
       goal.current = null
-      view.current = { lat: 39, lng: view.current.lng, altitude: homeAltitude }
-      applyView()
-    } else {
-      moveTo({ ...mainPlace(memories), altitude: homeAltitude })
+      view.current = { lat: 39, lng: view.current.lng, altitude: homeRef.current }
+      applyRef.current()
+    } else if (start) {
+      moveTo({ ...start, altitude: homeRef.current })
     }
-  }, [ready, spinning, memories, homeAltitude, moveTo, applyView])
+  }, [ready, spinning, start, moveTo])
 
-  // wheel and pinch. the place under the cursor is remembered until the gesture ends,
-  // otherwise it would slide away while the globe moves
+  // the window size changed: keep the resting size right, but do not move when zoomed in
+  useEffect(() => {
+    const wasResting = view.current.altitude > homeRef.current * 0.95
+    homeRef.current = homeAltitude
+    if (goal.current && goal.current.altitude > CLOSE_ALTITUDE) goal.current.altitude = homeAltitude
+    else if (wasResting) view.current = { ...view.current, altitude: homeAltitude }
+    if (ready) applyView()
+  }, [ready, homeAltitude, applyView])
+
+  // wheel, pinch and click
   useEffect(() => {
     const stage = stageRef.current
     if (!ready || spinning) return
-    let place = null
-    let timer = 0
+    let hold = null // the place under the cursor, remembered until the gesture ends
     let fingers = 0
+    let down = null
 
     function placeAt(x, y) {
       const box = stage.getBoundingClientRect()
-      return globeRef.current.toGlobeCoords(x - box.left, y - box.top)
+      return coordsAt(globeRef.current, x - box.left, y - box.top)
+    }
+    function holdAt(x, y) {
+      const box = stage.getBoundingClientRect()
+      const place = placeAt(x, y)
+      return place && { x: x - box.left, y: y - box.top, place, clientX: x, clientY: y }
     }
     function onWheel(e) {
       e.preventDefault()
-      if (!timer) place = placeAt(e.clientX, e.clientY)
-      clearTimeout(timer)
-      timer = setTimeout(() => (timer = 0), 400)
+      const moved = hold && Math.hypot(e.clientX - hold.clientX, e.clientY - hold.clientY) > 4
+      // while the globe still moves keep the same place, otherwise small errors add up
+      if (!goal.current?.hold || moved) hold = holdAt(e.clientX, e.clientY)
       const pixels = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY
-      zoomBy(Math.exp(clamp(pixels, -120, 120) * 0.0014), place)
+      zoomBy(Math.exp(clamp(pixels, -120, 120) * 0.0024), hold)
     }
     function fingerGap(e) {
       const [a, b] = e.touches
@@ -167,83 +258,127 @@ function AtlasGlobe({ ref, width, height, spinning, memories = NOTHING, onOpenMa
     }
     function onTouchStart(e) {
       if (e.touches.length !== 2) return
+      down = null
       const [a, b] = e.touches
       fingers = fingerGap(e)
-      place = placeAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
+      hold = holdAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
     }
     function onTouchMove(e) {
       if (e.touches.length !== 2 || !fingers) return
       const gap = fingerGap(e)
-      zoomBy(fingers / gap, place)
+      zoomBy(fingers / gap, hold)
       fingers = gap
+    }
+    function onDown(e) {
+      // a drag takes over from a movement that is still running
+      if (e.target.closest('.gn-spot')) return
+      cancelAnimationFrame(frame.current)
+      goal.current = null
+      down = e.isPrimary ? { x: e.clientX, y: e.clientY } : null
+    }
+    // a click on an empty spot: close what is open, or offer to add a memory there
+    function onUp(e) {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return
+      down = null
+      const spot = placeAt(e.clientX, e.clientY)
+      const exact = view.current.altitude < ADD_ALTITUDE
+      setDraft((old) => (old || !exact ? null : spot))
+      onClose()
     }
     stage.addEventListener('wheel', onWheel, { passive: false })
     stage.addEventListener('touchstart', onTouchStart, { passive: true })
     stage.addEventListener('touchmove', onTouchMove, { passive: true })
+    stage.addEventListener('pointerdown', onDown, true)
+    stage.addEventListener('pointerup', onUp, true)
     return () => {
-      clearTimeout(timer)
       stage.removeEventListener('wheel', onWheel)
       stage.removeEventListener('touchstart', onTouchStart)
       stage.removeEventListener('touchmove', onTouchMove)
+      stage.removeEventListener('pointerdown', onDown, true)
+      stage.removeEventListener('pointerup', onUp, true)
     }
-  }, [ready, spinning, zoomBy])
+  }, [ready, spinning, zoomBy, onClose])
 
   // turned by hand (or by the spin): keep our view in sync
   function onTurn(pov) {
     if (goal.current) return
-    view.current = { ...view.current, lat: pov.lat + tiltAt(view.current.altitude), lng: pov.lng }
+    view.current = { ...view.current, lat: pov.lat + 21 * cutAt(view.current.altitude), lng: pov.lng }
+    updateTiles()
   }
 
-  // pins get closer to each other when the globe is small, so the grouping depends on its size.
-  // rounded, so the notes are not rebuilt on every frame
-  const gap = Math.max(1, Math.round((NOTE_GAP / radiusAt(altitude, height)) * 57.3))
+  // how far apart pins must be (in degrees) at this height, so the grouping follows the zoom.
+  // it changes in steps, so the notes are not rebuilt on every frame
+  const pxPerDegree = radiusAt(Math.max(altitude, CLOSE_ALTITUDE), height) / 57.3
+  const closer = Math.max(1, CLOSE_ALTITUDE / altitude)
+  const gap = 2 ** (Math.round(Math.log2(NOTE_GAP / pxPerDegree / closer) * 2) / 2)
   const groups = useMemo(() => groupMemories(memories, gap), [memories, gap])
   const thread = useMemo(() => threadBetween(groups), [groups])
 
   function openGroup(group) {
-    if (opened.current) return
-    moveTo({ lat: group.lat, lng: group.lng, altitude: MAP_ALTITUDE })
-    const spread = Math.max(...group.memories.map((m) => Math.abs(m.lat - group.lat) + Math.abs(m.lng - group.lng)))
-    // one place: street level. many places: far enough to see all of them
-    openMap(group, spread < 0.02 ? 14 : clamp(Math.round(8.5 - Math.log2(spread)), 4, 13))
+    setDraft(null)
+    const near = altitudeForGroup(group)
+    // different places under one pin: go closer until they separate. otherwise open it
+    if (near > MIN_ALTITUDE && near < view.current.altitude * 0.9) {
+      moveTo({ lat: group.lat, lng: group.lng, altitude: near })
+    } else {
+      moveTo({ lat: group.lat, lng: group.lng, altitude: view.current.altitude })
+      onOpen(group.memories)
+    }
   }
 
+  const spots = useMemo(() => (draft ? [...groups, { ...draft, draft: true }] : groups), [groups, draft])
   const radius = radiusAt(altitude, height) + 14
 
   return (
-    <div
-      ref={stageRef}
-      className={'globe-stage' + (leaving ? ' is-leaving' : '')}
-      style={{ pointerEvents: spinning ? 'none' : 'auto' }}
-    >
-      <div
-        className="globe-ring"
-        style={{ width: radius * 2, height: radius * 2, top: height / 2 + offsetY }}
-      />
+    <div ref={stageRef} className="globe-stage" style={{ pointerEvents: spinning ? 'none' : 'auto' }}>
+      {/* only from far away, up close the ring is outside of the screen */}
+      {altitude > CLOSE_ALTITUDE * 0.8 && (
+        <div
+          className="globe-ring"
+          style={{
+            width: radius * 2,
+            height: radius * 2,
+            top: height / 2 + offsetY,
+            marginLeft: shiftX,
+          }}
+        />
+      )}
       <Globe
         ref={globeRef}
         width={width}
         height={height}
-        globeOffset={[0, offsetY]}
+        globeOffset={[shiftX, offsetY]}
         backgroundColor="rgba(0,0,0,0)"
         globeImageUrl="/textures/atlas.jpg"
         showAtmosphere={false}
         onGlobeReady={() => setTimeout(() => setReady(true))}
         onZoom={onTurn}
-        htmlElementsData={spinning ? NOTHING : groups}
+        htmlElementsData={spinning ? NOTHING : spots}
         htmlLat="lat"
         htmlLng="lng"
-        htmlAltitude={0}
+        htmlAltitude={TILE_HEIGHT}
         htmlTransitionDuration={0}
-        htmlElement={(group) => createNote(group, openGroup)}
+        htmlElement={(spot) =>
+          spot.draft ? createDraft(() => onAdd({ lat: spot.lat, lng: spot.lng })) : createNote(spot, openGroup)
+        }
         arcsData={spinning ? NOTHING : thread}
         arcColor={() => '#c2352b'}
-        arcStroke={0.35}
-        arcAltitudeAutoScale={0.12}
+        arcStroke={gap * 0.045}
+        // flat when we are close, but always a little above the map tiles
+        arcStartAltitude={TILE_HEIGHT * 1.5}
+        arcEndAltitude={TILE_HEIGHT * 1.5}
+        arcAltitude={(arc) => Math.max(TILE_HEIGHT * 3, arc.length * clamp(gap / 6000, 0.00003, 0.001))}
         arcDashLength={0.03}
         arcDashGap={0.025}
         arcsTransitionDuration={0}
       />
+      {altitude < TILE_ALTITUDE && !spinning && (
+        // our own constant text, nothing from the user
+        <p
+          className="absolute right-0 bottom-16 bg-card/80 px-2 text-xs text-ink sm:bottom-0 [&_a]:underline"
+          dangerouslySetInnerHTML={{ __html: MAP_TILES.attribution }}
+        />
+      )}
     </div>
   )
 }

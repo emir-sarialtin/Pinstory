@@ -60,6 +60,10 @@ body {
   background: var(--color-card);
   color: var(--color-ink);
 }
+/* for a light button on a light background */
+.btn-line {
+  border-color: var(--color-edge);
+}
 .btn-card:hover {
   background: var(--color-shallow);
 }

@@ -1,0 +1,34 @@
+// one memory: list, read, create, edit, delete (issue #3). Needs a signed-in user.
+import { api, getMemories, uploadPhoto } from './api.js'
+
+// own memories (and approved shared ones), newest first.
+// Time capsules that are still closed are left out here; issue #4 shows them.
+export function listMemories() {
+  return getMemories({ demo: false, token: localStorage.getItem('token') }).then((list) =>
+    list.filter((m) => !m.locked).sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id)),
+  )
+}
+
+export function getMemory(id) {
+  return api('memories/' + encodeURIComponent(id))
+}
+
+// fields: what MemoryForm gives. file: a new photo, removePhoto: drop the old one
+async function withPhoto(fields, { file, removePhoto } = {}) {
+  const data = { ...fields }
+  if (file) data.photoKey = await uploadPhoto(file)
+  else if (removePhoto) data.photoKey = null
+  return data
+}
+
+export async function createMemory(fields, photo) {
+  return api('memories', 'POST', await withPhoto(fields, photo))
+}
+
+export async function updateMemory(id, fields, photo) {
+  return api('memories/' + encodeURIComponent(id), 'PATCH', await withPhoto(fields, photo))
+}
+
+export function deleteMemory(id) {
+  return api('memories/' + encodeURIComponent(id), 'DELETE')
+}

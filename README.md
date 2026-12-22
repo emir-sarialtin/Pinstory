@@ -61,22 +61,36 @@ Open http://localhost:5173. Register or log in to see your own globe.
 
 - **Not logged in:** logo, login / register buttons, slowly spinning globe with its lower half cut off.
 - **Logged in:** the globe stops at your memories. Nearby memories share one pin, the red thread follows them in time order.
-  Zoom in (wheel, pinch or +) or click a note to open the flat map at the same place.
+  Zoom in (wheel, pinch or +) and the same globe goes down to street level, grouped pins separate on the way.
+  Click a note to open the memory over the globe, its song starts too. Click a grouped note to get closer first.
+  Click an empty place when you are close → "Buraya anı ekle" → the "Yeni anı" window with the pin already placed.
+  "Filtrele" filters by year, emotion and person.
 
 Colors and fonts are in `client/src/index.css`. The logo is only in `client/src/components/layout/Logo.jsx`.
 The globe texture (`textures/atlas.jpg`) is drawn from Natural Earth data (public domain).
 
-## Memory map (Anı Haritası)
+## Map tiles
 
-Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample data from
-`GET /api/memories/demo`, so it works without a database or login.
+The close view of the globe, the small map in the form and the friends' maps all take their tiles from
+`client/src/services/mapTiles.js`. On the globe a small shader recolors them to the atlas colors (`globeTiles.js`).
 
-- Pins are colored by emotion, nearby pins are grouped when zoomed out.
-- Filters: year, emotion, person.
-- Click on the map → "Buraya anı ekle" → short form → the new pin appears. Signed-in pins persist unless demo mode is selected.
-- Expected shape of one memory from `GET /api/memories` (issue #8 should return the same):
+- Default: OpenStreetMap standard tiles, no key needed. Their usage policy asks for a visible attribution, so do not remove it.
+- Optional: put a free CARTO key in `VITE_CARTO_KEY` (`client/.env`) for a calmer map with fewer details.
+- `/map` was the old flat map page, it now redirects to `/`.
+- Expected shape of one memory from `GET /api/memories`:
   `{ id, title, note, date: 'YYYY-MM-DD', lat, lng, placeName, district, city, emotion, tags, people, photoUrl, musicUrl, privacy }`
-  (`toMemoryJson` in `server/src/controllers/memoryController.js` already does this conversion).
+  (`toMemoryJson` in `server/src/controllers/memoryController.js` does this conversion).
+
+## Memory cards, form and timeline (issue #3)
+
+- "Anı ekle" (`/add`) opens a small window over the current screen. Title, date and place are required; text, photo, song link,
+  emotion animation, people, tags and privacy are optional. Clicking the map opens the same window with the pin already placed.
+- The place can be searched by name (OpenStreetMap Nominatim, only when "Bul" is pressed) or picked on the small map.
+- Songs are searched by name with Apple's iTunes Search API (no key, about 20 searches per minute, `client/src/services/songs.js`).
+  We save the store link in `musicUrl` and ask for the ~30 second preview again when a memory is opened. YouTube and Spotify links can still be pasted.
+- The emotion animations are temporary. The preview and the card both use `EmotionAnimation.jsx`, so new ones only have to replace that file.
+- The card and list pages (`MemoryCard`, `MemoryDetail`, `MemoriesList`) are in the code but not routed yet, their design is still being decided.
+- Emotion animations play when a card opens (click the emotion to replay): nostalji = sepia photo that gets its colors back, mutluluk = confetti, hüzün = rain, aşk = hearts, heyecan = sparkles, huzur = leaves. CSS only, off with reduced motion. See `client/src/components/memory/`.
 
 ## Friends, profile and shared memories
 
