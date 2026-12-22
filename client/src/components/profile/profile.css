@@ -1,0 +1,594 @@
+/* profile page. --pf-bg, --pf-ink and --pf-muted come from the colour the user picked */
+.pf-page {
+  min-height: 100dvh;
+  background: var(--pf-bg, var(--color-paper));
+  color: var(--pf-ink, var(--color-ink));
+  font-family: var(--font-sans);
+  transition: background-color 0.3s;
+}
+.pf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: min(46rem, 100%);
+  margin: 0 auto;
+  padding: 16px 16px 96px; /* the menu is at the bottom on phones */
+}
+.pf-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.pf-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pf-settings:hover {
+  background: #ffffff40;
+}
+
+/* polaroid, name, bio */
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+/* someone else's profile has no settings button above it */
+.pf-card:first-child {
+  margin-top: 28px;
+}
+.pf-polaroid-holder {
+  position: relative;
+  margin-bottom: 10px;
+}
+.pf-tack {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  z-index: 1;
+  width: 24px;
+  margin-left: -12px;
+  filter: drop-shadow(0 2px 2px #20323a55);
+}
+.pf-polaroid {
+  position: relative;
+  display: block;
+  width: 190px;
+  padding: 12px 12px 40px;
+  border-radius: 2px;
+  background: #fbf6e9;
+  box-shadow: 0 2px 4px #20323a33, 0 10px 22px #20323a40;
+  transform: rotate(-2.5deg);
+  transition: transform 0.18s ease-out;
+}
+.pf-polaroid.is-button {
+  cursor: pointer;
+}
+.pf-polaroid.is-button:hover,
+.pf-polaroid.is-button:focus-visible {
+  transform: rotate(-1deg) scale(1.03);
+}
+.pf-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--color-shallow);
+  overflow: hidden;
+}
+.pf-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-letter {
+  font-family: var(--font-display);
+  font-size: 72px;
+  color: var(--color-deep);
+}
+/* written on the white edge under the photo */
+.pf-photo-change {
+  position: absolute;
+  inset: auto 0 9px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pf-polaroid.is-button:hover .pf-photo-change {
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+.pf-name {
+  font-family: var(--font-hand);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.pf-username {
+  color: var(--pf-muted, var(--color-muted));
+}
+.pf-bio {
+  max-width: 30rem;
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.pf-bio.is-empty,
+.pf-privacy-note,
+.pf-locked {
+  color: var(--pf-muted, var(--color-muted));
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+}
+.pf-locked {
+  max-width: 24rem;
+  margin-top: 8px;
+}
+
+/* the numbers */
+.pf-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 12px 0 4px;
+}
+.pf-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 84px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: inherit;
+}
+.pf-stat.is-button {
+  cursor: pointer;
+}
+.pf-stat.is-button .pf-number-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pf-stat.is-button:hover {
+  background: #ffffff40;
+}
+.pf-number {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.pf-number-label {
+  color: var(--pf-muted, var(--color-muted));
+  font-size: 0.875rem;
+}
+
+/* the glass time capsule */
+.pf-capsule {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.pf-capsule-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 6px;
+  color: inherit;
+}
+button.pf-capsule-button {
+  cursor: pointer;
+}
+.pf-capsule-svg {
+  width: 164px;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 96%; /* it rocks on its foot */
+}
+button.pf-capsule-button:hover .pf-capsule-svg {
+  transform: rotate(-2deg);
+}
+.pf-capsule-text {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.pf-capsule-hint {
+  color: var(--pf-muted, var(--color-muted));
+  font-size: 0.9375rem;
+}
+.pf-capsule-glow {
+  opacity: 0;
+}
+.pf-capsule.is-empty .pf-capsule-svg {
+  opacity: 0.8;
+}
+/* a letter is ready: light behind the glass, and the capsule shakes as if it will burst.
+   it shakes for a moment, rests, and shakes again */
+.pf-capsule.is-ready .pf-capsule-glow {
+  opacity: 0.55;
+  animation: pf-glow 1.1s ease-in-out infinite alternate;
+}
+.pf-capsule.is-ready .pf-capsule-svg {
+  animation: pf-shake 2.4s linear infinite;
+}
+.pf-capsule.is-ready .pf-capsule-letters {
+  animation: pf-rattle 2.4s linear infinite;
+}
+@keyframes pf-glow {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes pf-shake {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  4% {
+    transform: translate(-2px, 0) rotate(-3deg);
+  }
+  8% {
+    transform: translate(2px, -1px) rotate(3deg);
+  }
+  12% {
+    transform: translate(-3px, 0) rotate(-4deg);
+  }
+  16% {
+    transform: translate(3px, -2px) rotate(4deg) scale(1.02);
+  }
+  20% {
+    transform: translate(-3px, 0) rotate(-4deg) scale(1.03);
+  }
+  24% {
+    transform: translate(3px, -1px) rotate(3deg) scale(1.03);
+  }
+  28% {
+    transform: translate(-2px, 0) rotate(-3deg) scale(1.02);
+  }
+  32% {
+    transform: translate(2px, 0) rotate(2deg);
+  }
+  36% {
+    transform: translate(-1px, 0) rotate(-1.5deg);
+  }
+  40% {
+    transform: translate(1px, 0) rotate(1deg);
+  }
+}
+/* the letters jump inside while it shakes */
+@keyframes pf-rattle {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  10%,
+  26% {
+    transform: translateY(-7px);
+  }
+  18%,
+  34% {
+    transform: translateY(3px);
+  }
+}
+
+/* small text links and quiet buttons */
+.pf-link {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 6px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.pf-foot {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+.pf-quiet {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--color-sea);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pf-quiet:hover {
+  background: var(--color-paper);
+}
+.pf-quiet:disabled {
+  opacity: 0.6;
+}
+.pf-danger {
+  color: var(--color-pin-dark);
+}
+.pf-problem {
+  color: var(--color-pin-dark);
+  font-weight: 600;
+}
+/* red is hard to read on the dark background */
+.pf-card .pf-problem,
+.pf-main > .pf-problem {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--color-card);
+}
+.pf-ok {
+  color: var(--color-deep);
+  font-weight: 600;
+}
+.pf-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pf-buttons.is-left {
+  justify-content: flex-start;
+  align-items: center;
+}
+/* the main button of a window. sea green, the red one of the screen is "Anı ekle" */
+.pf-save {
+  background: var(--color-sea);
+  color: var(--color-card);
+}
+.pf-save:hover {
+  background: var(--color-deep);
+}
+.pf-page .pf-card .pf-save {
+  border-color: var(--color-card);
+}
+.pf-delete {
+  background: var(--color-pin-dark);
+  color: var(--color-card);
+}
+
+/* the windows: friends, settings, photo */
+.pf-dialog {
+  width: min(26rem, calc(100% - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 18px 50px #20323a66;
+  font-family: var(--font-sans);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.pf-dialog.is-wide {
+  width: min(34rem, calc(100% - 1.5rem));
+}
+.pf-dialog::backdrop {
+  background: #12262b99;
+}
+.pf-dialog[open] {
+  animation: pf-open 0.2s ease-out;
+}
+@keyframes pf-open {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+body:has(.pf-dialog[open]) {
+  overflow: hidden;
+}
+.pf-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--color-paper);
+  background: var(--color-card);
+}
+.pf-dialog-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  font-size: 18px;
+  cursor: pointer;
+}
+.pf-dialog-close:hover {
+  background: var(--color-shallow);
+}
+.pf-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 20px;
+}
+
+.pf-friends > li + li {
+  border-top: 1px solid var(--color-paper);
+}
+.pf-friend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+}
+.pf-friend-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+}
+/* the round photo comes from the friends page, here in our colours */
+.pf-dialog .sc-avatar {
+  border: 0;
+  background: var(--color-shallow);
+  box-shadow: none;
+  color: var(--color-deep);
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* settings */
+.pf-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+.pf-part + .pf-part {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-paper);
+}
+.pf-part:last-child {
+  padding-bottom: 0;
+}
+.pf-part-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+.pf-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+.pf-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+.pf-swatch,
+.pf-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--color-paper);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pf-swatch:has(:checked),
+.pf-choice:has(:checked) {
+  border-color: var(--color-sea);
+  background: #bfd8d14d;
+}
+.pf-swatch:has(:focus-visible) {
+  outline: 3px solid var(--color-pin);
+  outline-offset: 2px;
+}
+.pf-swatch-dot {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 50%;
+}
+.pf-choices {
+  display: grid;
+  gap: 6px;
+}
+.pf-choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-sea);
+}
+
+/* placing the photo */
+.pf-crop {
+  position: relative;
+  max-width: 100%;
+  margin: 0 auto;
+  background: var(--color-shallow);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none; /* dragging moves the photo, not the page */
+  user-select: none;
+}
+.pf-crop:active {
+  cursor: grabbing;
+}
+.pf-crop img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.pf-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.pf-zoom input {
+  flex: 1;
+  min-height: 44px;
+  accent-color: var(--color-sea);
+}
+
+/* the older parts under the capsule keep their own paper look */
+.pf-tabs.sc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  min-height: 0;
+  background: none;
+  font-family: var(--font-sans);
+}
+.pf-page:has(.pf-tabs) .sc-tabs button:not(.is-active) {
+  color: var(--pf-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-page,
+  .pf-polaroid {
+    transition: none;
+  }
+  .pf-dialog[open],
+  .pf-capsule.is-ready .pf-capsule-svg,
+  .pf-capsule.is-ready .pf-capsule-letters {
+    animation: none;
+  }
+  /* no shaking, the light behind the glass stays on */
+  .pf-capsule.is-ready .pf-capsule-glow {
+    animation: none;
+    opacity: 0.7;
+  }
+}

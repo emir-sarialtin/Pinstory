@@ -55,4 +55,15 @@ async function upload(req, res) {
   check(!error, 502, 'Upload failed')
   res.status(201).json({ photoKey, photoUrl: await sign(photoKey) })
 }
-module.exports = { sign, upload, key }
+// when an account is deleted its photos go too. the account is already gone here,
+// so a problem with the storage must not fail the request
+async function removeAll(userId) {
+  try {
+    const bucket = storage()
+    const { data } = await bucket.list(String(userId), { limit: 1000 })
+    if (data?.length) await bucket.remove(data.map((file) => userId + '/' + file.name))
+  } catch (err) {
+    console.error('could not delete the photos of user ' + userId + ':', err.message)
+  }
+}
+module.exports = { sign, upload, key, removeAll }

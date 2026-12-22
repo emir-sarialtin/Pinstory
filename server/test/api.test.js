@@ -72,7 +72,14 @@ test('Pinstory API', async (t) => {
     assert.equal(await taken({ username: 'someone', email: 'Deniz@example.org' }), 'email')
     await call(a, 'GET', 'admin/users', 403)
     await call(a, 'PATCH', 'profile', 200, { bio: 'Hello', name: 'Kuzey' })
+    // a private profile only shows its name to people who are not friends
+    const closed = await call(b, 'GET', 'users/1')
+    assert.deepEqual([closed.name, closed.locked, closed.bio], ['Kuzey', true, undefined])
+    assert.equal((await call(b, 'GET', 'users?q=kuzey'))[0].bio, null)
+    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'public' })
     assert.equal((await call(b, 'GET', 'users/1')).bio, 'Hello')
+    assert.equal((await call(b, 'GET', 'users?q=kuzey'))[0].bio, 'Hello')
+    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'friends' })
     assert.equal((await call(b, 'GET', 'users?q=kuzey'))[0].name, 'Kuzey')
   })
   await t.test('name and bio can be sent while signing up', async () => {
@@ -93,9 +100,9 @@ test('Pinstory API', async (t) => {
     await call(b, 'GET', 'memories/1', 404) // not accepted yet
     await call(a, 'PATCH', 'friends/2', 204)
     await call(b, 'GET', 'memories/1') // a new map is open to friends
-    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'private' })
-    await call(b, 'GET', 'memories/1', 404)
-    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'friends' })
+    // a map can not be closed to friends any more, only single memories can
+    await call(a, 'PATCH', 'maps/1', 400, { privacy: 'private' })
+    assert.equal((await call(b, 'GET', 'users/1')).isFriend, true)
     await call(b, 'DELETE', 'memories/1', 404)
     await call(b, 'PATCH', 'memories/1', 404, { title: 'oops' })
     await call(a, 'PATCH', 'memories/1', 200, { privacy: 'private' })
@@ -282,13 +289,63 @@ test('Pinstory API', async (t) => {
     assert.deepEqual(await titles(), [])
     await call(a, 'PATCH', path, 200, { privacy: 'friends', title: 'Edited' })
     assert.deepEqual((await box(b)).memories.map((n) => [n.title, n.seen]), [['Edited', true]])
-    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'private' })
-    await add({ title: 'On a private map' })
-    assert.deepEqual(await titles(), [])
-    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'friends' })
     assert.deepEqual(await titles(), ['Edited'])
     await call(b, 'DELETE', 'friends/1', 204)
     assert.deepEqual(await titles(), [])
+  })
+  await t.test('profile settings and deleting the own account', async () => {
+    const join = async (username) =>
+      (await call(null, 'POST', 'auth/register', 201, { ...user, username, email: username + '@example.org' })).token
+    const [c, d] = [await join('cem'), await join('derya')]
+    const cem = await call(c, 'GET', 'profile')
+    const derya = await call(d, 'GET', 'profile')
+    assert.deepEqual(
+      [cem.mapPrivacy, cem.color, cem.memoryCount, cem.cityCount, cem.topEmotion, cem.friendCount],
+      ['friends', null, 0, 0, null, 0],
+    )
+
+    // the numbers: closed capsules do not count
+    await call(d, 'POST', 'friends/' + cem.id, 201)
+    await call(c, 'PATCH', 'friends/' + derya.id, 204)
+    await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'huzur' })
+    await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'huzur' })
+    await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'ask' })
+    const fromCem = await call(c, 'POST', 'memories', 201, { ...pin, opensOn: '2099-01-01', recipientId: derya.id })
+    const fromDerya = await call(d, 'POST', 'memories', 201, { ...pin, opensOn: '2099-01-01', recipientId: cem.id })
+    const stats = await call(d, 'GET', 'users/' + cem.id)
+    assert.deepEqual([stats.memoryCount, stats.topEmotion, stats.friendCount], [3, 'huzur', 1])
+
+    // username and colour
+    const taken = await call(c, 'PATCH', 'profile', 409, { username: 'Derya' })
+    assert.equal(taken.field, 'username')
+    await call(c, 'PATCH', 'profile', 400, { username: 'a b' })
+    await call(c, 'PATCH', 'profile', 400, { color: 'red' })
+    const changed = await call(c, 'PATCH', 'profile', 200, { username: 'cem2', color: 'deniz' })
+    assert.deepEqual([changed.username, changed.color], ['cem2', 'deniz'])
+    assert.equal((await call(c, 'PATCH', 'profile', 200, { bio: 'x' })).color, 'deniz') // not sent = stays
+
+    // the password only changes with the old one
+    const passwords = { oldPassword: 'wrongPassword', newPassword: 'aNewPassword' }
+    await call(c, 'PUT', 'profile/password', 403, passwords)
+    await call(c, 'PUT', 'profile/password', 400, { oldPassword: user.password, newPassword: 'short' })
+    await call(c, 'PUT', 'profile/password', 204, { ...passwords, oldPassword: user.password })
+    await call(null, 'POST', 'auth/login', 401, { email: 'cem@example.org', password: user.password })
+    await call(null, 'POST', 'auth/login', 200, { email: 'cem@example.org', password: 'aNewPassword' })
+
+    // deleting asks for the password. what cem wrote goes away, derya's capsule comes back to her
+    await call(c, 'DELETE', 'profile', 403, { password: user.password })
+    await call(c, 'DELETE', 'profile', 204, { password: 'aNewPassword' })
+    await call(c, 'GET', 'profile', 401)
+    await call(d, 'GET', 'users/' + cem.id, 404)
+    const left = await call(d, 'GET', 'memories')
+    assert.deepEqual(left.map((m) => [m.id, m.recipientId]), [[fromDerya.id, null]])
+    assert.equal(fromCem.locked, true)
+    assert.equal((await call(d, 'GET', 'profile')).friendCount, 0)
+
+    // a map that was private before this version is open to friends after the next start
+    await engine.query("UPDATE maps SET privacy='private' WHERE owner_id=$1", [derya.id])
+    await require('../src/config/updateSchema')()
+    assert.equal((await call(d, 'GET', 'profile')).mapPrivacy, 'friends')
   })
   await t.test('admin removal invalidates login', async () => {
     await db.query("UPDATE users SET role='admin' WHERE id=1")

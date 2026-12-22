@@ -1,6 +1,10 @@
+const bcrypt = require('bcryptjs')
 const users = require('../models/userModel')
 const photos = require('../services/photos')
-const { id, str, found } = require('../utils')
+const { check, id, str, username: validName, password: validPassword, found } = require('../utils')
+
+// the background colours a profile can have. the frontend has the same names (components/profile/colors.js)
+const COLORS = ['kagit', 'deniz', 'kum', 'gul', 'adacayi', 'gece']
 
 // database row -> what the frontend gets, with a link to the photo instead of its key
 async function toUserJson({ avatarKey, ...user }) {
@@ -13,27 +17,68 @@ async function findUsers(req, res) {
   res.json(await Promise.all(rows.map(toUserJson)))
 }
 
-// GET /api/profile -> the logged in user
+// GET /api/profile -> the logged in user, with the numbers of the profile page
 async function getProfile(req, res) {
   const profile = found(await users.getProfile(req.user.id))
-  res.json(await toUserJson({ ...req.user, ...profile }))
+  const stats = await users.getStats(req.user.id)
+  res.json(await toUserJson({ ...req.user, ...profile, ...stats }))
 }
 
-// PATCH /api/profile { bio, avatarKey, name } -> what is not sent stays as it is
+// PATCH /api/profile { bio, avatarKey, name, username, color } -> what is not sent stays as it is
 async function updateProfile(req, res) {
-  const { bio = req.user.bio, avatarKey = req.user.avatarKey, name } = req.body || {}
-  const profile = await users.updateProfile(req.user.id, {
-    bio: str(bio, 500),
-    avatarKey: photos.key(avatarKey, req.user.id),
-    name: name === undefined ? null : str(name, 40, true),
-  })
+  const old = found(await users.getProfile(req.user.id))
+  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color } = req.body || {}
+  check(color === null || COLORS.includes(color))
+  const profile = await users
+    .updateProfile(req.user.id, {
+      bio: str(bio, 500),
+      avatarKey: photos.key(avatarKey, req.user.id),
+      name: name === undefined ? null : str(name, 40, true),
+      username: username === undefined ? null : validName(username),
+      color,
+    })
+    .catch((err) => {
+      // tell the form that the username is taken
+      if (err.code === '23505') err.field = 'username'
+      throw err
+    })
   res.json(await toUserJson(profile))
 }
 
-// GET /api/users/:id -> profile of someone else
+// the current password has to be typed again before the password changes or the account is deleted.
+// 403 and not 401, because 401 means "not logged in" to the frontend
+async function checkPassword(userId, typed) {
+  check(typeof typed === 'string' && Buffer.byteLength(typed) <= 72)
+  check(await bcrypt.compare(typed, await users.getPasswordHash(userId)), 403, 'Wrong password')
+}
+
+// PUT /api/profile/password { oldPassword, newPassword }
+async function changePassword(req, res) {
+  const { oldPassword, newPassword } = req.body || {}
+  validPassword(newPassword)
+  await checkPassword(req.user.id, oldPassword)
+  await users.setPasswordHash(req.user.id, await bcrypt.hash(newPassword, 12))
+  res.sendStatus(204)
+}
+
+// DELETE /api/profile { password } -> the user deletes their own account, for good
+async function deleteAccount(req, res) {
+  await checkPassword(req.user.id, req.body?.password)
+  await users.deleteAccount(req.user.id)
+  await photos.removeAll(req.user.id)
+  res.sendStatus(204)
+}
+
+// GET /api/users/:id -> profile of someone else.
+// a private profile only shows its name and photo to people who are not friends
 async function getUser(req, res) {
-  const user = found(await users.getUserWithMapPrivacy(id(req.params.id)))
-  res.json(await toUserJson(user))
+  const user = found(await users.getUserFor(req.user.id, id(req.params.id)))
+  const open = user.id === req.user.id || user.isFriend || user.mapPrivacy === 'public'
+  if (!open) {
+    const { id: userId, username, name, avatarKey, mapPrivacy } = user
+    return res.json(await toUserJson({ id: userId, username, name, avatarKey, mapPrivacy, isFriend: false, locked: true }))
+  }
+  res.json(await toUserJson({ ...user, ...(await users.getStats(user.id)), locked: false }))
 }
 
 // GET /api/admin/users (admin only)
@@ -52,6 +97,8 @@ module.exports = {
   findUsers,
   getProfile,
   updateProfile,
+  changePassword,
+  deleteAccount,
   getUser,
   getAllUsers,
   deleteUser,

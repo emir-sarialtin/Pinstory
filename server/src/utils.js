@@ -23,8 +23,24 @@ function privacy(value) {
   check(['public', 'private', 'friends'].includes(value))
   return value
 }
+// a map (and the profile with it) is either open to everyone or only to friends
+function mapPrivacy(value) {
+  check(['public', 'friends'].includes(value))
+  return value
+}
+// letters, numbers and _ . - , 3 to 40 long
+function username(value) {
+  const name = str(value, 40, true)
+  check(/^[\p{L}\p{N}_.-]{3,40}$/u.test(name))
+  return name
+}
+// bcrypt only reads the first 72 bytes of a password
+function password(value) {
+  check(typeof value === 'string' && value.length >= 8 && Buffer.byteLength(value) <= 72)
+  return value
+}
 function found(row) {
   check(row, 404, 'Not found')
   return row
 }
-module.exports = { today, TODAY, check, id, str, privacy, found }
+module.exports = { today, TODAY, check, id, str, privacy, mapPrivacy, username, password, found }

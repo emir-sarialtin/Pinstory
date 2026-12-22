@@ -17,6 +17,12 @@ const UPDATES = [
     UNIQUE(user_id,memory_id)
   )`,
   'ALTER TABLE notifications ENABLE ROW LEVEL SECURITY',
+  // profile page: background colour of the profile
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_color varchar(20)',
+  // a map is public or only for friends now. old "private" maps become "friends",
+  // their memories keep their own privacy, so nothing new is shown
+  "UPDATE maps SET privacy = 'friends' WHERE privacy = 'private'",
+  "ALTER TABLE maps ALTER COLUMN privacy SET DEFAULT 'friends'",
 ]
 
 async function updateSchema() {

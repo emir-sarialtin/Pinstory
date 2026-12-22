@@ -64,13 +64,18 @@ export async function api(path, method = 'GET', body) {
       localStorage.removeItem('token')
       window.location.replace('/')
     }
-    throw new Error(
-      {
-        404: 'Kayıt bulunamadı veya erişim kapalı.',
-        409: 'Bu istek zaten mevcut.',
-        415: 'JPEG, PNG veya WebP seç.',
-        413: 'Fotoğraf en fazla 5 MB olabilir.',
-      }[response.status] || 'İşlem tamamlanamadı. Tekrar dene.',
+    // status: for the forms that want to say something more exact
+    throw Object.assign(
+      new Error(
+        {
+          404: 'Kayıt bulunamadı veya erişim kapalı.',
+          409: 'Bu istek zaten mevcut.',
+          415: 'JPEG, PNG veya WebP seç.',
+          413: 'Fotoğraf en fazla 5 MB olabilir.',
+          429: 'Çok fazla deneme yaptın. Biraz sonra tekrar dene.',
+        }[response.status] || 'İşlem tamamlanamadı. Tekrar dene.',
+      ),
+      { status: response.status },
     )
   }
   if (response.headers.get('content-type')?.includes('application/json')) return response.json()

@@ -61,6 +61,7 @@ function App() {
           <Route path="/memories" element={<MemoriesList />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/:userId" element={<Profile />} />
           <Route path="/u/:userId" element={<FriendMap />} />
         </Route>
         <Route path="/add" element={<Navigate to="/" replace />} />
