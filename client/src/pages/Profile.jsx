@@ -50,6 +50,20 @@ function ProfileForm({ profile, onSaved }) {
           <Link className="sc-link" to={'/u/' + profile.id}>
             Haritamı aç
           </Link>
+          {profile.role === 'admin' && (
+            <Link className="sc-link" to="/admin">
+              Yönetim
+            </Link>
+          )}
+          <button
+            className="sc-link"
+            onClick={() => {
+              localStorage.removeItem('token')
+              window.location.replace('/')
+            }}
+          >
+            Çıkış yap
+          </button>
         </div>
       </section>
     )

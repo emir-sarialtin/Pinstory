@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'leaflet/dist/leaflet.css'
@@ -11,6 +11,7 @@ import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/m
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
 import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
 import NewMemoryForm from '../components/memoryMap/NewMemoryForm.jsx'
+import Navbar from '../components/layout/Navbar.jsx'
 import '../components/memoryMap/memoryMap.css'
 
 const IZMIR = [38.42, 27.14]
@@ -25,12 +26,18 @@ function ClickToPlace({ onPlace }) {
   return null
 }
 
-// zoom so every visible memory fits; runs when the data or the filters change
-function FitToMemories({ memories, fitKey }) {
+// zoom so every visible memory fits; runs when the data or the filters change.
+// skipFirst: we came from the globe and already look at the right place
+function FitToMemories({ memories, fitKey, skipFirst }) {
   const map = useMap()
+  const skip = useRef(skipFirst)
 
   useEffect(() => {
     if (memories.length === 0) return
+    if (skip.current) {
+      skip.current = false
+      return
+    }
     if (memories.length === 1) {
       map.flyTo([memories[0].lat, memories[0].lng], 13, { duration: 0.8 })
       return
@@ -49,7 +56,9 @@ function FitToMemories({ memories, fitKey }) {
 // the main map screen: the user's memories as pushpins
 function MemoryMap() {
   const token = localStorage.getItem('token')
-  const [demo, setDemo] = useState(!token)
+  // the globe on the home page sends { center, zoom, demo } when it is zoomed in
+  const start = useLocation().state
+  const [demo, setDemo] = useState(!token || Boolean(start?.demo))
 
   const [memories, setMemories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -133,10 +142,8 @@ function MemoryMap() {
 
   return (
     <main className="mm-page">
+      <Navbar />
       <header className="mm-header">
-        <Link to="/" className="mm-logo">
-          Pinstory
-        </Link>
         <MemoryFilters
           options={options}
           filters={filters}
@@ -159,7 +166,12 @@ function MemoryMap() {
       </header>
 
       <div className="mm-body">
-        <MapContainer center={IZMIR} zoom={11} className="mm-map" zoomControl={false}>
+        <MapContainer
+          center={start?.center || IZMIR}
+          zoom={start?.zoom || 11}
+          className="mm-map"
+          zoomControl={false}
+        >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
@@ -168,7 +180,11 @@ function MemoryMap() {
           />
           <ClickToPlace onPlace={placeDraft} />
           <KeepSelectedVisible memory={selected} />
-          <FitToMemories memories={visible} fitKey={JSON.stringify(filters) + '|' + demo + '|' + loading} />
+          <FitToMemories
+            memories={visible}
+            fitKey={JSON.stringify(filters) + '|' + demo + '|' + loading}
+            skipFirst={Boolean(start?.center)}
+          />
 
           <MarkerClusterGroup
             iconCreateFunction={clusterIcon}
@@ -210,6 +226,12 @@ function MemoryMap() {
             </Marker>
           )}
         </MapContainer>
+
+        {token && (
+          <Link to="/" className="mm-back">
+            Küreye dön
+          </Link>
+        )}
 
         {loading && <p className="mm-status">Anılar yükleniyor…</p>}
         {error && <p className="mm-status mm-error">{error}</p>}
