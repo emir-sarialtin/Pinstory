@@ -1,181 +1,96 @@
-import { useEffect, useMemo, useState } from 'react'
-import { getYearReview } from '../services/api.js'
-import ReviewGlobe from '../components/yearReview/ReviewGlobe.jsx'
-import SceneCard from '../components/yearReview/SceneCard.jsx'
-import EmotionEffect from '../components/yearReview/EmotionEffect.jsx'
-import MusicPlayer from '../components/yearReview/MusicPlayer.jsx'
-import '../components/yearReview/yearReview.css'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { getYearReview, getYears } from '../services/api.js'
+import Film from '../components/yearReview/Film.jsx'
+import '../components/yearReview/film.css'
 
-// how long each kind of scene stays on screen (ms)
-const DURATIONS = { intro: 4500, memory: 6000, stats: 8000, outro: 0 }
+// a very short piece of silence. playing it inside the click on a year lets the
+// browser play the songs of the memories later without another click
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
 
-function useWindowSize() {
-  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight })
-  useEffect(() => {
-    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight })
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-  return size
-}
-
-// "Yıl özeti": pick a year (and a song), then the globe travels through that year's memories
+// "Yıl özeti": pick a year, then the film of that year plays.
+// without login it shows the sample memories of the server
 function YearReview() {
-  const thisYear = new Date().getFullYear()
   const token = localStorage.getItem('token')
-
-  const [year, setYear] = useState(thisYear)
+  const navigate = useNavigate()
+  const audio = useRef()
   const [demo, setDemo] = useState(!token)
-  const [musicUrl, setMusicUrl] = useState('')
-
+  const [years, setYears] = useState(null) // [{ year, count }], null = still loading
   const [review, setReview] = useState(null)
+  const [loadingYear, setLoadingYear] = useState(null)
   const [error, setError] = useState('')
-  const [index, setIndex] = useState(0)
-  const [playing, setPlaying] = useState(false)
 
-  const { width, height } = useWindowSize()
-
-  const scenes = review ? review.scenes : []
-  const scene = scenes[index]
-
-  // memories in the order they appear, for the globe
-  const memories = useMemo(
-    () => scenes.filter((s) => s.type === 'memory').map((s) => s.memory),
-    [scenes]
-  )
-  const activeIndex = scene && scene.type === 'memory' ? memories.indexOf(scene.memory) : -1
-
-  // auto-advance to the next scene
   useEffect(() => {
-    if (!playing || !scene || !DURATIONS[scene.type]) return
-    const timer = setTimeout(() => setIndex((i) => Math.min(i + 1, scenes.length - 1)), DURATIONS[scene.type])
-    return () => clearTimeout(timer)
-  }, [playing, scene, scenes.length])
-
-  // keyboard: space = pause, arrows = prev / next
-  useEffect(() => {
-    if (!review) return
-    function onKey(e) {
-      if (e.key === ' ') {
-        e.preventDefault()
-        setPlaying((p) => !p)
-      }
-      if (e.key === 'ArrowRight') setIndex((i) => Math.min(i + 1, scenes.length - 1))
-      if (e.key === 'ArrowLeft') setIndex((i) => Math.max(i - 1, 0))
-      if (e.key === 'Escape') setReview(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [review, scenes.length])
-
-  function start(e) {
-    e.preventDefault()
+    let ignore = false
+    setYears(null)
     setError('')
+    getYears({ demo, token })
+      .then((list) => !ignore && setYears(list))
+      .catch(() => !ignore && setError('Yılların yüklenemedi. Sayfayı yenileyip tekrar dene.'))
+    return () => {
+      ignore = true
+    }
+  }, [demo, token])
+
+  function start(year) {
+    audio.current.src = SILENCE
+    audio.current.play().catch(() => {})
+    setError('')
+    setLoadingYear(year)
     getYearReview(year, { demo, token })
-      .then((data) => {
-        setReview(data)
-        setIndex(0)
-        setPlaying(true)
-      })
-      .catch(() => setError('Yıl özeti yüklenemedi. Sunucu çalışıyor mu?'))
+      .then(setReview)
+      .catch(() => setError('Yıl özeti yüklenemedi. Tekrar dene.'))
+      .finally(() => setLoadingYear(null))
   }
 
-  if (!review) {
-    return (
-      <main className="yr-page yr-setup">
-        <form className="yr-note yr-setup-card" onSubmit={start}>
-          <span className="yr-tack" aria-hidden="true" />
-          <h1 className="yr-note-title">Yıl Özeti</h1>
-          <p className="yr-setup-text">Bir yıl seç, istersen bir şarkı ekle. Haritan o yılın anılarını sana anlatsın.</p>
-
-          <label>
-            Yıl
-            <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-              {[0, 1, 2, 3, 4].map((back) => (
-                <option key={back} value={thisYear - back}>
-                  {thisYear - back}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Şarkı (YouTube ya da Spotify linki, isteğe bağlı)
-            <input
-              type="url"
-              placeholder="https://www.youtube.com/watch?v=..."
-              value={musicUrl}
-              onChange={(e) => setMusicUrl(e.target.value)}
-            />
-          </label>
-
-          <label className="yr-check">
-            <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
-            Örnek anılarla dene
-          </label>
-
-          {error && <p className="yr-error">{error}</p>}
-          <button className="yr-button" type="submit">
-            ▶ Başlat
-          </button>
-        </form>
-      </main>
-    )
-  }
+  const backToYears = useCallback(() => setReview(null), [])
 
   return (
-    <main className="yr-page">
-      <ReviewGlobe
-        memories={memories}
-        activeIndex={activeIndex}
-        mode={scene.type}
-        width={width}
-        height={height}
-      />
+    <main className="fm-page">
+      <audio ref={audio} preload="auto" />
+      {review ? (
+        <Film key={review.year} review={review} audio={audio} onYears={backToYears} onHome={() => navigate('/')} />
+      ) : (
+        <div className="fm-picker">
+          <h1 className="fm-picker-title">Yıl özeti</h1>
+          <p className="fm-picker-text">
+            {demo ? 'Örnek anılarla hazırlanmış bir yıl. ' : ''}Hangi yılı izlemek istersin?
+          </p>
 
-      {/* story-style progress bars */}
-      <div className="yr-progress">
-        {scenes.map((s, i) => (
-          <button
-            key={i}
-            className={'yr-progress-bar' + (i < index ? ' is-done' : '') + (i === index ? ' is-current' : '')}
-            style={{ '--duration': (DURATIONS[s.type] || 1) + 'ms', '--state': playing ? 'running' : 'paused' }}
-            onClick={() => setIndex(i)}
-            aria-label={'Sahne ' + (i + 1)}
-          >
-            <span />
-          </button>
-        ))}
-      </div>
+          {error && (
+            <p role="alert" className="fm-picker-error">
+              {error}
+            </p>
+          )}
+          {!years && !error && <p className="fm-picker-text">Yükleniyor…</p>}
 
-      {scene.type === 'memory' && <EmotionEffect emotion={scene.memory.emotion} sceneKey={index} />}
+          {years?.length > 0 && (
+            <ul className="fm-strip">
+              {years.map(({ year, count }) => (
+                <li key={year}>
+                  <button type="button" className="fm-frame" onClick={() => start(year)} disabled={loadingYear !== null}>
+                    <span className="fm-frame-year">{year}</span>
+                    <span className="fm-frame-count">{loadingYear === year ? 'Açılıyor…' : count + ' anı'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
-      <div className="yr-stage" key={index}>
-        <SceneCard
-          scene={scene}
-          onReplay={() => {
-            setIndex(0)
-            setPlaying(true)
-          }}
-        />
-      </div>
+          {years?.length === 0 && (
+            <div className="fm-picker-empty">
+              <p>Henüz bir yılı dolduracak anın yok. İlk anını ekleyince filmin burada olacak.</p>
+              <button type="button" className="btn btn-card" onClick={() => setDemo(true)}>
+                Örnek anılarla izle
+              </button>
+            </div>
+          )}
 
-      <div className="yr-controls">
-        <button onClick={() => setIndex((i) => Math.max(i - 1, 0))} aria-label="Önceki">
-          ‹
-        </button>
-        <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Duraklat' : 'Oynat'}>
-          {playing ? '❚❚' : '▶'}
-        </button>
-        <button onClick={() => setIndex((i) => Math.min(i + 1, scenes.length - 1))} aria-label="Sonraki">
-          ›
-        </button>
-        <button onClick={() => setReview(null)} aria-label="Kapat">
-          ✕
-        </button>
-      </div>
-
-      <MusicPlayer url={musicUrl} playing={playing} />
+          <Link to="/" className="fm-picker-back">
+            Haritama dön
+          </Link>
+        </div>
+      )}
     </main>
   )
 }

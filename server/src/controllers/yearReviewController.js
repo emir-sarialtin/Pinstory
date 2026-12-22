@@ -1,4 +1,4 @@
-const { getMemoriesOfYear } = require('../models/memoryModel')
+const { getMemoriesOfYear, getYears } = require('../models/memoryModel')
 const { buildYearReview } = require('../services/yearReview')
 const demoMemories = require('../data/demoMemories')
 
@@ -9,6 +9,26 @@ function readYear(req, res) {
     return null
   }
   return year
+}
+
+// GET /api/year-review -> years that have memories, for the "pick a year" screen
+function listYears(req, res) {
+  getYears(req.user.id)
+    .then((years) => res.json(years))
+    .catch(function (err) {
+      console.error(err)
+      res.status(500).json({ message: 'could not load years' })
+    })
+}
+
+// GET /api/year-review/demo -> same thing for the sample data
+function listDemoYears(req, res) {
+  const years = [...new Set(demoMemories.map((m) => Number(m.memory_date.slice(0, 4))))]
+  res.json(
+    years
+      .sort((a, b) => b - a)
+      .map((year) => ({ year, count: demoMemories.filter((m) => m.memory_date.startsWith(String(year))).length })),
+  )
 }
 
 // GET /api/year-review/:year -> review of the logged in user's memories
@@ -34,4 +54,4 @@ function getDemoYearReview(req, res) {
   res.json(buildYearReview(memories, year))
 }
 
-module.exports = { getYearReview, getDemoYearReview }
+module.exports = { listYears, listDemoYears, getYearReview, getDemoYearReview }

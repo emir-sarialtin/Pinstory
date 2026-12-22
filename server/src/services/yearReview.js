@@ -83,8 +83,9 @@ function makePicker(seed) {
   }
 }
 
-// counts how many times each value appears, returns the biggest { name, count, tied }
-// tied = another value has the same count (then "the most ..." is not really true)
+// counts how many times each value appears, returns the biggest { name, count, tied, names }
+// tied = another value has the same count (then "the most ..." is not really true),
+// names = all values with that count
 function topOf(values) {
   const counts = {}
   values.forEach(function (v) {
@@ -93,9 +94,10 @@ function topOf(values) {
   let best = null
   Object.keys(counts).forEach(function (name) {
     if (!best || counts[name] > best.count) {
-      best = { name: name, count: counts[name], tied: false }
+      best = { name: name, count: counts[name], tied: false, names: [name] }
     } else if (counts[name] === best.count) {
       best.tied = true
+      best.names.push(name)
     }
   })
   return best
@@ -108,6 +110,7 @@ function monthOf(memory) {
 
 function buildStats(memories) {
   const places = new Set(memories.map((m) => m.district || m.place_name).filter(Boolean))
+  const cities = new Set(memories.map((m) => m.city).filter(Boolean))
   const people = memories.flatMap((m) => m.people || [])
 
   const topPerson = topOf(people)
@@ -118,28 +121,17 @@ function buildStats(memories) {
   return {
     total: memories.length,
     places: places.size,
+    cities: cities.size,
     topPerson: topPerson,
     topDistrict: topDistrict,
-    topEmotion: topEmotion && { key: topEmotion.name, label: EMOTION_LABELS[topEmotion.name], count: topEmotion.count },
+    topEmotion: topEmotion && {
+      key: topEmotion.name,
+      label: EMOTION_LABELS[topEmotion.name],
+      labels: topEmotion.names.map((name) => EMOTION_LABELS[name]),
+      count: topEmotion.count,
+    },
     busiestMonth: busiest && { month: Number(busiest.name), label: MONTHS[Number(busiest.name)], count: busiest.count, tied: busiest.tied },
   }
-}
-
-function statLines(stats) {
-  const lines = [stats.total + ' anı, ' + stats.places + ' farklı yer']
-  if (stats.topPerson && !stats.topPerson.tied) {
-    lines.push('En çok anını ' + stats.topPerson.name + ' ile biriktirdin (' + stats.topPerson.count + ' anı)')
-  }
-  if (stats.topDistrict && !stats.topDistrict.tied) {
-    lines.push('En çok anı kaydedilen yer: ' + stats.topDistrict.name)
-  }
-  if (stats.busiestMonth && !stats.busiestMonth.tied && stats.busiestMonth.count > 1) {
-    lines.push('En dolu ayın: ' + stats.busiestMonth.label)
-  }
-  if (stats.topEmotion) {
-    lines.push('Bu yılın duygusu: ' + stats.topEmotion.label)
-  }
-  return lines
 }
 
 function specialTag(memory) {
@@ -205,6 +197,7 @@ function captionFor(memory, ctx) {
 
 // memories: rows with memory_date, lat, lng, title, emotion, tags, people (array of names) ...
 // returns { year, stats, scenes: [intro, memory..., stats, outro] }
+// the outro has a short version of ALL memories, the film connects them with each other
 function buildYearReview(memories, year) {
   const sorted = memories
     .slice()
@@ -216,7 +209,7 @@ function buildYearReview(memories, year) {
   const scenes = [{ type: 'intro', year: Number(year), caption: ctx.pick(INTRO, 0) }]
 
   if (sorted.length === 0) {
-    scenes.push({ type: 'outro', caption: 'Bu yıl haritan boş kaldı. Hadi ilk anını ekle!' })
+    scenes.push({ type: 'outro', caption: 'Bu yıl haritan boş kaldı. Hadi ilk anını ekle!', memories: [] })
     return { year: Number(year), stats: stats, scenes: scenes }
   }
 
@@ -243,6 +236,7 @@ function buildYearReview(memories, year) {
           city: m.city,
           emotion: m.emotion,
           photoUrl: m.photo_url,
+          musicUrl: m.music_url,
           people: m.people || [],
         },
       })
@@ -251,10 +245,24 @@ function buildYearReview(memories, year) {
     ;(m.people || []).forEach((p) => ctx.seenPeople.add(p))
   })
 
-  scenes.push({ type: 'stats', stats: stats, lines: statLines(stats) })
+  scenes.push({ type: 'stats', stats: stats })
 
   const mood = stats.topEmotion ? stats.topEmotion.key : 'default'
-  scenes.push({ type: 'outro', caption: OUTRO[mood] || OUTRO.default })
+  scenes.push({
+    type: 'outro',
+    caption: OUTRO[mood] || OUTRO.default,
+    memories: sorted.map((m) => ({
+      id: m.id,
+      title: m.title,
+      date: m.memory_date,
+      lat: m.lat,
+      lng: m.lng,
+      placeName: m.place_name,
+      city: m.city,
+      emotion: m.emotion,
+      people: m.people || [],
+    })),
+  })
 
   return { year: Number(year), stats: stats, scenes: scenes }
 }

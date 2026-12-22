@@ -142,6 +142,14 @@ test('Pinstory API', async (t) => {
       review.scenes.filter((s) => s.memory).map((s) => s.memory.title),
       ['Kordon'],
     )
+    assert.deepEqual(
+      review.scenes.at(-1).memories.map((m) => m.title),
+      ['Kordon'],
+    )
+    // the closed capsule is not counted either
+    assert.deepEqual(await call(a, 'GET', 'year-review'), [{ year: 2026, count: 1 }])
+    assert.deepEqual(await call(b, 'GET', 'year-review'), [])
+    await call(null, 'GET', 'year-review', 401)
     await call(a, 'DELETE', 'memories/1', 204)
   })
   await t.test('capsules for yourself and for a friend', async () => {

@@ -12,6 +12,7 @@ import {
 } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
 import CapsuleButton from '../components/capsule/CapsuleButton.jsx'
+import ReelButton from '../components/yearReview/ReelButton.jsx'
 import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
 import { soonestFirst } from '../components/capsule/capsuleText.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
@@ -225,9 +226,12 @@ function Home() {
 
           <div className="pointer-events-none absolute inset-x-4 bottom-20 flex items-end justify-between sm:inset-x-6 sm:bottom-6">
             <div className="pointer-events-auto flex flex-wrap items-end gap-2">
-              {capsules.length > 0 && !filtersOpen && (
-                <div className="mb-1 basis-full">
-                  <CapsuleButton capsules={capsules} onClick={() => setOpenedCapsules(capsules)} />
+              {!filtersOpen && (
+                <div className="mb-1 flex basis-full items-end gap-5">
+                  {capsules.length > 0 && (
+                    <CapsuleButton capsules={capsules} onClick={() => setOpenedCapsules(capsules)} />
+                  )}
+                  <ReelButton />
                 </div>
               )}
               {filtersOpen && (
@@ -244,9 +248,6 @@ function Home() {
                   />
                 </div>
               )}
-              <Link to="/year-review" className="btn btn-card">
-                Yıl özeti
-              </Link>
               {memories.length > 0 && (
                 <button
                   className="btn btn-card"
