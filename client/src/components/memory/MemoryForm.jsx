@@ -153,6 +153,7 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
                 setTitle(e.target.value)
                 clear('title')
               }}
+              autoFocus
               maxLength={120}
               aria-required="true"
               aria-invalid={Boolean(problems.title)}

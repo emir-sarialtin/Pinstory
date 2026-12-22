@@ -3,6 +3,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 import 'leaflet/dist/leaflet.css'
 import { searchPlaces } from '../../services/places.js'
 import { pinIcon } from '../memoryMap/pinIcon.js'
+import '../memoryMap/memoryMap.css' // the pin is drawn there
 
 const IZMIR = [38.42, 27.14]
 

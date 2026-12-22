@@ -7,12 +7,13 @@ import './memory.css'
 function MemoryPopup({ onCancel, saving, ...form }) {
   const dialog = useRef()
   const [dirty, setDirty] = useState(false)
+  const [shown, setShown] = useState(false)
   const [asking, setAsking] = useState(false)
 
   // showModal keeps the keyboard focus inside and puts the window above everything
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal()
-    dialog.current.querySelector('input').focus() // start with the title, not the close button
+    setShown(true)
   }, [])
 
   // do not lose a half written memory because of one wrong click
@@ -50,7 +51,8 @@ function MemoryPopup({ onCancel, saving, ...form }) {
           </button>
         </header>
 
-        <MemoryForm {...form} saving={saving} onDirty={() => setDirty(true)} />
+        {/* only after the window is visible, otherwise leaflet measures the map as 0 px wide */}
+        {shown && <MemoryForm {...form} saving={saving} onDirty={() => setDirty(true)} />}
 
         {asking && (
           <div role="alertdialog" aria-label="Yazdıkların silinsin mi?" className="mp-ask">
