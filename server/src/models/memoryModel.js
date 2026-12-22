@@ -81,7 +81,7 @@ const VISIBLE = `SELECT m.*, COALESCE(author.display_name,author.username) AS ow
 // a shared memory is on the map of the partner too. there it is shown to the people who may see
 // that map AND the memory itself (VISIBLE), so joining never opens a memory to more people
 const MAY_SEE_MAP = `($1=$2 OR EXISTS (SELECT 1 FROM maps WHERE owner_id=$2 AND privacy='public')
- OR EXISTS (SELECT 1 FROM friendships WHERE accepted AND ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))))`
+ OR (EXISTS (SELECT 1 FROM maps WHERE owner_id=$2 AND privacy='friends') AND EXISTS (SELECT 1 FROM friendships WHERE accepted AND ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1)))))`
 function getMemoriesOfMap(viewerId, ownerId) {
   // capsules from friends belong to the viewer's own map
   return db
