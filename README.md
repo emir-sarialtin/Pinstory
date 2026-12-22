@@ -110,16 +110,39 @@ Pages: `/friends`, `/profile` (own profile), `/profile/:userId` (someone's profi
 - Friends: search people, send, accept, decline or cancel requests. Friendship is mutual.
 - Profile: pinned photo, name, bio, numbers (memories, cities, most felt emotion, friends) and the glass time
   capsule. It shows the closed capsules as letters and shakes when one can be opened. The friend count opens the
-  list of friends, where a friend can be removed. Below: privacy of each memory and its photo, shared memories
-  and the private "Orada olduklarım" list.
+  list of friends, where a friend can be removed. Below: the shared memories as small pinned papers.
 - Settings ("Ayarlar" on the profile): name, username, bio, photo (cut to a square in the browser before the
-  upload), background colour, public or private, password (asks for the old one) and deleting the account
-  (asks for the password).
+  upload), background colour, public or private, whether friends may join the own memories, password (asks
+  for the old one) and deleting the account (asks for the password).
 - Public or private is one choice for the profile and the map. Private: only friends see them. Public: every
   signed-in user who finds the person sees them. A memory still needs its own privacy to allow it, so
   "Sadece ben" memories are never shown. Everyone can be found in the search by name and photo.
-- On a friend's memory: "Ben de oradaydım" and "Ortak anı yap". After the owner approves, both people can add a note.
 - All requests are in `client/src/services/socialApi.js`. The endpoints are listed under "Backend contract" below.
+
+### Shared memories ("ortak anı")
+
+A friend opens a memory and presses "Ortak ol". The owner approves or declines in the notification box. A memory
+has two people at most: its owner and one partner.
+
+- Same view ("Aynı görünüm"): one card on both maps, with "Ali ve Ayşe'nin ortak anısı" on it. Only the owner
+  can edit it.
+- Own view ("Kendi gözümden"): the partner adds their own text, photo, song and emotion. The opened card has two
+  sides, "Ali'nin gözünden" and "Ayşe'nin gözünden". A red thread with a pin stands next to the card: pulling it
+  across shows the other side, the names above the card and the arrow keys do the same. Title, place and date
+  stay the same for both. A partner who started with the same view can switch later ("Kendi gözümden anlat").
+- Each map and list shows the side of the person it belongs to.
+- The owner's privacy decides who else sees the memory. On the partner's map it is shown only to people who may
+  see that map and the memory itself, so joining never opens a memory to more people. The partner always sees it.
+- The partner can leave and the owner can end it at any time. Unfriending ends it too. If the memory, the
+  sharing or the owner's account goes away, a partner with an own view keeps that side as a normal memory on
+  their own map ("Sadece ben").
+- "Arkadaşlarım anılarıma ortak olabilsin" in the settings: when it is off, nobody sees "Ortak ol". Existing
+  shared memories stay.
+- Time capsules can not be joined, and a shared memory can not be turned into a capsule.
+- The year review of the partner includes the shared memory, with their own side if they wrote one.
+- Code: `client/src/components/shared/`, `client/src/services/shares.js`, `server/src/controllers/shareController.js`,
+  `server/src/models/shareModel.js`. The rows are in the `participation` table with kind `shared`. The old
+  "Ben de oradaydım" marks (kind `there`) are not shown anywhere any more.
 
 ## Friend search and notifications
 
@@ -171,22 +194,23 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | Method and route | Request or response |
 | --- | --- |
 | POST /auth/register · POST /auth/login | email, password (8–72 bytes, at least 8 characters), username on registration, optional name and bio. A taken username or email gives 409 with `field`. Returns user and token for 12 hours. |
-| GET /profile · PATCH /profile | Own profile with mapPrivacy, color, memoryCount, cityCount, topEmotion and friendCount. Edit name, username, bio, avatarKey and color; a taken username gives 409 with `field`. |
+| GET /profile · PATCH /profile | Own profile with mapPrivacy, color, allowSharing, memoryCount, cityCount, topEmotion and friendCount. Edit name, username, bio, avatarKey, color and allowSharing; a taken username gives 409 with `field`. |
 | PUT /profile/password | Send oldPassword and newPassword. A wrong old password gives 403. |
 | DELETE /profile | Send password. Deletes the own account with its map, memories, sent capsules, friendships and stored photos. A capsule a friend sent to this user goes back to that friend. |
 | GET /users?q=den · GET /users/:id | Everyone can be found by name and photo. Bio and the numbers are only sent for a public profile or to a friend, otherwise GET /users/:id has `locked: true`. |
 | GET /friends · POST /friends/:id · PATCH /friends/:id · DELETE /friends/:id | List with accepted/outgoing flags, request, accept incoming, remove or cancel. Use the other user's ID. |
-| GET /notifications | `{ requests: [user], memories: [{ id, seen, createdAt, memoryId, title, owner }] }`. Incoming friend requests and the last 20 memories friends shared. |
+| GET /notifications | `{ requests: [user], memories: [{ id, seen, createdAt, memoryId, title, owner }], shareRequests: [{ memoryId, title, ownView, user }], shareAnswers: [{ memoryId, title, seen, user }] }`. Incoming friend requests, the last 20 memories friends shared, friends who ask to join a memory and the own requests that were approved. |
+| PATCH /notifications/shares-seen | Marks the approved requests as seen. |
 | PATCH /notifications/seen | Send lastId, the newest notification id that was shown. Marks it and the older ones as seen. |
 | GET /maps · PATCH /maps/:id | Own maps. Send privacy as friends (private profile and map) or public. A new map is friends. |
-| GET /memories · GET /memories?ownerId=2 · GET /memories/:id | Both map and memory must permit access. Public means visible to signed-in users. |
+| GET /memories · GET /memories?ownerId=2 · GET /memories/:id | Both map and memory must permit access. Public means visible to signed-in users. Each memory has `shared` (null or `{ partnerId, partnerName, ownView, views }`, views = the two sides when ownView is true), `canJoin` and `joinStatus` (`pending` while the viewer's request waits). |
 | POST /memories · PATCH or PUT /memories/:id · DELETE /memories/:id | Required on creation: title, date (YYYY-MM-DD), lat, lng. Optional note, people and tags (arrays of strings), placeName, emotion, musicUrl, photoKey, hidePhoto, privacy, mapId, opensOn (YYYY-MM-DD, today or later). recipientId sends a new capsule to an accepted friend. |
 | POST /memories/:id/open | Break the seal of a capsule on or after opensOn. Returns the memory, 423 before that day. |
 | POST /photos | Multipart field photo, JPEG/PNG/WebP up to 5 MiB. Store returned photoKey, use photoUrl for preview only. URLs expire in five minutes. |
-| GET /memories/participation | Incoming and own requests, including approved entries. Filter by kind and approved. |
-| POST /memories/:id/participation/:kind | Friend requests there or shared. |
-| PATCH or DELETE /memories/:id/participation/:kind/:userId | Owner approves, owner or participant removes. |
-| PUT /memories/:id/participation/shared/me | Approved participant replaces own note and photoKey. |
+| POST /memories/:id/share | A friend asks to join. Send ownView false, or ownView true with note, photoKey, musicUrl and emotion (a note or a photo is required). 403 if the owner switched sharing off or the memory already has a partner. |
+| PUT /memories/:id/share | The partner writes or replaces the own view: note, photoKey, musicUrl, emotion. |
+| PATCH /memories/:id/share/:userId | The owner approves. Other open requests for the memory are dropped. |
+| DELETE /memories/:id/share/:userId | The owner declines or ends it, the partner takes the request back or leaves. |
 | GET /admin/stats · GET /admin/users · DELETE /admin/users/:id | Admin only, 403 for everyone else. Stats returns userCount, newUserCount (last 7 days), memoryCount and friendshipCount. Users returns each account with memoryCount, never the content of a memory. To make an admin, register the account and run `UPDATE users SET role='admin' WHERE email='...';` in the Supabase SQL editor. Open /admin in the client, or use the Yönetim link at the bottom of the profile page. |
 
 A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns and the notifications table are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting a memory does not purge its stored photo. Do not reuse a private photo as a public avatar.

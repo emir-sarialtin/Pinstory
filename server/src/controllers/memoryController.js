@@ -2,6 +2,7 @@ const demoMemories = require('../data/demoMemories')
 const memories = require('../models/memoryModel')
 const maps = require('../models/mapModel')
 const friends = require('../models/friendModel')
+const shares = require('../models/shareModel')
 const photos = require('../services/photos')
 const geo = require('../services/geocode')
 const { tellFriends } = require('./notificationController')
@@ -45,10 +46,17 @@ async function toViewerJson(m, viewerId) {
   // what is inside a closed capsule (and its place) never leaves the server
   if (m.locked) return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left) }
   const own = m.owner_id === viewerId
-  const photo = own || m.recipient_id === viewerId || !m.hide_photo ? m.photo_url : null
+  const partner = m.partner_id === viewerId
+  const photo = own || partner || m.recipient_id === viewerId || !m.hide_photo ? m.photo_url : null
   return {
     ...toMemoryJson(m),
     ...capsule,
+    shared: await toSharedJson(m, photo, partner),
+    // "Ortak ol" is shown to a friend, if the owner allows it and nobody joined yet
+    canJoin: Boolean(
+      !own && m.is_friend && m.owner_allows && !m.partner_id && m.recipient_id == null && m.my_share == null,
+    ),
+    joinStatus: !partner && m.my_share === false ? 'pending' : null,
     isFriend: !!m.is_friend,
     mapId: m.map_id,
     locked: false,
@@ -56,6 +64,36 @@ async function toViewerJson(m, viewerId) {
     photoUrl: await photos.sign(photo),
     ...(own ? { photoKey: photo } : {}),
   }
+}
+
+// the shared part of a memory, or null if nobody joined it.
+// ownView: the partner told it in their own words, then views has both sides (the owner's first)
+async function toSharedJson(m, ownerPhoto, isPartner) {
+  if (!m.partner_id) return null
+  const shared = { partnerId: m.partner_id, partnerName: m.partner_name, ownView: m.own_view, views: null }
+  if (m.own_view) {
+    shared.views = [
+      {
+        userId: m.owner_id,
+        name: m.owner_name,
+        note: m.note,
+        photoUrl: await photos.sign(ownerPhoto),
+        musicUrl: m.music_url || null,
+        emotion: m.emotion,
+      },
+      {
+        userId: m.partner_id,
+        name: m.partner_name,
+        note: m.partner_note,
+        photoUrl: await photos.sign(m.partner_photo),
+        musicUrl: m.partner_music || null,
+        emotion: m.partner_emotion,
+      },
+    ]
+    // the partner needs the key of their photo to keep it when they edit their side
+    if (isPartner) shared.myPhotoKey = m.partner_photo
+  }
+  return shared
 }
 
 // a real day as YYYY-MM-DD
@@ -139,6 +177,8 @@ async function saveMemory(req, res) {
   if (fields.opens_on && fields.opens_on !== old.opens_on) {
     // a new capsule, or an opened memory that is closed again
     check(fields.opens_on >= today())
+    // a shared memory belongs to two people, its owner can not lock it away
+    check(!old.partner_id, 400, 'A shared memory can not be sealed')
     fields.owner_opened = false
     fields.recipient_opened = false
   }
@@ -181,7 +221,11 @@ async function deleteMemory(req, res) {
   const mid = id(req.params.id)
   // a friend who got this capsule only takes it off their own map
   const gift = await memories.removeGift(mid, req.user.id)
-  if (!gift) found(await memories.deleteMemory(mid, req.user.id))
+  if (!gift) {
+    // a partner who wrote their own side keeps it as a memory of their own
+    await shares.endOfMemory(mid, req.user.id)
+    found(await memories.deleteMemory(mid, req.user.id))
+  }
   res.sendStatus(204)
 }
 

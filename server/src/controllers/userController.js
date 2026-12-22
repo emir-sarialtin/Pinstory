@@ -24,11 +24,12 @@ async function getProfile(req, res) {
   res.json(await toUserJson({ ...req.user, ...profile, ...stats }))
 }
 
-// PATCH /api/profile { bio, avatarKey, name, username, color } -> what is not sent stays as it is
+// PATCH /api/profile { bio, avatarKey, name, username, color, allowSharing } -> what is not sent stays as it is
 async function updateProfile(req, res) {
   const old = found(await users.getProfile(req.user.id))
-  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color } = req.body || {}
+  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color, allowSharing } = req.body || {}
   check(color === null || COLORS.includes(color))
+  check(allowSharing === undefined || typeof allowSharing === 'boolean')
   const profile = await users
     .updateProfile(req.user.id, {
       bio: str(bio, 500),
@@ -36,6 +37,7 @@ async function updateProfile(req, res) {
       name: name === undefined ? null : str(name, 40, true),
       username: username === undefined ? null : validName(username),
       color,
+      allowSharing: allowSharing ?? null,
     })
     .catch((err) => {
       // tell the form that the username is taken

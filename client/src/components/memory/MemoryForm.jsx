@@ -1,29 +1,13 @@
 import { useEffect, useId, useState } from 'react'
-import { appleSong, spotifyPath, youtubeId } from '../yearReview/music.js'
 import CapsuleFields from '../capsule/CapsuleFields.jsx'
 import '../capsule/capsule.css'
 import ChipInput from './ChipInput.jsx'
 import EmotionPicker from './EmotionPicker.jsx'
 import LocationPicker from './LocationPicker.jsx'
 import SongPicker from './SongPicker.jsx'
-import { PRIVACY, SUGGESTED_TAGS, normalizeTag, tagLabel, today } from './memoryUtils.js'
+import { PRIVACY, SUGGESTED_TAGS, fullLink, musicKind, normalizeTag, tagLabel, today } from './memoryUtils.js'
 
 const MAX_PHOTO = 5 * 1024 * 1024
-
-// links are often copied without https://, the server wants it
-function fullLink(text) {
-  const link = text.trim()
-  if (!link) return ''
-  return 'https://' + link.replace(/^https?:\/\//i, '')
-}
-
-function musicKind(url) {
-  if (!url) return null
-  if (appleSong(url)) return 'iTunes'
-  if (youtubeId(url)) return 'YouTube'
-  if (spotifyPath(url)) return 'Spotify'
-  return 'invalid'
-}
 
 function Label({ htmlFor, required, children }) {
   return (

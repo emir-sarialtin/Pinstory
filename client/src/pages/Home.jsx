@@ -19,7 +19,8 @@ import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
 import { soonestFirst } from '../components/capsule/capsuleText.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { currentUserId } from '../components/memory/memoryUtils.js'
-import VisitActions from '../components/visit/VisitActions.jsx'
+import JoinActions from '../components/shared/JoinActions.jsx'
+import { faceOf } from '../components/shared/sharedUtils.js'
 import { VisitBanner, VisitNote } from '../components/visit/VisitBanner.jsx'
 import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
@@ -141,10 +142,12 @@ function Home() {
   const phone = width < 640
   const top = signedIn ? (phone ? 56 : 64) : 0
 
-  // the pins on the globe: ours, or the ones the other person lets us see
+  // the pins on the globe: ours, or the ones the other person lets us see.
+  // a shared memory with two sides shows the side of the person whose map this is
   const pins = useMemo(() => {
-    if (!theirs) return memories
-    return theirs.canSee ? theirs.memories.filter((m) => m.lat != null && m.lng != null) : []
+    if (!theirs) return memories.map((m) => faceOf(m, currentUserId()))
+    if (!theirs.canSee) return []
+    return theirs.memories.filter((m) => m.lat != null && m.lng != null).map((m) => faceOf(m, theirs.user.id))
   }, [theirs, memories])
   const options = useMemo(() => getFilterOptions(pins), [pins])
   const visible = useMemo(() => filterMemories(pins, filters), [pins, filters])
@@ -220,6 +223,37 @@ function Home() {
     return () => clearTimeout(timer)
   }, [theirId, wantedId])
 
+  // our own memory from a link: "/?memory=15" (the shared memories on the profile and in the notification box)
+  useEffect(() => {
+    if (visitId || status !== 'ready' || !wantedId) return
+    const memory = memories.find((m) => m.id === wantedId)
+    navigate('/', { replace: true }) // so it does not open again after it was closed
+    if (!memory) return
+    setFilters(EMPTY_FILTERS)
+    setOpened([memory])
+    globe.current?.flyTo(memory, Infinity)
+  }, [visitId, status, wantedId, memories, navigate])
+
+  // a shared memory was approved, changed or ended (on a card or in the notification box):
+  // load the map again, without moving the globe
+  const reloadVisit = visit.reload
+  useEffect(() => {
+    if (!signedIn || demo) return
+    function onShares() {
+      if (visiting.current) reloadVisit()
+      getMemories({ token: localStorage.getItem('token') })
+        .then((list) => {
+          const placed = list.filter((m) => !m.locked && m.lat != null && m.lng != null)
+          setMemories(placed)
+          // a memory we left is not on our map any more, its card closes
+          if (!visiting.current) setOpened((old) => old.filter((o) => placed.some((m) => m.id === o.id)))
+        })
+        .catch(() => {})
+    }
+    window.addEventListener('shares-changed', onShares)
+    return () => window.removeEventListener('shares-changed', onShares)
+  }, [signedIn, demo, reloadVisit])
+
   // a memory was saved in the "Anı ekle" window
   useEffect(() => {
     function onAdded(e) {
@@ -283,8 +317,9 @@ function Home() {
     closeCapsule()
   }
 
-  // after "Ben de oradaydım" the map is loaded again, so show the new version of the open memory
-  const openedNow = theirs ? opened.map((o) => theirs.memories.find((m) => m.id === o.id) || o) : opened
+  // after a change the map is loaded again, so show the new version of the open memory
+  const fresh = theirs ? theirs.memories : memories
+  const openedNow = opened.map((o) => fresh.find((m) => m.id === o.id) || o)
   const mine = !visitId // everything that belongs to our own map only
 
   return (
@@ -427,12 +462,13 @@ function Home() {
               memory={openedNow[0]}
               fromCapsule={openedNow[0].id === unsealedId}
               guest={!mine}
+              firstView={theirs?.user.id}
               onClose={closeMemory}
               onChanged={memoryChanged}
               onDeleted={memoryDeleted}
             >
-              {/* only a friend can say "Ben de oradaydım", a public map can be seen by anyone */}
-              {theirs && openedNow[0].isFriend && <VisitActions memory={openedNow[0]} onChange={visit.reload} />}
+              {/* "Ortak ol": only on a friend's memory, and only if that friend allows it */}
+              {theirs && <JoinActions memory={openedNow[0]} />}
               {opened.length > 1 && (
                 <Pager
                   text={'Bu raptiyede ' + opened.length + ' anı var'}

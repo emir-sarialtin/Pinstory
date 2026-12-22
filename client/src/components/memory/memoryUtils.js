@@ -1,4 +1,5 @@
 // small helpers shared by the memory card, form, list and detail pages
+import { appleSong, spotifyPath, youtubeId } from '../yearReview/music.js'
 
 export const PRIVACY = {
   private: '🔒 Sadece ben',
@@ -64,4 +65,19 @@ export function normalizeTag(text) {
 
 export function tagLabel(tag) {
   return '#' + tag
+}
+
+// links are often copied without https://, the server wants it
+export function fullLink(text) {
+  const link = text.trim()
+  if (!link) return ''
+  return 'https://' + link.replace(/^https?:\/\//i, '')
+}
+
+export function musicKind(url) {
+  if (!url) return null
+  if (appleSong(url)) return 'iTunes'
+  if (youtubeId(url)) return 'YouTube'
+  if (spotifyPath(url)) return 'Spotify'
+  return 'invalid'
 }

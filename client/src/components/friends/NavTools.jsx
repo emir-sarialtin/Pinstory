@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { countNew, getNotifications, markSeen, watchNotifications } from '../../services/notifications.js'
+import {
+  countNew,
+  countWaiting,
+  getNotifications,
+  markSeen,
+  markSharesSeen,
+  watchNotifications,
+} from '../../services/notifications.js'
 import FriendSearch from './FriendSearch.jsx'
 import NotificationBox from './NotificationBox.jsx'
 import '../social/social.css'
@@ -99,11 +106,16 @@ function NavTools() {
     if (open === 'news') return setOpen(null)
     setOpen('news')
     load().then((result) => {
-      const newest = result?.memories[0]
-      if (!newest || result.memories.every((n) => n.seen)) return
+      if (!result) return
+      const seen = (list) => list.map((n) => ({ ...n, seen: true }))
+      const newest = result.memories[0]
+      const newMemory = newest && result.memories.some((n) => !n.seen)
+      const newAnswer = result.shareAnswers.some((n) => !n.seen)
+      if (!newMemory && !newAnswer) return
       // the number goes away now, the marks in the open panel stay until it is closed
-      lastNews = { ...result, memories: result.memories.map((n) => ({ ...n, seen: true })) }
-      markSeen(newest.id).catch(() => {})
+      lastNews = { ...result, memories: seen(result.memories), shareAnswers: seen(result.shareAnswers) }
+      if (newMemory) markSeen(newest.id).catch(() => {})
+      if (newAnswer) markSharesSeen().catch(() => {})
     })
   }
 
@@ -112,7 +124,7 @@ function NavTools() {
     if (open !== 'news' && lastNews) setNews(lastNews)
   }, [open])
 
-  const shownCount = open === 'news' ? news?.requests.length || 0 : count
+  const shownCount = open === 'news' ? (news ? countWaiting(news) : 0) : count
 
   return (
     <div ref={box} className="flex items-center">

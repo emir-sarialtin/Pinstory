@@ -23,6 +23,16 @@ const UPDATES = [
   // their memories keep their own privacy, so nothing new is shown
   "UPDATE maps SET privacy = 'friends' WHERE privacy = 'private'",
   "ALTER TABLE maps ALTER COLUMN privacy SET DEFAULT 'friends'",
+  // shared memories: the account setting, and the partner's own side of the memory.
+  // answer_seen is true for the old rows, so nobody gets a notification about something old
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_sharing boolean NOT NULL DEFAULT true',
+  'ALTER TABLE participation ADD COLUMN IF NOT EXISTS own_view boolean NOT NULL DEFAULT false',
+  'ALTER TABLE participation ADD COLUMN IF NOT EXISTS music_url text',
+  'ALTER TABLE participation ADD COLUMN IF NOT EXISTS emotion varchar(20)',
+  'ALTER TABLE participation ADD COLUMN IF NOT EXISTS answer_seen boolean NOT NULL DEFAULT true',
+  'ALTER TABLE participation ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now()',
+  // a note or photo on an old shared memory is that friend's own view now
+  "UPDATE participation SET own_view = true WHERE kind = 'shared' AND NOT own_view AND (note IS NOT NULL OR photo_url IS NOT NULL)",
 ]
 
 async function updateSchema() {

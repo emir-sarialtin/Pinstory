@@ -213,6 +213,43 @@ function PrivacyPart({ profile, onChanged }) {
   )
 }
 
+// may friends ask to join the memories of this user? saved as soon as it is switched
+function SharingPart({ profile, onChanged }) {
+  const [problem, setProblem] = useState('')
+  const allowed = profile.allowSharing !== false
+
+  function pick(value) {
+    setProblem('')
+    onChanged({ allowSharing: value })
+    saveProfile({ allowSharing: value }).catch((err) => {
+      onChanged({ allowSharing: !value })
+      setProblem(err.message)
+    })
+  }
+
+  return (
+    <Part title="Ortak anılar">
+      <label className="pf-choice">
+        <input type="checkbox" checked={allowed} onChange={(e) => pick(e.target.checked)} />
+        <span>
+          <b>Arkadaşlarım anılarıma ortak olabilsin</b>
+          <span className="block text-sm text-muted">
+            {allowed
+              ? 'Arkadaşların anılarında “Ortak ol” butonunu görür, sen onaylarsan ortak olurlar.'
+              : 'Kapalı: “Ortak ol” butonu kimseye görünmez.'}
+          </span>
+        </span>
+      </label>
+      <p className="text-sm text-muted">Kapatsan da şimdiye kadarki ortak anıların bozulmaz.</p>
+      {problem && (
+        <p role="alert" className="pf-problem">
+          {problem}
+        </p>
+      )}
+    </Part>
+  )
+}
+
 function PasswordPart() {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
@@ -312,6 +349,7 @@ function Settings({ profile, onChanged, onPickPhoto, onClose }) {
       <PhotoPart profile={profile} onChanged={onChanged} onPickPhoto={onPickPhoto} />
       <ColorPart profile={profile} onChanged={onChanged} />
       <PrivacyPart profile={profile} onChanged={onChanged} />
+      <SharingPart profile={profile} onChanged={onChanged} />
       <PasswordPart />
       <DeletePart />
     </Box>
