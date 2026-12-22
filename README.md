@@ -187,7 +187,7 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | POST /memories/:id/participation/:kind | Friend requests there or shared. |
 | PATCH or DELETE /memories/:id/participation/:kind/:userId | Owner approves, owner or participant removes. |
 | PUT /memories/:id/participation/shared/me | Approved participant replaces own note and photoKey. |
-| GET /admin/users · DELETE /admin/users/:id | Admin only. Promote an authorized registered account manually in SQL. Open /admin in the client. |
+| GET /admin/stats · GET /admin/users · DELETE /admin/users/:id | Admin only, 403 for everyone else. Stats returns userCount, newUserCount (last 7 days), memoryCount and friendshipCount. Users returns each account with memoryCount, never the content of a memory. To make an admin, register the account and run `UPDATE users SET role='admin' WHERE email='...';` in the Supabase SQL editor. Open /admin in the client, or use the Yönetim link at the bottom of the profile page. |
 
 A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns and the notifications table are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting a memory does not purge its stored photo. Do not reuse a private photo as a public avatar.
 

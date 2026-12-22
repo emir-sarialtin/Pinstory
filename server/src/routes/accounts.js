@@ -41,6 +41,7 @@ router.patch('/maps/:id', maps.updateMap)
 
 // only for admins
 router.use('/admin', requireAuth.admin)
+router.get('/admin/stats', users.getAdminStats)
 router.get('/admin/users', users.getAllUsers)
 router.delete('/admin/users/:id', users.deleteUser)
 
