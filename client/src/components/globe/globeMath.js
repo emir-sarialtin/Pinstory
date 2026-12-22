@@ -37,16 +37,20 @@ export function turn(from, to) {
   return ((((to - from + 180) % 360) + 360) % 360) - 180
 }
 
-// memories closer than `gap` degrees share one pin, the newest one is on top
-export function groupMemories(memories, gap) {
+// memories closer than `gap` degrees share one pin, the first one of the list is on top
+export function groupNear(memories, gap) {
   const groups = []
-  const newestFirst = [...memories].sort((a, b) => b.date.localeCompare(a.date))
-  newestFirst.forEach((m) => {
+  memories.forEach((m) => {
     const near = groups.find((g) => distance(g, m) < gap)
     if (near) near.memories.push(m)
     else groups.push({ id: m.id, lat: m.lat, lng: m.lng, memories: [m] })
   })
   return groups
+}
+
+// same, with the newest memory on top
+export function groupMemories(memories, gap) {
+  return groupNear([...memories].sort((a, b) => b.date.localeCompare(a.date)), gap)
 }
 
 // the thread between pins: goes from memory to memory in time order
@@ -69,7 +73,7 @@ export function threadBetween(groups) {
 // where to look at first: the pin with the most memories
 export function mainPlace(memories) {
   if (memories.length === 0) return { lat: 39, lng: 30 }
-  const groups = groupMemories(memories, 5)
+  const groups = groupNear(memories, 5)
   const biggest = groups.reduce((best, g) => (g.memories.length > best.memories.length ? g : best))
   return { lat: biggest.lat, lng: biggest.lng }
 }

@@ -11,6 +11,8 @@ import {
   hasActiveFilter,
 } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
+import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
+import { isReady, soonestFirst } from '../components/capsule/capsuleText.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { mainPlace } from '../components/globe/globeMath.js'
 import { leaveGlobe } from '../components/memoryList/handoff.js'
@@ -19,6 +21,27 @@ import '../components/memoryMap/memoryMap.css'
 
 // three.js is big, so the page shows up first and the globe comes right after
 const AtlasGlobe = lazy(() => import('../components/globe/AtlasGlobe.jsx'))
+
+// next / previous one of the opened list, the first one is shown
+function turnList([...list], step) {
+  if (step > 0) list.push(list.shift())
+  else list.unshift(list.pop())
+  return list
+}
+
+function Pager({ text, onStep }) {
+  return (
+    <div className="oc-pager">
+      <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => onStep(-1)}>
+        Önceki
+      </button>
+      <span className="text-sm text-muted">{text}</span>
+      <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => onStep(1)}>
+        Sonraki
+      </button>
+    </div>
+  )
+}
 
 // what is in front of the globe before login
 function Welcome({ onSignedIn }) {
@@ -51,9 +74,13 @@ function Home() {
   const [signedIn, setSignedIn] = useState(Boolean(localStorage.getItem('token')))
   const [demo, setDemo] = useState(false)
   const [memories, setMemories] = useState([])
+  const [capsules, setCapsules] = useState([]) // closed time capsules, soonest first
   const [status, setStatus] = useState('loading') // loading | ready | error
   const [start, setStart] = useState(null) // where the globe looks first
   const [opened, setOpened] = useState([]) // memories of the clicked pin, the first one is shown
+  const [openedCapsules, setOpenedCapsules] = useState([]) // same for envelopes
+  const [sealedId, setSealedId] = useState(null) // the capsule that was made just now
+  const [unsealedId, setUnsealedId] = useState(null) // the memory that just came out of its envelope
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const globe = useRef()
@@ -66,7 +93,10 @@ function Home() {
 
   const options = useMemo(() => getFilterOptions(memories), [memories])
   const visible = useMemo(() => filterMemories(memories, filters), [memories, filters])
-  const closeMemory = useCallback(() => setOpened([]), [])
+  const closeMemory = useCallback(() => {
+    setOpened([])
+    setUnsealedId(null)
+  }, [])
 
   useEffect(() => {
     if (!signedIn) return
@@ -76,10 +106,12 @@ function Home() {
     getMemories({ demo, token: localStorage.getItem('token') })
       .then((list) => {
         if (ignore) return
-        // closed time capsules have no place yet
-        const placed = list.filter((m) => !m.locked && m.lat != null && m.lng != null)
-        setMemories(placed)
-        setStart(mainPlace(placed))
+        const placed = list.filter((m) => m.lat != null && m.lng != null)
+        const open = placed.filter((m) => !m.locked)
+        const closed = soonestFirst(placed.filter((m) => m.locked))
+        setMemories(open)
+        setCapsules(closed)
+        setStart(mainPlace(open.length > 0 ? open : closed))
         setStatus('ready')
       })
       .catch(() => !ignore && setStatus('error'))
@@ -92,11 +124,17 @@ function Home() {
   useEffect(() => {
     function onAdded(e) {
       setDemo(false)
+      globe.current?.clearDraft()
+      globe.current?.flyTo(e.detail, 0.3)
+      if (e.detail.locked) {
+        setCapsules((list) => soonestFirst([...list, e.detail]))
+        setSealedId(e.detail.id)
+        setOpenedCapsules([e.detail])
+        return
+      }
       setMemories((list) => [...list, e.detail])
       setFilters((f) => (filterMemories([e.detail], f).length === 0 ? EMPTY_FILTERS : f))
       setOpened([e.detail])
-      globe.current?.clearDraft()
-      globe.current?.flyTo(e.detail, 0.3)
     }
     window.addEventListener('memory-added', onAdded)
     return () => window.removeEventListener('memory-added', onAdded)
@@ -121,13 +159,21 @@ function Home() {
     closeMemory()
   }
 
-  // next / previous memory of the same pin
-  function show(step) {
-    setOpened(([...list]) => {
-      if (step > 0) list.push(list.shift())
-      else list.unshift(list.pop())
-      return list
-    })
+  function closeCapsule() {
+    setOpenedCapsules([])
+    setSealedId(null)
+  }
+  // the seal is broken: the envelope becomes a normal memory and its card opens
+  function capsuleOpened(memory) {
+    setCapsules((list) => list.filter((c) => c.id !== memory.id))
+    setMemories((list) => [...list, memory])
+    setUnsealedId(memory.id)
+    setOpened([memory])
+    closeCapsule()
+  }
+  function capsuleDeleted(id) {
+    setCapsules((list) => list.filter((c) => c.id !== id))
+    closeCapsule()
   }
 
   return (
@@ -141,7 +187,9 @@ function Home() {
             spinning={!signedIn}
             start={start}
             memories={visible}
+            capsules={capsules}
             onOpen={setOpened}
+            onOpenCapsules={setOpenedCapsules}
             onAdd={addHere}
             onClose={closeMemory}
           />
@@ -161,7 +209,7 @@ function Home() {
             </p>
           )}
 
-          {status === 'ready' && memories.length === 0 && (
+          {status === 'ready' && memories.length === 0 && capsules.length === 0 && (
             <div className="absolute inset-x-4 top-1/2 mx-auto grid max-w-sm gap-4 rounded-md bg-card p-6 text-center shadow-xl">
               <p className="font-display text-2xl">Haritan seni bekliyor</p>
               <p className="text-muted">İlk anını ekle, raptiyesi burada belirsin.</p>
@@ -196,6 +244,11 @@ function Home() {
               <Link to="/year-review" className="btn btn-card">
                 Yıl özeti
               </Link>
+              {capsules.length > 0 && (
+                <button className="btn btn-card" onClick={() => setOpenedCapsules(capsules)}>
+                  {isReady(capsules[0]) ? 'Açılmaya hazır kapsülün var' : 'Kapsüller (' + capsules.length + ')'}
+                </button>
+              )}
               {memories.length > 0 && (
                 <button
                   className="btn btn-card"
@@ -234,22 +287,36 @@ function Home() {
             <MemoryCard
               key={opened[0].id}
               memory={opened[0]}
+              fromCapsule={opened[0].id === unsealedId}
               onClose={closeMemory}
               onChanged={memoryChanged}
               onDeleted={memoryDeleted}
             >
               {opened.length > 1 && (
-                <div className="oc-pager">
-                  <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(-1)}>
-                    Önceki
-                  </button>
-                  <span className="text-sm text-muted">Burada {opened.length} anı var</span>
-                  <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(1)}>
-                    Sonraki
-                  </button>
-                </div>
+                <Pager
+                  text={'Burada ' + opened.length + ' anı var'}
+                  onStep={(step) => setOpened((list) => turnList(list, step))}
+                />
               )}
             </MemoryCard>
+          )}
+
+          {openedCapsules.length > 0 && (
+            <CapsuleWindow
+              key={openedCapsules[0].id}
+              capsule={openedCapsules[0]}
+              fresh={openedCapsules[0].id === sealedId}
+              onClose={closeCapsule}
+              onOpened={capsuleOpened}
+              onDeleted={capsuleDeleted}
+            >
+              {openedCapsules.length > 1 && (
+                <Pager
+                  text={openedCapsules.length + ' kapsül'}
+                  onStep={(step) => setOpenedCapsules((list) => turnList(list, step))}
+                />
+              )}
+            </CapsuleWindow>
           )}
         </>
       )}

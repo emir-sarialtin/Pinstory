@@ -81,7 +81,8 @@ export async function profileData() {
   const decorate = (m) => card(m, rows, profile.id)
   return {
     profile: { ...profile, mapPrivacy: map.privacy },
-    memories: own.filter((m) => !m.locked).map(decorate),
+    // capsules from friends are on the own map too, but their privacy is not ours to change
+    memories: own.filter((m) => !m.locked && m.ownerId === profile.id).map(decorate),
     requests: rows
       .filter((r) => r.kind === 'shared' && !r.approved && r.memory.ownerId === profile.id)
       .map((r) => ({

@@ -101,6 +101,7 @@ function MemoriesList() {
   // a memory was saved in the "Anı ekle" window: show it, even when a filter would hide it
   useEffect(() => {
     function onAdded(e) {
+      if (e.detail.locked) return // a closed time capsule is only on the globe
       setMemories((all) => newestFirst([...(all || []), e.detail]))
       setFilters((f) => (filterMemories([e.detail], f).length === 0 ? EMPTY_FILTERS : f))
       setAdded(e.detail.id)

@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { appleSong, spotifyPath, youtubeId } from '../yearReview/music.js'
+import CapsuleFields from '../capsule/CapsuleFields.jsx'
+import '../capsule/capsule.css'
 import ChipInput from './ChipInput.jsx'
 import EmotionPicker from './EmotionPicker.jsx'
 import LocationPicker from './LocationPicker.jsx'
@@ -58,6 +60,7 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
   const [privacy, setPrivacy] = useState(memory?.privacy || 'private')
   const [hidePhoto, setHidePhoto] = useState(Boolean(memory?.hidePhoto))
   const [place, setPlace] = useState(location || (memory ? { lat: memory.lat, lng: memory.lng } : null))
+  const [capsule, setCapsule] = useState(null) // null or { opensOn, recipientId }
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
   const [removePhoto, setRemovePhoto] = useState(false)
@@ -112,9 +115,11 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
     else if (date > today()) found.date = 'Anı tarihi gelecekte olamaz.'
     if (!place) found.place = 'Haritada anının yerini seç.'
     if (music === 'invalid') found.music = 'Bul’a basıp listeden bir şarkı seç ya da kutuyu boşalt.'
+    if (capsule && !capsule.opensOn) found.capsule = 'Kapsülün açılacağı tarihi seç.'
+    else if (capsule && capsule.opensOn < today()) found.capsule = 'Açılış tarihi geçmişte olamaz.'
     setProblems(found)
 
-    const first = ['title', 'date', 'place', 'music'].find((name) => found[name])
+    const first = ['title', 'date', 'place', 'music', 'capsule'].find((name) => found[name])
     if (first) {
       document.getElementById(field(first)).focus()
       return
@@ -130,8 +135,10 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
         tags,
         placeName: placeName.trim() || null,
         musicUrl: fullLink(musicUrl) || null,
-        privacy,
+        // a capsule for a friend is only between the two
+        privacy: capsule?.recipientId ? 'private' : privacy,
         hidePhoto: currentPhoto ? hidePhoto : false,
+        ...capsule,
         lat: place.lat,
         lng: place.lng,
       },
@@ -279,6 +286,20 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
           />
         </fieldset>
 
+        {/* only when it is new: a memory that is already on the map stays open */}
+        {!memory && !demo && (
+          <CapsuleFields
+            id={field('capsule')}
+            value={capsule}
+            onChange={(value) => {
+              setCapsule(value)
+              clear('capsule')
+              onDirty?.()
+            }}
+            problem={problems.capsule}
+          />
+        )}
+
         <details className="mp-more">
           <summary>Kişiler, etiketler ve gizlilik</summary>
           <div className="grid gap-4 pt-3">
@@ -305,7 +326,7 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
                 max={50}
               />
             </div>
-            {!demo && (
+            {!demo && !capsule?.recipientId && (
               <div className="grid gap-1">
                 <Label htmlFor={field('privacy')}>Kimler görebilir?</Label>
                 <select
@@ -345,7 +366,7 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
           </p>
         )}
         <button disabled={saving} className="btn btn-pin" type="submit">
-          {saving ? 'Kaydediliyor…' : memory ? 'Kaydet' : 'Haritaya iğnele'}
+          {saving ? 'Kaydediliyor…' : memory ? 'Kaydet' : capsule ? 'Kapsülü mühürle' : 'Haritaya iğnele'}
         </button>
         {onCancel && (
           <button type="button" className="btn btn-card btn-line" onClick={onCancel}>

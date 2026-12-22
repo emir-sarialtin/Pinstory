@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import Globe from 'react-globe.gl'
+import { createCapsule } from './globeCapsule.js'
 import { createDraft, createNote } from './globeNote.js'
 import { MAP_TILES } from '../../services/mapTiles.js'
 import { TILE_HEIGHT, createTiles } from './globeTiles.js'
@@ -9,6 +10,7 @@ import {
   altitudeFor,
   altitudeForGroup,
   groupMemories,
+  groupNear,
   radiusAt,
   threadBetween,
   turn,
@@ -75,7 +77,20 @@ function takePicture(globe, stage) {
 // spinning: landing page, turns by itself and can not be touched.
 // otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
 // start: where to look first, onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
-function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, onOpen, onAdd, onClose }) {
+// capsules: closed time capsules (soonest first), onOpenCapsules(capsules): an envelope was clicked
+function AtlasGlobe({
+  ref,
+  width,
+  height,
+  spinning,
+  start,
+  memories = NOTHING,
+  capsules = NOTHING,
+  onOpen,
+  onOpenCapsules,
+  onAdd,
+  onClose,
+}) {
   const globeRef = useRef()
   const stageRef = useRef()
   const tilesRef = useRef(null)
@@ -337,7 +352,8 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
   const groups = useMemo(() => groupMemories(memories, gap), [memories, gap])
   const thread = useMemo(() => threadBetween(groups), [groups])
 
-  function openGroup(group) {
+  // show(memories): what to do when we are close enough
+  function openGroup(group, show) {
     setDraft(null)
     const near = altitudeForGroup(group)
     // different places under one pin: go closer until they separate. otherwise open it
@@ -345,11 +361,14 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
       moveTo({ lat: group.lat, lng: group.lng, altitude: near })
     } else {
       moveTo({ lat: group.lat, lng: group.lng, altitude: view.current.altitude })
-      onOpen(group.memories)
+      show(group.memories)
     }
   }
 
-  const spots = useMemo(() => (draft ? [...groups, { ...draft, draft: true }] : groups), [groups, draft])
+  const spots = useMemo(() => {
+    const envelopes = groupNear(capsules, gap).map((g) => ({ ...g, capsule: true }))
+    return [...groups, ...envelopes, ...(draft ? [{ ...draft, draft: true }] : [])]
+  }, [groups, capsules, gap, draft])
   const radius = radiusAt(altitude, height) + 14
 
   return (
@@ -380,9 +399,11 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
         htmlLng="lng"
         htmlAltitude={TILE_HEIGHT}
         htmlTransitionDuration={0}
-        htmlElement={(spot) =>
-          spot.draft ? createDraft(() => onAdd({ lat: spot.lat, lng: spot.lng })) : createNote(spot, openGroup)
-        }
+        htmlElement={(spot) => {
+          if (spot.draft) return createDraft(() => onAdd({ lat: spot.lat, lng: spot.lng }))
+          if (spot.capsule) return createCapsule(spot, (group) => openGroup(group, onOpenCapsules))
+          return createNote(spot, (group) => openGroup(group, onOpen))
+        }}
         arcsData={spinning ? NOTHING : thread}
         arcColor={() => '#c2352b'}
         arcStroke={gap * 0.045}

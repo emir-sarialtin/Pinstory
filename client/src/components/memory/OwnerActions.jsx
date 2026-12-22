@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { deleteMemory } from '../../services/memories.js'
+import { isOwnMemory } from './memoryUtils.js'
 
-// edit and delete buttons on the user's own memory. delete asks once more
+// edit and delete buttons on the user's own memory. delete asks once more.
+// without onEdit there is only delete (a closed time capsule can not be edited).
+// a capsule that came from a friend is only taken off the user's map, the friend keeps it
 function OwnerActions({ memory, onEdit, onDeleted }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const own = isOwnMemory(memory)
 
   function remove() {
     setBusy(true)
@@ -22,21 +26,23 @@ function OwnerActions({ memory, onEdit, onDeleted }) {
     <div className="oc-actions">
       {asking ? (
         <>
-          <p className="oc-ask">Bu anı silinsin mi? Geri getiremezsin.</p>
+          <p className="oc-ask">{own ? 'Silinsin mi? Geri getiremezsin.' : 'Haritandan kaldırılsın mı? Geri getiremezsin.'}</p>
           <button type="button" autoFocus onClick={() => setAsking(false)} disabled={busy}>
             Vazgeç
           </button>
           <button type="button" className="oc-delete" onClick={remove} disabled={busy}>
-            {busy ? 'Siliniyor…' : 'Evet, sil'}
+            {busy ? 'Siliniyor…' : own ? 'Evet, sil' : 'Evet, kaldır'}
           </button>
         </>
       ) : (
         <>
-          <button type="button" onClick={onEdit}>
-            Düzenle
-          </button>
+          {onEdit && (
+            <button type="button" onClick={onEdit}>
+              Düzenle
+            </button>
+          )}
           <button type="button" onClick={() => setAsking(true)}>
-            Sil
+            {own ? 'Sil' : 'Haritamdan kaldır'}
           </button>
         </>
       )}
