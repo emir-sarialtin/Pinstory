@@ -214,7 +214,7 @@
   }
 }
 
-/* the envelope at the bottom of the home screen */
+/* the small round buttons at the bottom of the home screen (the film reel) */
 .cp-button {
   display: grid;
   justify-items: center;
@@ -236,38 +236,12 @@
   height: 52px;
   filter: drop-shadow(0 4px 7px #0b1a1e66);
 }
-.cp-button-count {
-  position: absolute;
-  top: -8px;
-  right: -9px;
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--color-card);
-  font: 700 13px/22px var(--font-sans);
-}
-.cp-button-name,
-.cp-button-note {
+.cp-button-name {
   padding: 2px 9px;
   border-radius: 4px;
   background: var(--color-card);
   color: var(--color-ink);
   font: 600 14px/20px var(--font-sans);
-}
-.cp-button-note {
-  margin-bottom: 6px;
-  background: var(--color-note);
-}
-.cp-button.is-ready svg {
-  animation: cp-button-glow 1.8s ease-in-out infinite alternate;
-}
-@keyframes cp-button-glow {
-  from {
-    filter: drop-shadow(0 0 3px #f6d56b);
-  }
-  to {
-    filter: drop-shadow(0 0 14px #f6d56b) drop-shadow(0 0 4px #fff3c4);
-  }
 }
 
 /* the part in the "Yeni anı" form */
@@ -298,9 +272,5 @@
   }
   .cp-button-envelope {
     transition: none;
-  }
-  .cp-button.is-ready svg {
-    animation: none;
-    filter: drop-shadow(0 0 9px #f6d56b);
   }
 }

@@ -15,7 +15,6 @@ import {
   hasActiveFilter,
 } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
-import CapsuleButton from '../components/capsule/CapsuleButton.jsx'
 import ReelButton from '../components/yearReview/ReelButton.jsx'
 import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
 import { soonestFirst } from '../components/capsule/capsuleText.js'
@@ -26,9 +25,12 @@ import { faceOf } from '../components/shared/sharedUtils.js'
 import { VisitBanner, VisitNote } from '../components/visit/VisitBanner.jsx'
 import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
+import NightSky from '../components/sky/NightSky.jsx'
+import { firstName } from '../components/visit/turkish.js'
 import { arriveFromList, leaveGlobe } from '../components/memoryList/handoff.js'
 import ThreadReturn from '../components/memoryList/ThreadReturn.jsx'
 import { getMemories } from '../services/api.js'
+import { getMyProfile } from '../services/profile.js'
 import ErrorNote from '../components/errors/ErrorNote.jsx'
 import { errorKind } from '../components/errors/errorTexts.js'
 import '../components/memoryMap/memoryMap.css'
@@ -155,7 +157,8 @@ function Home() {
   const [tries, setTries] = useState(0) // bump to load the memories again
   const [start, setStart] = useState(null) // where the globe looks first
   const [opened, setOpened] = useState([]) // memories of the clicked pin, the first one is shown
-  const [openedCapsules, setOpenedCapsules] = useState([]) // same for the envelopes, they are not on the globe
+  const [openedCapsules, setOpenedCapsules] = useState([]) // same for the capsules, they fly around the globe
+  const [myName, setMyName] = useState('') // first name, for the question in the sky
   const [sealedId, setSealedId] = useState(null) // the capsule that was made just now
   const [unsealedId, setUnsealedId] = useState(null) // the memory that just came out of its envelope
   const [filters, setFilters] = useState(EMPTY_FILTERS)
@@ -222,6 +225,20 @@ function Home() {
       ignore = true
     }
   }, [signedIn, demo, newUser, tries])
+
+  // the sky asks its question by name. without the name it still asks, so a failed request is fine
+  useEffect(() => {
+    if (!signedIn) return
+    let ignore = false
+    getMyProfile()
+      .then((me) => {
+        if (!ignore && me?.name) setMyName(firstName(me.name))
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [signedIn])
 
   // after signing up the globe turns once, stops, and then the "İlk anını iğnele" note comes
   useEffect(() => {
@@ -391,10 +408,15 @@ function Home() {
   const fresh = theirs ? theirs.memories : memories
   const openedNow = opened.map((o) => fresh.find((m) => m.id === o.id) || o)
   const mine = !visitId // everything that belongs to our own map only
+  const openCapsules = useCallback(() => setOpenedCapsules(capsules), [capsules])
+  // the question waits while something else has to be read in the sky
+  const quiet = !mine || status !== 'ready' || firstPin || newUser
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-deep font-sans">
       <div className="absolute inset-x-0 bottom-0" style={{ top }}>
+        {/* every memory of the map we look at is a star, also on the map of a friend */}
+        {signedIn && <NightSky width={width} height={height - top} memories={pins} name={myName} question={!quiet} />}
         <Suspense fallback={null}>
           <AtlasGlobe
             ref={globe}
@@ -403,6 +425,8 @@ function Home() {
             spinning={!signedIn}
             start={start}
             memories={visible}
+            capsules={mine ? capsules : undefined}
+            onCapsules={openCapsules}
             onOpen={setOpened}
             onAdd={mine ? addHere : undefined}
             onClose={closeMemory}
@@ -476,10 +500,7 @@ function Home() {
           <div className="pointer-events-none absolute inset-x-4 bottom-20 flex items-end justify-between sm:inset-x-6 sm:bottom-6">
             <div className="pointer-events-auto flex flex-wrap items-end gap-2">
               {mine && !filtersOpen && (
-                <div className="mb-1 flex basis-full items-end gap-5">
-                  {capsules.length > 0 && (
-                    <CapsuleButton capsules={capsules} onClick={() => setOpenedCapsules(capsules)} />
-                  )}
+                <div className="mb-1 flex basis-full items-end">
                   <ReelButton />
                 </div>
               )}

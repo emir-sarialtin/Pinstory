@@ -18,6 +18,20 @@ export function altitudeFor(radius, height) {
   return Math.sqrt((height / 2 / HALF_FOV / radius) ** 2 + 1) - 1
 }
 
+// where the globe rests on the home screen and how much sky is left above it (all in px).
+// the sky and the capsule in orbit use the same numbers as the globe
+export function restingGlobe(width, height) {
+  // as wide as the screen allows, but the top always fits.
+  // on phones it is wider than the screen, otherwise it would look tiny
+  const radius = Math.min(Math.max(width * 0.485, height * 0.6), height * 0.76)
+  const centerY = height * 0.96
+  const skyHeight = centerY - radius
+  // the capsule flies this far above the ground, and the question sits above its path
+  const orbitGap = Math.min(Math.max(skyHeight * 0.34, 44), 100)
+  const textY = Math.min(skyHeight * 0.42, skyHeight - orbitGap - 50)
+  return { radius, centerX: width / 2, centerY, skyHeight, orbitGap, textY }
+}
+
 // angle between two points, in degrees
 export function distance(a, b) {
   const cos =
