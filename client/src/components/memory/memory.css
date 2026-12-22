@@ -135,6 +135,45 @@ body:has(.mp-dialog[open]) {
   cursor: pointer;
 }
 
+/* "Kimler görebilir?": three choices next to each other */
+.mp-privacy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mp-privacy label {
+  position: relative;
+  cursor: pointer;
+}
+.mp-privacy input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mp-privacy span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 6px;
+  background: var(--color-paper);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+}
+.mp-privacy input:checked + span {
+  border-color: var(--color-sea);
+  background: var(--color-sea);
+  color: var(--color-card);
+  font-weight: 600;
+}
+.mp-privacy input:focus-visible + span {
+  outline: 3px solid var(--color-pin);
+  outline-offset: 2px;
+}
+
 /* emotion choices + the small stage where the animation plays */
 .mp-emotion {
   position: relative;

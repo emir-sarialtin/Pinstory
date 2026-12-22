@@ -43,6 +43,18 @@ function Problem({ id, children }) {
   )
 }
 
+// what each choice of "Kimler görebilir?" means
+const PRIVACY_HINTS = {
+  private: 'Bu anıyı yalnızca sen görürsün, kimseye bildirim gitmez.',
+  friends: 'Arkadaşların haritanda görür ve bildirim alır. Haritan kapalıysa göremezler.',
+  public: 'Giriş yapan herkes haritanda görebilir, arkadaşların bildirim alır. Haritan kapalıysa göremezler.',
+}
+const PRIVACY_HINTS_CAPSULE = {
+  private: 'Kapsül açıldıktan sonra da anıyı yalnızca sen görürsün.',
+  friends: 'Kapsülü sen açana kadar kimse göremez. Açınca arkadaşların görür ve bildirim alır.',
+  public: 'Kapsülü sen açana kadar kimse göremez. Açınca herkes görebilir, arkadaşların bildirim alır.',
+}
+
 // create / edit form for one memory (issue #3). title, date and place are required.
 // memory: the memory to edit, or null for a new one.
 // location: where the user clicked on the map, so the pin is already there.
@@ -300,8 +312,36 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
           />
         )}
 
+        {/* a capsule for a friend is only between the two, so there is nothing to choose */}
+        {!demo && !capsule?.recipientId && (
+          <fieldset className="grid gap-1">
+            <legend className="mb-1 font-semibold">Kimler görebilir?</legend>
+            <div className="mp-privacy">
+              {Object.entries(PRIVACY).map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name={field('privacy')}
+                    value={value}
+                    checked={privacy === value}
+                    onChange={() => setPrivacy(value)}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-muted">{capsule ? PRIVACY_HINTS_CAPSULE[privacy] : PRIVACY_HINTS[privacy]}</p>
+            {currentPhoto && privacy !== 'private' && (
+              <label className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" checked={hidePhoto} onChange={(e) => setHidePhoto(e.target.checked)} />
+                Fotoğrafı sadece ben göreyim
+              </label>
+            )}
+          </fieldset>
+        )}
+
         <details className="mp-more">
-          <summary>Kişiler, etiketler ve gizlilik</summary>
+          <summary>Kişiler ve etiketler</summary>
           <div className="grid gap-4 pt-3">
             <div className="grid gap-1">
               <Label htmlFor={field('people')}>Kimlerleydin?</Label>
@@ -326,34 +366,6 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
                 max={50}
               />
             </div>
-            {!demo && !capsule?.recipientId && (
-              <div className="grid gap-1">
-                <Label htmlFor={field('privacy')}>Kimler görebilir?</Label>
-                <select
-                  id={field('privacy')}
-                  className="field"
-                  value={privacy}
-                  onChange={(e) => setPrivacy(e.target.value)}
-                >
-                  {Object.entries(PRIVACY).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                {currentPhoto && privacy !== 'private' && (
-                  <label className="flex min-h-11 items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={hidePhoto}
-                      onChange={(e) => setHidePhoto(e.target.checked)}
-                    />
-                    Fotoğrafı sadece ben göreyim
-                  </label>
-                )}
-                <p className="text-sm text-muted">Profilindeki harita gizliliği de geçerlidir.</p>
-              </div>
-            )}
           </div>
         </details>
       </div>

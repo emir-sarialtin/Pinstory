@@ -113,6 +113,20 @@ Pages: `/friends`, `/profile`, `/u/:userId` (someone's map). They need a login a
 - On a friend's memory: "Ben de oradaydım" and "Ortak anı yap". After the owner approves, both people can add a note.
 - All requests are in `client/src/services/socialApi.js`. The endpoints are listed under "Backend contract" below.
 
+## Friend search and notifications
+
+The magnifier and the bell are in the navbar on every page (`client/src/components/friends/`).
+
+- Magnifier: search people by name or username. The result says "Arkadaş ekle", "İstek gönderildi", "Kabul et" or "Haritasına git".
+  Upper and lower case and Turkish letters do not matter ("isil" finds "Işıl").
+- Bell: friend requests wait on top with "Kabul et" and "Reddet". Below them are the new memories of friends, a click opens that memory on the friend's map.
+- The red number counts the waiting requests and the memories that were not seen yet. Opening the bell marks the memories as seen.
+- Friends are told about a memory only when they can see it: not when the memory or the map is "Sadece ben", and never for a closed time capsule.
+  Hiding a memory later, or ending the friendship, also takes it out of the box. An edit does not announce a memory again.
+- The client asks for new notifications once a minute while the page is visible (`client/src/services/notifications.js`), nothing is pushed.
+- "Kimler görebilir?" is a visible choice in the "Yeni anı" window, with a line that says who will see the memory and who is notified.
+- A new account's map is open to friends, but every memory starts as "Sadece ben". Accounts made before this keep their private map until they change it in the profile.
+
 ## Year review (Yıl Özeti)
 
 Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
@@ -140,7 +154,9 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | GET /profile · PATCH /profile | Own profile. Edit bio and avatarKey. |
 | GET /users?q=den · GET /users/:id | Public profile fields only. |
 | GET /friends · POST /friends/:id · PATCH /friends/:id · DELETE /friends/:id | List with accepted/outgoing flags, request, accept incoming, remove or cancel. Use the other user's ID. |
-| GET /maps · PATCH /maps/:id | Own maps. Send privacy as private, friends or public. Default private. |
+| GET /notifications | `{ requests: [user], memories: [{ id, seen, createdAt, memoryId, title, owner }] }`. Incoming friend requests and the last 20 memories friends shared. |
+| PATCH /notifications/seen | Send lastId, the newest notification id that was shown. Marks it and the older ones as seen. |
+| GET /maps · PATCH /maps/:id | Own maps. Send privacy as private, friends or public. A new map is friends. |
 | GET /memories · GET /memories?ownerId=2 · GET /memories/:id | Both map and memory must permit access. Public means visible to signed-in users. |
 | POST /memories · PATCH or PUT /memories/:id · DELETE /memories/:id | Required on creation: title, date (YYYY-MM-DD), lat, lng. Optional note, people and tags (arrays of strings), placeName, emotion, musicUrl, photoKey, hidePhoto, privacy, mapId, opensOn (YYYY-MM-DD, today or later). recipientId sends a new capsule to an accepted friend. |
 | POST /memories/:id/open | Break the seal of a capsule on or after opensOn. Returns the memory, 423 before that day. |
@@ -151,7 +167,7 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | PUT /memories/:id/participation/shared/me | Approved participant replaces own note and photoKey. |
 | GET /admin/users · DELETE /admin/users/:id | Admin only. Promote an authorized registered account manually in SQL. Open /admin in the client. |
 
-A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns this needs are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting accounts and memories does not purge stored objects. Do not reuse a private photo as a public avatar.
+A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns and the notifications table are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting accounts and memories does not purge stored objects. Do not reuse a private photo as a public avatar.
 
 ## Free deployment
 

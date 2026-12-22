@@ -8,6 +8,7 @@ router.get('/demo', getDemoMemories)
 const db = require('../config/db')
 const { check, id, str, privacy, found, today, TODAY } = require('../utils')
 const { toMemoryJson } = require('../controllers/memoryController')
+const { tellFriends } = require('../controllers/notificationController')
 const photos = require('../services/photos')
 const geo = require('../services/geocode')
 router.use(require('../middleware/auth'))
@@ -166,6 +167,8 @@ async function save(req, res) {
       )
     return one(uid, savedId, '', c)
   })
+  // new for the friends: a new memory, or one that was only for the owner until now
+  if (!mid || old.privacy === 'private') await tellFriends(saved.id)
   res.status(mid ? 200 : 201).json(await present(saved, uid))
 }
 router.post('/', save)
@@ -180,6 +183,8 @@ router.post('/:id/open', async (req, res) => {
     check(memory.days_left <= 0, 423, 'Locked')
     const side = memory.recipient_id === uid ? 'recipient_opened' : 'owner_opened'
     await db.query(`UPDATE memories SET ${side}=true WHERE id=$1`, [mid])
+    // an opened capsule is a normal memory now, friends hear about it if it is shared with them
+    if (side === 'owner_opened') await tellFriends(mid)
   }
   res.json(await present(await one(uid, mid), uid))
 })

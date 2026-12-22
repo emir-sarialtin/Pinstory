@@ -4,6 +4,7 @@ const cors = require('cors')
 const healthRoutes = require('./routes/healthRoutes')
 const yearReviewRoutes = require('./routes/yearReviewRoutes')
 const memoryRoutes = require('./routes/memoryRoutes')
+const notificationRoutes = require('./routes/notificationRoutes')
 const updateSchema = require('./config/updateSchema')
 
 const app = express()
@@ -22,6 +23,7 @@ app.use(express.json())
 app.use('/api/health', healthRoutes)
 app.use('/api/year-review', yearReviewRoutes)
 app.use('/api/memories', memoryRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 app.use('/api', require('./routes/accounts'))
 app.use((err, req, res, next) => {

@@ -12,12 +12,21 @@ export async function getFriends() {
   }
 }
 export async function searchUsers(q) {
-  const [users, friends] = await Promise.all([api('users?q=' + encodeURIComponent(q.trim())), api('friends')])
+  // "@burcu" is the same as "burcu"
+  const text = q.trim().replace(/^@+/, '')
+  if (!text) return []
+  const [users, friends] = await Promise.all([api('users?q=' + encodeURIComponent(text)), api('friends')])
   return users.map((u) => ({ ...u, relation: relation(friends.find((f) => f.id === u.id)) }))
 }
-export const sendFriendRequest = (id) => api('friends/' + id, 'POST')
-export const removeFriend = (id) => api('friends/' + id, 'DELETE')
-export const acceptFriendRequest = (id) => api('friends/' + id, 'PATCH')
+// friendships change in the navbar and on the pages, so whoever shows them listens to this
+function changeFriendship(id, method) {
+  return api('friends/' + id, method).then(() =>
+    window.dispatchEvent(new CustomEvent('friends-changed', { detail: id })),
+  )
+}
+export const sendFriendRequest = (id) => changeFriendship(id, 'POST')
+export const removeFriend = (id) => changeFriendship(id, 'DELETE')
+export const acceptFriendRequest = (id) => changeFriendship(id, 'PATCH')
 export async function updateMyProfile({ name, bio, file, mapPrivacy }) {
   if (mapPrivacy) {
     const [map] = await api('maps')
