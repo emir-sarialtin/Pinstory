@@ -1,3 +1,10 @@
+// time capsules open at midnight in Turkey, the servers run on UTC
+const ZONE = 'Europe/Istanbul'
+const TODAY = `(now() AT TIME ZONE '${ZONE}')::date`
+// same day as TODAY, as YYYY-MM-DD
+function today() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: ZONE })
+}
 function check(ok, status = 400, message = 'Invalid input') {
   if (!ok) throw Object.assign(new Error(message), { status })
 }
@@ -20,4 +27,4 @@ function found(row) {
   check(row, 404, 'Not found')
   return row
 }
-module.exports = { check, id, str, privacy, found }
+module.exports = { today, TODAY, check, id, str, privacy, found }
