@@ -284,20 +284,22 @@ test('Pinstory API', async (t) => {
     const cem = await call(c, 'GET', 'profile')
     const derya = await call(d, 'GET', 'profile')
     assert.deepEqual(
-      [cem.mapPrivacy, cem.color, cem.memoryCount, cem.cityCount, cem.topEmotion, cem.friendCount],
-      ['friends', null, 0, 0, null, 0],
+      [cem.mapPrivacy, cem.color, cem.memoryCount, cem.cityCount, cem.topEmotions, cem.friendCount],
+      ['friends', null, 0, 0, [], 0],
     )
 
     // the numbers: closed capsules do not count
     await call(d, 'POST', 'friends/' + cem.id, 201)
     await call(c, 'PATCH', 'friends/' + derya.id, 204)
     await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'huzur' })
-    await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'huzur' })
     await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'ask' })
+    // two emotions with the same count are both the most felt
+    assert.deepEqual((await call(c, 'GET', 'profile')).topEmotions, ['ask', 'huzur'])
+    await call(c, 'POST', 'memories', 201, { ...pin, emotion: 'huzur' })
     const fromCem = await call(c, 'POST', 'memories', 201, { ...pin, opensOn: '2099-01-01', recipientId: derya.id })
     const fromDerya = await call(d, 'POST', 'memories', 201, { ...pin, opensOn: '2099-01-01', recipientId: cem.id })
     const stats = await call(d, 'GET', 'users/' + cem.id)
-    assert.deepEqual([stats.memoryCount, stats.topEmotion, stats.friendCount], [3, 'huzur', 1])
+    assert.deepEqual([stats.memoryCount, stats.topEmotions, stats.friendCount], [3, ['huzur'], 1])
 
     // username and colour
     const taken = await call(c, 'PATCH', 'profile', 409, { username: 'Derya' })
