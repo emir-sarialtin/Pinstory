@@ -1,0 +1,123 @@
+/* friend search and notification box in the navbar */
+.fr-panel {
+  position: absolute;
+  top: 100%;
+  right: 8px;
+  width: min(380px, calc(100vw - 16px));
+  max-height: min(520px, calc(100dvh - 140px)); /* the menu at the bottom of phones stays free */
+  margin-top: 8px;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 12px 32px #20323a40;
+  animation: fr-open 0.18s ease-out;
+}
+@keyframes fr-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-panel {
+    animation: none;
+  }
+}
+
+.fr-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 8px;
+}
+.fr-list > li + li {
+  border-top: 1px solid var(--color-paper);
+}
+.fr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.fr-memory:hover b {
+  text-decoration: underline;
+}
+
+/* small calm buttons, the red one of the screen is "Anı ekle" */
+.fr-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--color-sea);
+  color: var(--color-card);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fr-button:hover {
+  background: var(--color-deep);
+}
+.fr-button:disabled {
+  opacity: 0.6;
+}
+.fr-button-quiet {
+  background: none;
+  color: var(--color-muted);
+}
+.fr-button-quiet:hover {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.fr-answers {
+  flex: none;
+  display: flex;
+}
+
+.fr-count {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-pin);
+  color: var(--color-card);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+.fr-new {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-note);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* the round photo comes from the friends page, here in the colors of the navbar */
+.fr-panel .sc-avatar {
+  border: 0;
+  background: var(--color-shallow);
+  box-shadow: none;
+  color: var(--color-deep);
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* narrow phones: the two answers go under the name, so the text is not cut */
+@media (max-width: 420px) {
+  .fr-row:has(.fr-answers) {
+    flex-wrap: wrap;
+  }
+  .fr-answers {
+    width: 100%;
+    padding-left: 52px;
+  }
+}

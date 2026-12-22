@@ -89,4 +89,14 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name varchar(40);
 ALTER TABLE memories ADD COLUMN IF NOT EXISTS recipient_id int REFERENCES users ON DELETE SET NULL;
 ALTER TABLE memories ADD COLUMN IF NOT EXISTS owner_opened boolean NOT NULL DEFAULT false;
 ALTER TABLE memories ADD COLUMN IF NOT EXISTS recipient_opened boolean NOT NULL DEFAULT false;
+-- notification box: user_id is told about a friend's new memory. friend requests come from friendships
+CREATE TABLE IF NOT EXISTS notifications (
+ id serial PRIMARY KEY,
+ user_id int REFERENCES users ON DELETE CASCADE NOT NULL,
+ memory_id int REFERENCES memories ON DELETE CASCADE NOT NULL,
+ seen boolean NOT NULL DEFAULT false,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(user_id,memory_id)
+);
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 COMMIT;

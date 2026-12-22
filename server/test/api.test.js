@@ -55,7 +55,7 @@ test('Pinstory API', async (t) => {
   await t.test('an older database gets the new columns when the server starts', async () => {
     const updateSchema = require('../src/config/updateSchema')
     await engine.exec(
-      'ALTER TABLE memories DROP COLUMN recipient_id, DROP COLUMN owner_opened, DROP COLUMN recipient_opened',
+      'ALTER TABLE memories DROP COLUMN recipient_id, DROP COLUMN owner_opened, DROP COLUMN recipient_opened; DROP TABLE notifications',
     )
     await call(a, 'GET', 'memories', 500)
     await updateSchema()
@@ -78,10 +78,12 @@ test('Pinstory API', async (t) => {
     assert.equal(memory.date, pin.date)
     await call(b, 'POST', 'friends/1', 201)
     await call(b, 'PATCH', 'friends/1', 404)
+    await call(b, 'GET', 'memories/1', 404) // not accepted yet
     await call(a, 'PATCH', 'friends/2', 204)
+    await call(b, 'GET', 'memories/1') // a new map is open to friends
+    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'private' })
     await call(b, 'GET', 'memories/1', 404)
     await call(a, 'PATCH', 'maps/1', 200, { privacy: 'friends' })
-    await call(b, 'GET', 'memories/1')
     await call(b, 'DELETE', 'memories/1', 404)
     await call(b, 'PATCH', 'memories/1', 404, { title: 'oops' })
     await call(a, 'PATCH', 'memories/1', 200, { privacy: 'private' })
@@ -202,6 +204,71 @@ test('Pinstory API', async (t) => {
     await call(b, 'POST', 'memories/' + own.id + '/open', 404)
     await call(a, 'POST', 'memories/' + own.id + '/open')
     assert.equal((await call(b, 'GET', 'memories/' + own.id)).title, 'Kordon')
+  })
+  await t.test('user search ignores case and Turkish letters', async () => {
+    await call(a, 'PATCH', 'profile', 200, { name: 'Işıl İnci' })
+    for (const q of ['ışıl', 'isil', 'IŞIL', 'inci', 'DENİZ'])
+      assert.equal((await call(b, 'GET', 'users?q=' + encodeURIComponent(q)))[0]?.id, 1, q)
+    assert.deepEqual(await call(a, 'GET', 'users?q=deniz'), []) // never yourself
+    await call(b, 'GET', 'users?q=', 400)
+  })
+  await t.test('notifications: friend requests and new memories', async () => {
+    const box = (token) => call(token, 'GET', 'notifications')
+    const titles = async () => (await box(b)).memories.map((n) => n.title)
+    const add = (fields) => call(a, 'POST', 'memories', 201, { ...pin, ...fields })
+    await call(null, 'GET', 'notifications', 401)
+    const { token: c, user: can } = await call(null, 'POST', 'auth/register', 201, {
+      ...user,
+      username: 'can',
+      email: 'c@example.org',
+    })
+
+    // a request waits in the box until it is answered
+    await call(c, 'POST', 'friends/2', 201)
+    assert.deepEqual((await box(b)).requests.map((u) => u.username), ['can'])
+    assert.deepEqual((await box(c)).requests, [])
+    await call(b, 'DELETE', 'friends/' + can.id, 204)
+    assert.deepEqual((await box(b)).requests, [])
+
+    // earlier tests already shared a few memories
+    await db.query('DELETE FROM notifications')
+    const memory = await add({ title: 'Shared' })
+    await add({ title: 'Hidden', privacy: 'private' })
+    await add({ title: 'Capsule', opensOn: '2099-01-01' })
+    assert.deepEqual(await titles(), ['Shared'])
+    assert.deepEqual((await box(a)).memories, []) // not for the owner
+    assert.deepEqual((await box(c)).memories, []) // not for strangers
+    const [news] = (await box(b)).memories
+    assert.equal(news.owner.id, 1)
+    assert.equal(news.seen, false)
+
+    // a capsule is announced when its owner opens it
+    const capsule = await add({ title: 'Opened capsule', opensOn: require('../src/utils').today() })
+    assert.deepEqual(await titles(), ['Shared'])
+    await call(a, 'POST', 'memories/' + capsule.id + '/open')
+    assert.deepEqual(await titles(), ['Opened capsule', 'Shared'])
+    await call(a, 'DELETE', 'memories/' + capsule.id, 204)
+
+    // seen only up to the newest one the user saw
+    const later = await add({ title: 'Later' })
+    await call(b, 'PATCH', 'notifications/seen', 400, {})
+    await call(b, 'PATCH', 'notifications/seen', 204, { lastId: news.id })
+    assert.deepEqual((await box(b)).memories.map((n) => n.seen), [false, true])
+    await call(a, 'DELETE', 'memories/' + later.id, 204)
+
+    // hiding takes it out of the box, an edit does not announce it again
+    const path = 'memories/' + memory.id
+    await call(a, 'PATCH', path, 200, { privacy: 'private' })
+    assert.deepEqual(await titles(), [])
+    await call(a, 'PATCH', path, 200, { privacy: 'friends', title: 'Edited' })
+    assert.deepEqual((await box(b)).memories.map((n) => [n.title, n.seen]), [['Edited', true]])
+    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'private' })
+    await add({ title: 'On a private map' })
+    assert.deepEqual(await titles(), [])
+    await call(a, 'PATCH', 'maps/1', 200, { privacy: 'friends' })
+    assert.deepEqual(await titles(), ['Edited'])
+    await call(b, 'DELETE', 'friends/1', 204)
+    assert.deepEqual(await titles(), [])
   })
   await t.test('admin removal invalidates login', async () => {
     await db.query("UPDATE users SET role='admin' WHERE id=1")

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import SocialHeader from '../components/social/SocialHeader.jsx'
@@ -37,9 +37,12 @@ const LOCKED_TEXT = {
 // Only what they allow is shown; there is no feed, only this page.
 function FriendMap() {
   const userId = Number(useParams().userId)
+  // a notification links to one memory: /u/2?memory=15
+  const [searchParams] = useSearchParams()
+  const wantedId = Number(searchParams.get('memory')) || null
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(wantedId)
   const [version, setVersion] = useState(0)
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
@@ -56,13 +59,20 @@ function FriendMap() {
     }
   }, [userId, version])
 
+  useEffect(() => setSelectedId(wantedId), [userId, wantedId])
+
+  // the friendship with this person changed, here or in the navbar
+  useEffect(() => {
+    const onChange = (e) => e.detail === userId && reload()
+    window.addEventListener('friends-changed', onChange)
+    return () => window.removeEventListener('friends-changed', onChange)
+  }, [userId, reload])
+
   const viewerId = data?.viewerId
   const selected = data && data.memories.find((m) => m.id === selectedId)
 
   function befriend(action) {
-    action()
-      .then(reload)
-      .catch((err) => setError(err.message))
+    action().catch((err) => setError(err.message))
   }
 
   return (

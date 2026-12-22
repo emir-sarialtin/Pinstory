@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import SocialHeader from '../components/social/SocialHeader.jsx'
 import Avatar from '../components/social/Avatar.jsx'
@@ -92,7 +92,12 @@ function Friends() {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0) // bump to reload everything
 
-  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  // after our own buttons, and after the ones in the navbar
+  useEffect(() => {
+    const reload = () => setVersion((v) => v + 1)
+    window.addEventListener('friends-changed', reload)
+    return () => window.removeEventListener('friends-changed', reload)
+  }, [])
 
   useEffect(() => {
     getFriends()
@@ -122,14 +127,13 @@ function Friends() {
     setBusy(true)
     setError('')
     action()
-      .then(reload)
       .catch((err) => setError(err.message))
       .finally(() => setBusy(false))
   }
 
   return (
     <div className="sc-page">
-      <SocialHeader onUserChange={reload} />
+      <SocialHeader />
       <main className="sc-main">
         <h1 className="sc-h1">Arkadaşlar</h1>
 

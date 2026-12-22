@@ -5,6 +5,7 @@ const auth = require('../middleware/auth')
 const db = require('../config/db')
 const { check, id, str, privacy, found } = require('../utils')
 const photos = require('../services/photos')
+const { findUsers } = require('../controllers/userController')
 const multer = require('multer')
 const profile = 'id,username,COALESCE(display_name,username) AS name,bio,avatar_url AS "avatarKey"'
 async function present({ avatarKey, ...user }) {
@@ -26,7 +27,8 @@ router.post('/auth/register', async (req, res) => {
       'INSERT INTO users(username,email,password_hash) VALUES($1,lower($2),$3) RETURNING id,username,role',
       [username.trim(), email.trim(), hash],
     )
-    await c.query("INSERT INTO maps(owner_id,title) VALUES($1,'Anılarım')", [user.id])
+    // the map is open to friends, but every memory starts as private until its owner shares it
+    await c.query("INSERT INTO maps(owner_id,title,privacy) VALUES($1,'Anılarım','friends')", [user.id])
     return { user, token: auth.sign(user.id) }
   })
   res.status(201).json(result)
@@ -76,16 +78,7 @@ router.patch('/profile', async (req, res) => {
     ),
   )
 })
-router.get('/users', async (req, res) => {
-  const q = str(req.query.q, 40, true)
-  const { rows } = await db.query(
-    'SELECT ' +
-      profile +
-      ' FROM users WHERE id<>$1 AND (strpos(lower(username),lower($2))>0 OR strpos(lower(display_name),lower($2))>0) ORDER BY username LIMIT 30',
-    [req.user.id, q],
-  )
-  res.json(await Promise.all(rows.map(present)))
-})
+router.get('/users', findUsers)
 router.get('/users/:id', async (req, res) =>
   res.json(
     await present(
