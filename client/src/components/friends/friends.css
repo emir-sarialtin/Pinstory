@@ -27,6 +27,18 @@
   }
 }
 
+/* on a computer the search stands left of the menu links, so its panel opens under its own button */
+@media (min-width: 640px) {
+  .fr-tool {
+    position: relative;
+  }
+  .fr-tool .fr-panel {
+    right: auto;
+    left: 0;
+    margin-top: 18px;
+  }
+}
+
 .fr-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

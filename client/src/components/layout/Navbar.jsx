@@ -49,7 +49,8 @@ function Item({ to, icon, onClick, children }) {
   )
 }
 
-// thin dark bar on top, the logo is made for this color. on phones the links move to the bottom, where the thumb is
+// thin dark bar on top, the logo is made for this color. on phones the links move to the bottom, where the thumb is.
+// the friend search stands at the very left of the links, the bell at the very right
 // onList: called right before the list page opens
 function Navbar({ onList }) {
   const location = useLocation()
@@ -62,10 +63,10 @@ function Navbar({ onList }) {
       </Link>
 
       {signedIn ? (
-        <>
+        <NavTools>
           <nav
             aria-label="Ana menü"
-            className="nav-links fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:mr-2 sm:ml-auto sm:h-auto sm:items-center sm:gap-4 sm:bg-transparent sm:shadow-none md:gap-7"
+            className="nav-links fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:h-auto sm:items-center sm:gap-4 sm:bg-transparent sm:shadow-none md:gap-7"
           >
             <Item to="/" icon="map">
               Harita
@@ -88,8 +89,7 @@ function Navbar({ onList }) {
               Profil
             </Item>
           </nav>
-          <NavTools />
-        </>
+        </NavTools>
       ) : (
         <Link to="/" className="font-semibold text-note underline underline-offset-4">
           Giriş yap

@@ -7,6 +7,7 @@ import { currentUserId } from '../components/memory/memoryUtils.js'
 import FriendsBox from '../components/profile/FriendsBox.jsx'
 import GlassCapsule from '../components/profile/GlassCapsule.jsx'
 import ProfileCard from '../components/profile/ProfileCard.jsx'
+import ProfileStats from '../components/profile/ProfileStats.jsx'
 import Settings from '../components/profile/Settings.jsx'
 import { colorOf } from '../components/profile/colors.js'
 import SharedList from '../components/shared/SharedList.jsx'
@@ -156,36 +157,46 @@ function MyProfile() {
         </button>
       </div>
 
-      <ProfileCard profile={profile} onPhoto={pickPhoto} onFriends={() => setWindow('friends')}>
-        <p className="pf-privacy-note">
-          {profile.mapPrivacy === 'public'
-            ? 'Profilin ve haritan herkese açık.'
-            : 'Profilin ve haritan gizli, sadece arkadaşların görür.'}
-        </p>
-        {photoState.error && !cropFile && (
-          <p role="alert" className="pf-problem">
-            {photoState.error}
-          </p>
-        )}
-      </ProfileCard>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={photoPicked}
-      />
+      {/* one column on a phone. on a computer: who it is on the left, the rest on the right */}
+      <div className="pf-columns">
+        <ProfileCard profile={profile} onPhoto={pickPhoto} />
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={photoPicked}
+        />
 
-      <GlassCapsule capsules={capsules} onOpen={() => setOpenedCapsules(capsules)} />
-      {capsules.length === 0 && (
-        <Link to="/add" state={{ behind: location }} className="pf-link mx-auto">
-          İlk kapsülünü mühürle
-        </Link>
-      )}
+        <div className="pf-rest">
+          <div className="pf-facts">
+            <ProfileStats profile={profile} onFriends={() => setWindow('friends')} />
+            <p className="pf-privacy-note">
+              {profile.mapPrivacy === 'public'
+                ? 'Profilin ve haritan herkese açık.'
+                : 'Profilin ve haritan gizli, sadece arkadaşların görür.'}
+            </p>
+            {photoState.error && !cropFile && (
+              <p role="alert" className="pf-problem">
+                {photoState.error}
+              </p>
+            )}
+          </div>
 
-      <SharedList memories={data.shared} />
+          <div className="pf-capsule-side">
+            <GlassCapsule capsules={capsules} onOpen={() => setOpenedCapsules(capsules)} />
+            {capsules.length === 0 && (
+              <Link to="/add" state={{ behind: location }} className="pf-link mx-auto">
+                İlk kapsülünü mühürle
+              </Link>
+            )}
+          </div>
+
+          <SharedList memories={data.shared} />
+        </div>
+      </div>
 
       <div className="pf-foot">
         {profile.role === 'admin' && (
@@ -316,35 +327,41 @@ function OtherProfile({ id }) {
 
   return (
     <Page color={profile.color}>
-      <ProfileCard profile={profile}>
-        {profile.locked && (
-          <p className="pf-locked">Bu profil gizli. Profilini ve haritasını sadece arkadaşları görebilir.</p>
-        )}
-        <div className="pf-buttons">
-          {!profile.locked && (
-            <Link to={'/u/' + profile.id} className="btn pf-save">
-              Haritasına git
-            </Link>
-          )}
-          {relation === 'none' && (
-            <button type="button" className="btn btn-card btn-line" onClick={() => act(sendFriendRequest)}>
-              Arkadaş ekle
-            </button>
-          )}
-          {relation === 'received' && (
-            <button type="button" className="btn btn-card btn-line" onClick={() => act(acceptFriendRequest)}>
-              Arkadaşlık isteğini kabul et
-            </button>
-          )}
+      <div className="pf-columns">
+        <ProfileCard profile={profile} />
+        <div className="pf-rest">
+          <div className="pf-facts">
+            {!profile.locked && <ProfileStats profile={profile} />}
+              {profile.locked && (
+                <p className="pf-locked">Bu profil gizli. Profilini ve haritasını sadece arkadaşları görebilir.</p>
+              )}
+              <div className="pf-buttons">
+                {!profile.locked && (
+                  <Link to={'/u/' + profile.id} className="btn pf-save">
+                    Haritasına git
+                  </Link>
+                )}
+                {relation === 'none' && (
+                  <button type="button" className="btn btn-card btn-line" onClick={() => act(sendFriendRequest)}>
+                    Arkadaş ekle
+                  </button>
+                )}
+                {relation === 'received' && (
+                  <button type="button" className="btn btn-card btn-line" onClick={() => act(acceptFriendRequest)}>
+                    Arkadaşlık isteğini kabul et
+                  </button>
+                )}
+              </div>
+              {relation === 'sent' && <p className="pf-privacy-note">Arkadaşlık isteği gönderildi, cevap bekleniyor.</p>}
+              {relation === 'friends' && <p className="pf-privacy-note">Arkadaşsınız.</p>}
+              {error && (
+                <p role="alert" className="pf-problem">
+                  {error}
+                </p>
+              )}
+          </div>
         </div>
-        {relation === 'sent' && <p className="pf-privacy-note">Arkadaşlık isteği gönderildi, cevap bekleniyor.</p>}
-        {relation === 'friends' && <p className="pf-privacy-note">Arkadaşsınız.</p>}
-        {error && (
-          <p role="alert" className="pf-problem">
-            {error}
-          </p>
-        )}
-      </ProfileCard>
+      </div>
     </Page>
   )
 }

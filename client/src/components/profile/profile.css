@@ -42,8 +42,23 @@
   text-align: center;
 }
 /* someone else's profile has no settings button above it */
-.pf-card:first-child {
+.pf-columns:first-child .pf-card {
   margin-top: 28px;
+}
+/* on a phone these wrappers do nothing, everything is one column. they become the two columns on a computer */
+.pf-columns,
+.pf-rest,
+.pf-capsule-side {
+  display: contents;
+}
+/* the numbers and the small notes under them */
+.pf-facts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: -10px; /* they belong to the name above */
+  text-align: center;
 }
 .pf-polaroid-holder {
   position: relative;
@@ -141,7 +156,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 8px;
-  margin: 12px 0 4px;
+  margin-bottom: 4px;
 }
 .pf-stat {
   display: flex;
@@ -330,6 +345,7 @@ button.pf-capsule-button:hover .pf-capsule-svg {
 }
 /* red is hard to read on the dark background */
 .pf-card .pf-problem,
+.pf-facts .pf-problem,
 .pf-main > .pf-problem {
   width: fit-content;
   margin: 0 auto;
@@ -360,7 +376,7 @@ button.pf-capsule-button:hover .pf-capsule-svg {
 .pf-save:hover {
   background: var(--color-deep);
 }
-.pf-page .pf-card .pf-save {
+.pf-page .pf-facts .pf-save {
   border-color: var(--color-card);
 }
 .pf-delete {
@@ -561,6 +577,83 @@ body:has(.pf-dialog[open]) {
   flex: 1;
   min-height: 44px;
   accent-color: var(--color-sea);
+}
+
+/* computer: two columns. the polaroid, name and bio stay on the left,
+   the numbers, the capsule and the shared memories fill the right side */
+@media (min-width: 1024px) {
+  .pf-main {
+    width: min(70rem, 100%);
+    padding: 24px 32px 64px;
+  }
+  .pf-columns {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    align-items: start;
+    gap: 64px;
+  }
+  .pf-columns:first-child {
+    margin-top: 28px;
+  }
+  .pf-columns:first-child .pf-card {
+    margin-top: 0;
+  }
+  /* stays in view while the right side scrolls */
+  .pf-card {
+    position: sticky;
+    top: 32px;
+    padding-top: 14px;
+  }
+  .pf-polaroid {
+    width: 236px;
+    padding: 14px 14px 46px;
+  }
+  .pf-letter {
+    font-size: 90px;
+  }
+  .pf-rest {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: start;
+    gap: 40px 48px;
+  }
+  .pf-facts {
+    grid-column: 1 / -1;
+    align-items: stretch;
+    margin-top: 0;
+    text-align: left;
+  }
+  .pf-stats {
+    justify-content: space-between;
+    margin: 0 -12px 6px;
+    padding-bottom: 18px;
+    border-bottom: 1.5px solid color-mix(in srgb, currentColor 20%, transparent);
+  }
+  .pf-stat {
+    align-items: flex-start;
+  }
+  .pf-number {
+    font-size: 2.25rem;
+  }
+  .pf-facts .pf-problem {
+    margin: 0;
+  }
+  .pf-facts .pf-buttons {
+    justify-content: flex-start;
+  }
+  .pf-capsule-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  /* a short profile (someone else's): the right side sits next to the middle of the polaroid */
+  .pf-rest:has(> .pf-facts:only-child) {
+    align-self: center;
+  }
+  .pf-foot {
+    margin-top: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
