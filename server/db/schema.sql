@@ -103,4 +103,12 @@ ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_color varchar(20);
 UPDATE maps SET privacy = 'friends' WHERE privacy = 'private';
 ALTER TABLE maps ALTER COLUMN privacy SET DEFAULT 'friends';
+-- shared memories ("ortak anı"): kind 'shared' rows of participation. own_view = the friend tells it in their own words
+-- (note, photo_url, music_url, emotion are their side). allow_sharing: friends may ask to join this user's memories
+ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_sharing boolean NOT NULL DEFAULT true;
+ALTER TABLE participation ADD COLUMN IF NOT EXISTS own_view boolean NOT NULL DEFAULT false;
+ALTER TABLE participation ADD COLUMN IF NOT EXISTS music_url text;
+ALTER TABLE participation ADD COLUMN IF NOT EXISTS emotion varchar(20);
+ALTER TABLE participation ADD COLUMN IF NOT EXISTS answer_seen boolean NOT NULL DEFAULT true;
+ALTER TABLE participation ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 COMMIT;

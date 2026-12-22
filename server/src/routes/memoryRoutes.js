@@ -1,7 +1,7 @@
 const express = require('express')
 const requireAuth = require('../middleware/auth')
 const memories = require('../controllers/memoryController')
-const participation = require('../controllers/participationController')
+const shares = require('../controllers/shareController')
 
 const router = express.Router()
 
@@ -17,14 +17,12 @@ router.patch('/:id', memories.saveMemory)
 router.post('/:id/open', memories.openMemory)
 router.delete('/:id', memories.deleteMemory)
 
-// has to stay above '/:id', or "participation" would be read as an id
-router.get('/participation', participation.getParticipation)
 router.get('/:id', memories.getMemory)
 
-router.param('kind', participation.checkKind)
-router.post('/:id/participation/:kind', participation.joinMemory)
-router.patch('/:id/participation/:kind/:userId', participation.approveParticipation)
-router.put('/:id/participation/shared/me', participation.saveMyPart)
-router.delete('/:id/participation/:kind/:userId', participation.removeParticipation)
+// shared memories ("ortak anı"): a friend asks, the owner approves, both can end it
+router.post('/:id/share', shares.requestShare)
+router.put('/:id/share', shares.saveMyView)
+router.patch('/:id/share/:userId', shares.approveShare)
+router.delete('/:id/share/:userId', shares.endShare)
 
 module.exports = router

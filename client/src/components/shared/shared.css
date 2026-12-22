@@ -1,0 +1,249 @@
+/* shared memories ("ortak anı"): the two sides of a card and the windows around joining */
+
+/* how much of the first side is shown: 1 = all of it, 0 = all of the second side.
+   registered as a number, so the thread can slide to its place */
+@property --shown {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.sh-two {
+  --over: 26px; /* the thread rests this far next to the card */
+  transition: --shown 0.5s cubic-bezier(0.3, 1.2, 0.45, 1);
+}
+.sh-two.is-pulling {
+  transition: none;
+}
+
+/* "Ali'nin gözünden / Ayşe'nin gözünden" above the card */
+.sh-names {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 26px;
+  font-family: var(--font-sans);
+}
+.sh-name {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #f1ead666;
+  border-radius: 6px;
+  color: var(--color-paper);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sh-name:hover {
+  border-color: var(--color-paper);
+}
+.sh-name[aria-selected='true'] {
+  border-color: var(--color-card);
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+
+/* both papers lie in the same place, each one is cut at the thread */
+.sh-stage {
+  --x: calc(var(--over) * -1 + (100% + var(--over) * 2) * var(--shown));
+  position: relative;
+  display: grid;
+  align-items: start;
+}
+.sh-side {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* the big negative numbers leave room for the shadow and the pin of the paper */
+.sh-side-0 {
+  clip-path: inset(-120px calc(100% - var(--x)) -120px -120px);
+}
+.sh-side-1 {
+  clip-path: inset(-120px -120px -120px var(--x));
+}
+.oc-paper.oc-second {
+  transform: rotate(1.1deg);
+}
+/* the second person writes on another paper, so the two sides can be told apart */
+.oc-note.oc-second {
+  background: #cfe3dc;
+}
+.oc-note.oc-second::after {
+  background: linear-gradient(135deg, #9fc0b7, #e3f0eb 55%);
+  box-shadow: -2px -2px 4px #2c6a7030;
+}
+
+.sh-thread {
+  position: absolute;
+  top: -30px;
+  bottom: -22px;
+  left: var(--x);
+  z-index: 3;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e0584c, var(--color-pin) 55%, #8f2219);
+  box-shadow: 2px 3px 5px #0b1a1e66;
+  pointer-events: none;
+}
+/* the pin on the thread: 44px to grab, the head itself is smaller */
+.sh-pin {
+  position: absolute;
+  top: 38%;
+  left: var(--x);
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.sh-pin::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff9c8a, var(--color-pin) 60%, #5a1d10);
+  box-shadow: 0 3px 5px #0009;
+  transition: scale 0.15s;
+}
+.sh-pin:hover::before,
+.is-pulling .sh-pin::before {
+  scale: 1.2;
+}
+.sh-pin:focus-visible {
+  outline: 3px solid var(--color-note);
+  outline-offset: -4px;
+}
+
+/* "Ali ve Ayşe'nin ortak anısı" on the paper */
+.oc-shared {
+  font-weight: 600;
+}
+
+/* the line above the form: which memory this is */
+.sh-about {
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-pin);
+  background: var(--color-paper);
+}
+
+/* the window with the two ways to join */
+.sh-choice {
+  width: min(27rem, calc(100% - 2rem));
+}
+.sh-option {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+.sh-option:hover {
+  border-color: var(--color-sea);
+  background: #bfd8d14d;
+}
+.sh-option span {
+  font-size: 15px;
+  color: var(--color-muted);
+}
+.sh-option:disabled {
+  opacity: 0.6;
+}
+/* the one red button under a friend's memory */
+.vs-button.sh-join {
+  background: var(--color-pin);
+  color: var(--color-card);
+}
+.vs-button.sh-join:hover {
+  background: var(--color-pin-dark);
+}
+
+/* phones: the card fills the screen, so the thread rests right at its edge */
+@media (max-width: 480px) {
+  .sh-two {
+    --over: 4px;
+  }
+  .sh-names {
+    margin-bottom: 22px;
+  }
+  .sh-name {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-two {
+    transition: none;
+  }
+}
+
+/* "Ortak anılar" on the profile page (SharedList.jsx) */
+.sh-list {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: 100%;
+  margin-top: 8px;
+  color: var(--pf-ink, var(--color-ink));
+  font-family: var(--font-sans);
+}
+.sh-list-empty {
+  max-width: 34ch;
+  color: var(--pf-muted, var(--color-muted));
+  text-align: center;
+}
+.sh-papers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 26px 22px;
+  padding-top: 8px;
+}
+.sh-paper {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 168px;
+  min-height: 132px;
+  padding: 20px 14px 14px;
+  border-radius: 1px 1px 18px 1px;
+  --pin-color: var(--color-pin);
+  background: var(--color-note);
+  color: var(--color-ink);
+  box-shadow: 0 6px 14px #0b1a1e33;
+  transform: rotate(var(--tilt));
+  transition: transform 0.2s;
+}
+.sh-paper.has-photo {
+  padding: 10px 10px 12px;
+  border-radius: 2px;
+  background: #fbf6e9;
+}
+.sh-paper:hover,
+.sh-paper:focus-visible {
+  transform: rotate(0) scale(1.04);
+}
+.sh-paper img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 6px;
+  object-fit: cover;
+}
+.sh-paper-title {
+  font: 700 21px/1.2 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.sh-paper-meta {
+  font-size: 13px;
+  line-height: 1.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-paper {
+    transition: none;
+  }
+}

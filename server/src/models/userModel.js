@@ -1,5 +1,6 @@
 const db = require('../config/db')
 const { TODAY } = require('../utils')
+const shares = require('./shareModel')
 
 // the columns of a user that other people may see
 const PROFILE =
@@ -60,9 +61,10 @@ function getUserByEmail(email) {
     .then((result) => result.rows[0])
 }
 
+// allowSharing: friends may ask to join the memories of this user ("ortak anı")
 function getProfile(userId) {
   return db
-    .query('SELECT ' + PROFILE + ',' + MAP_PRIVACY + ' FROM users WHERE id=$1', [userId])
+    .query('SELECT ' + PROFILE + ',allow_sharing AS "allowSharing",' + MAP_PRIVACY + ' FROM users WHERE id=$1', [userId])
     .then((result) => result.rows[0])
 }
 
@@ -81,13 +83,14 @@ function getStats(userId) {
     .then((result) => result.rows[0])
 }
 
-// name and username stay as they are when they are null
-function updateProfile(userId, { bio, avatarKey, name, username, color }) {
+// name, username and allowSharing stay as they are when they are null
+function updateProfile(userId, { bio, avatarKey, name, username, color, allowSharing }) {
   return db
     .query(
       `UPDATE users SET bio=$2,avatar_url=$3,display_name=COALESCE($4,display_name),
-         username=COALESCE($5,username),profile_color=$6 WHERE id=$1 RETURNING ` + PROFILE,
-      [userId, bio, avatarKey, name, username, color],
+         username=COALESCE($5,username),profile_color=$6,allow_sharing=COALESCE($7,allow_sharing)
+       WHERE id=$1 RETURNING ` + PROFILE + ',allow_sharing AS "allowSharing"',
+      [userId, bio, avatarKey, name, username, color, allowSharing],
     )
     .then((result) => result.rows[0])
 }
@@ -106,8 +109,12 @@ function setPasswordHash(userId, passwordHash) {
 // the user deletes their own account. the database deletes the rest with it (ON DELETE CASCADE):
 // their map, memories, the capsules they sent, friendships and notifications.
 // a capsule that a friend sent to them goes back to that friend (recipient_id becomes null)
+// before that, friends who wrote their own side of a shared memory get it as a memory of their own
 function deleteAccount(userId) {
-  return db.query('DELETE FROM users WHERE id=$1', [userId])
+  return db.transaction(async (client) => {
+    await shares.endOfOwner(userId, client)
+    await client.query('DELETE FROM users WHERE id=$1', [userId])
+  })
 }
 
 // profile of someone else. $1 is the viewer, isFriend and mapPrivacy say what they may see
@@ -127,9 +134,13 @@ function getAllUsers() {
 
 // admin: an admin can not be deleted here
 function deleteUser(userId) {
-  return db
-    .query("DELETE FROM users WHERE id=$1 AND role='user' RETURNING id", [userId])
-    .then((result) => result.rows[0])
+  return db.transaction(async (client) => {
+    const found = await client.query("SELECT id FROM users WHERE id=$1 AND role='user'", [userId])
+    if (!found.rows[0]) return undefined
+    await shares.endOfOwner(userId, client)
+    await client.query('DELETE FROM users WHERE id=$1', [userId])
+    return found.rows[0]
+  })
 }
 
 module.exports = {

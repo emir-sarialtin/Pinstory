@@ -255,16 +255,3 @@ body:has(.oc-dialog[open]) {
     display: none;
   }
 }
-
-/* what the others remember, on a shared memory */
-.oc-remembered {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--color-edge);
-}
-.oc-remembered img {
-  width: 100%;
-  max-height: 180px;
-  margin-top: 6px;
-  object-fit: cover;
-}

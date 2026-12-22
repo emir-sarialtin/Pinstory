@@ -5,11 +5,17 @@ const { TODAY } = require('../utils')
 // time capsules that are still closed must not show up anywhere in the review
 const NOT_SEALED = `(m.opens_on IS NULL OR (m.opens_on <= ${TODAY} AND m.owner_opened))`
 
+// shared memories of a friend that this user ($1) joined are part of their year too.
+// if they told it in their own words, the review uses their text, photo, song and emotion
+const MY_SHARE = `LEFT JOIN participation s ON s.memory_id = m.id AND s.kind = 'shared' AND s.approved
+      AND s.user_id = $1 AND s.user_id <> m.owner_id`
+const mine = (column) => `CASE WHEN s.own_view THEN s.${column} ELSE m.${column} END AS ${column}`
+
 // all memories of one user in one year, with tagged people as an array of names
 function getMemoriesOfYear(userId, year) {
   const sql = `
-    SELECT m.id, m.title, m.note, m.memory_date, m.lat, m.lng,
-           m.place_name, m.district, m.city, m.emotion, m.tags, m.photo_url, m.music_url,
+    SELECT m.id, m.title, m.memory_date, m.lat, m.lng, m.place_name, m.district, m.city, m.tags,
+           ${mine('note')}, ${mine('emotion')}, ${mine('photo_url')}, ${mine('music_url')},
            COALESCE(
              array_agg(p.name ORDER BY p.name) FILTER (WHERE p.id IS NOT NULL),
              '{}'
@@ -17,11 +23,12 @@ function getMemoriesOfYear(userId, year) {
     FROM memories m
     LEFT JOIN memory_people mp ON mp.memory_id = m.id
     LEFT JOIN people p ON p.id = mp.person_id
-    WHERE m.owner_id = $1
+    ${MY_SHARE}
+    WHERE (m.owner_id = $1 OR s.user_id IS NOT NULL)
       AND ${NOT_SEALED}
       AND m.memory_date >= make_date($2, 1, 1)
       AND m.memory_date <  make_date($2 + 1, 1, 1)
-    GROUP BY m.id
+    GROUP BY m.id, s.own_view, s.note, s.emotion, s.photo_url, s.music_url
     ORDER BY m.memory_date`
 
   return db
@@ -38,7 +45,8 @@ function getYears(userId) {
   const sql = `
     SELECT EXTRACT(YEAR FROM m.memory_date)::int AS year, COUNT(*)::int AS count
     FROM memories m
-    WHERE m.owner_id = $1 AND ${NOT_SEALED}
+    ${MY_SHARE}
+    WHERE (m.owner_id = $1 OR s.user_id IS NOT NULL) AND ${NOT_SEALED}
     GROUP BY 1
     ORDER BY 1 DESC`
 
@@ -49,25 +57,38 @@ function getYears(userId) {
 // Sharing never overrides either privacy setting.
 // locked: a time capsule that this viewer has not opened yet, also when its day has come.
 // A capsule sent to a friend (recipient_id) is visible to that friend, and to others only after the owner opened it.
+// s is the partner of a shared memory (one at most). The partner always sees the memory,
+// everyone else only if the owner's own settings let them.
+// my_share: the viewer asked to join this memory (false = waits for the owner, true = approved)
 const VISIBLE = `SELECT m.*, COALESCE(author.display_name,author.username) AS owner_name,f.accepted AS is_friend,
+ author.allow_sharing AS owner_allows,s.user_id AS partner_id,s.partner_name,s.own_view,
+ s.note AS partner_note,s.photo_url AS partner_photo,s.music_url AS partner_music,s.emotion AS partner_emotion,
+ (SELECT approved FROM participation WHERE memory_id=m.id AND kind='shared' AND user_id=$1 AND user_id<>m.owner_id) AS my_share,
  (SELECT COALESCE(display_name,username) FROM users WHERE id=m.recipient_id) AS recipient_name,
  (m.opens_on IS NOT NULL AND (m.opens_on>${TODAY} OR NOT CASE WHEN m.recipient_id=$1 THEN m.recipient_opened ELSE m.owner_opened END)) AS locked,
  m.opens_on-${TODAY} AS days_left,
  ARRAY(SELECT name FROM people p JOIN memory_people mp ON mp.person_id=p.id WHERE mp.memory_id=m.id ORDER BY name) AS people
  FROM memories m JOIN users author ON author.id=m.owner_id JOIN maps a ON a.id=m.map_id AND a.owner_id=m.owner_id
  LEFT JOIN friendships f ON f.accepted AND ((f.sender=$1 AND f.recipient=m.owner_id) OR (f.recipient=$1 AND f.sender=m.owner_id))
- WHERE (m.owner_id=$1 OR (m.recipient_id=$1 AND f.accepted) OR (
+ LEFT JOIN LATERAL (SELECT p.*,COALESCE(u.display_name,u.username) AS partner_name FROM participation p JOIN users u ON u.id=p.user_id
+  WHERE p.memory_id=m.id AND p.kind='shared' AND p.approved AND p.user_id<>m.owner_id ORDER BY p.user_id LIMIT 1) s ON true
+ WHERE (m.owner_id=$1 OR (m.recipient_id=$1 AND f.accepted) OR s.user_id=$1 OR (
  (m.opens_on IS NULL OR (m.opens_on<=${TODAY} AND m.owner_opened))
  AND (a.privacy='public' OR (a.privacy='friends' AND f.accepted))
  AND (m.privacy='public' OR (m.privacy='friends' AND f.accepted))))`
 
 // the map of one user, as far as the viewer may see it
+// a shared memory is on the map of the partner too. there it is shown to the people who may see
+// that map AND the memory itself (VISIBLE), so joining never opens a memory to more people
+const MAY_SEE_MAP = `($1=$2 OR EXISTS (SELECT 1 FROM maps WHERE owner_id=$2 AND privacy='public')
+ OR EXISTS (SELECT 1 FROM friendships WHERE accepted AND ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))))`
 function getMemoriesOfMap(viewerId, ownerId) {
   // capsules from friends belong to the viewer's own map
   return db
     .query(
       VISIBLE +
-        ' AND CASE WHEN m.recipient_id=$1 THEN $1 ELSE m.owner_id END=$2 ORDER BY m.memory_date DESC,m.id DESC',
+        ` AND (CASE WHEN m.recipient_id=$1 THEN $1 ELSE m.owner_id END=$2 OR (s.user_id=$2 AND ${MAY_SEE_MAP}))
+ ORDER BY m.memory_date DESC,m.id DESC`,
       [viewerId, ownerId],
     )
     .then((result) => result.rows)
