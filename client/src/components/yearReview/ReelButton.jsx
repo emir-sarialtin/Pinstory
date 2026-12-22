@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import '../capsule/capsule.css'
 
-// the small film reel next to the "Kapsüller" envelope on the home screen, it opens the year review
+// the small film reel at the bottom of the home screen, it opens the year review
 function ReelButton() {
   return (
     <Link to="/year-review" className="cp-button">

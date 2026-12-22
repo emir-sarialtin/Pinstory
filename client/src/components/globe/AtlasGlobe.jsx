@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import Globe from 'react-globe.gl'
 import { createDraft, createNote } from './globeNote.js'
+import OrbitCapsule from '../sky/OrbitCapsule.jsx'
 import { MAP_TILES } from '../../services/mapTiles.js'
 import { TILE_HEIGHT, createTiles } from './globeTiles.js'
 import {
@@ -9,6 +10,7 @@ import {
   altitudeFor,
   groupMemories,
   radiusAt,
+  restingGlobe,
   threadBetween,
   turn,
 } from './globeMath.js'
@@ -76,14 +78,27 @@ function takePicture(globe, stage) {
 // otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
 // start: where to look first, onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
 // (without onAdd nothing can be added, that is the map of a friend)
-function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, onOpen, onAdd, onClose }) {
+// capsules: the closed time capsules, they fly around the globe as one satellite. onCapsules: it was clicked
+function AtlasGlobe({
+  ref,
+  width,
+  height,
+  spinning,
+  start,
+  memories = NOTHING,
+  capsules = NOTHING,
+  onOpen,
+  onAdd,
+  onClose,
+  onCapsules,
+}) {
   const globeRef = useRef()
   const stageRef = useRef()
   const tilesRef = useRef(null)
 
-  // the resting size: as wide as the screen allows, but the top always fits.
-  // on phones it is wider than the screen, otherwise it would look tiny
-  const homeRadius = clamp(width * 0.485, height * (spinning ? 0.5 : 0.6), height * (spinning ? 0.6 : 0.76))
+  // the resting size. the landing page shows a bit less of the globe
+  const rest = restingGlobe(width, height)
+  const homeRadius = spinning ? clamp(width * 0.485, height * 0.5, height * 0.6) : rest.radius
   const homeAltitude = altitudeFor(homeRadius, height)
 
   // view = the place we look at + how high we are.
@@ -348,7 +363,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
     }
     function onDown(e) {
       // a drag takes over from a movement that is still running
-      if (e.target.closest('.gn-spot')) return
+      if (e.target.closest('.gn-spot, .ob-spot')) return
       cancelAnimationFrame(frame.current)
       goal.current = null
       down = e.isPrimary ? { x: e.clientX, y: e.clientY } : null
@@ -443,6 +458,20 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
         arcDashGap={0.025}
         arcsTransitionDuration={0}
       />
+      {/* the time capsule in orbit, it leaves when we go down to the map */}
+      {!spinning && capsules.length > 0 && altitude > CLOSE_ALTITUDE && (
+        <OrbitCapsule
+          centerX={width / 2}
+          centerY={height / 2 + offsetY}
+          globeRadius={radius}
+          // the same share of the globe as when it rests, so the path grows with the globe
+          orbitRadius={radius * (1 + rest.orbitGap / rest.radius)}
+          width={width}
+          height={height}
+          capsules={capsules}
+          onOpen={onCapsules}
+        />
+      )}
       {altitude < TILE_ALTITUDE && !spinning && (
         // our own constant text, nothing from the user
         <p
