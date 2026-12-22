@@ -127,6 +127,8 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
     applyRef.current = applyView
   }, [applyView])
 
+  const homeRef = useRef(homeAltitude) // the newest resting height, for the movements
+
   // move a bit closer to the goal on every frame.
   // goal.hold = { x, y, place }: zoom, but keep this place under this point of the screen
   const moveTo = useCallback((next) => {
@@ -167,6 +169,35 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
     frame.current = requestAnimationFrame(step)
   }, [])
 
+  // one more full turn that slows down and stops at this place, takes `time` ms
+  const spinTo = useCallback(
+    (place, time) => {
+      if (lessMotion()) return moveTo({ ...place, altitude: homeRef.current })
+      cancelAnimationFrame(frame.current)
+      const from = view.current
+      // the same direction as the slow spin of the landing page
+      const way = turn(from.lng, place.lng)
+      const degrees = (way > 0 ? way - 360 : way) - 360
+      goal.current = { ...place, altitude: homeRef.current }
+      const began = performance.now()
+
+      function step(now) {
+        const t = clamp((now - began) / time, 0, 1)
+        const eased = 1 - (1 - t) ** 3
+        view.current = {
+          lat: from.lat + (place.lat - from.lat) * eased,
+          lng: from.lng + degrees * eased,
+          altitude: homeRef.current,
+        }
+        applyRef.current()
+        if (t < 1) frame.current = requestAnimationFrame(step)
+        else goal.current = null
+      }
+      frame.current = requestAnimationFrame(step)
+    },
+    [moveTo],
+  )
+
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current)
@@ -195,10 +226,11 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
       zoomIn: () => zoomBy(0.5),
       zoomOut: () => zoomBy(2),
       flyTo: (place, alt) => moveTo({ lat: place.lat, lng: place.lng, altitude: Math.min(alt, view.current.altitude) }),
+      spinTo,
       clearDraft: () => setDraft(null),
       takePicture: () => takePicture(globeRef.current, stageRef.current),
     }),
-    [zoomBy, moveTo],
+    [zoomBy, moveTo, spinTo],
   )
 
   // camera settings
@@ -227,7 +259,6 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
   }, [ready, spinning, updateTiles])
 
   // resting position. after login this is the move from the spinning globe to the user's memories
-  const homeRef = useRef(homeAltitude)
   useEffect(() => {
     if (!ready) return
     if (spinning) {

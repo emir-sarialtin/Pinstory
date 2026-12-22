@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import AuthForm from '../components/auth/AuthForm.jsx'
+import FirstPin from '../components/auth/FirstPin.jsx'
+import LoginForm from '../components/auth/LoginForm.jsx'
+import RegisterForm from '../components/auth/RegisterForm.jsx'
 import Logo from '../components/layout/Logo.jsx'
 import Navbar from '../components/layout/Navbar.jsx'
 import { useWindowSize } from '../components/layout/useWindowSize.js'
@@ -24,6 +26,9 @@ import '../components/memoryMap/memoryMap.css'
 // three.js is big, so the page shows up first and the globe comes right after
 const AtlasGlobe = lazy(() => import('../components/globe/AtlasGlobe.jsx'))
 
+const FIRST_VIEW = { lat: 39, lng: 35 } // Turkey, a new user has no memories to look at
+const SPIN_TIME = 2800 // ms, how long the globe turns after signing up
+
 // next / previous one of the opened list, the first one is shown
 function turnList([...list], step) {
   if (step > 0) list.push(list.shift())
@@ -46,17 +51,37 @@ function Pager({ text, onStep }) {
 }
 
 // what is in front of the globe before login
-function Welcome({ onSignedIn }) {
+function Welcome({ onSignedIn, onRegistered }) {
   const [form, setForm] = useState(null) // null | 'login' | 'register'
 
+  const register = form === 'register'
+
   return (
-    <main className="absolute inset-x-0 top-0 flex flex-col items-center gap-6 px-4 pt-[9vh] text-center text-paper">
-      <h1 className="text-6xl sm:text-8xl">
+    <main
+      className={
+        'absolute flex flex-col items-center px-4 text-center text-paper ' +
+        // the sign up form is long, so it can scroll and the logo gets smaller
+        (register ? 'inset-0 gap-9 overflow-y-auto pt-[4vh] pb-8' : 'inset-x-0 top-0 gap-6 pt-[9vh]')
+      }
+    >
+      <h1 className={register ? 'text-4xl sm:text-5xl' : 'text-6xl sm:text-8xl'}>
         <Logo />
       </h1>
-      {form ? (
-        <AuthForm key={form} mode={form} onModeChange={setForm} onSignedIn={onSignedIn} onClose={() => setForm(null)} />
-      ) : (
+      {register && (
+        <RegisterForm
+          onRegistered={onRegistered}
+          onLogin={() => setForm('login')}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {form === 'login' && (
+        <LoginForm
+          onSignedIn={onSignedIn}
+          onRegister={() => setForm('register')}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {!form && (
         <div className="flex gap-3">
           <button className="btn btn-pin" onClick={() => setForm('login')}>
             Giriş yap
@@ -74,6 +99,8 @@ function Welcome({ onSignedIn }) {
 // both use the same globe, so logging in feels like the globe stops at your memories
 function Home() {
   const [signedIn, setSignedIn] = useState(Boolean(localStorage.getItem('token')))
+  const [newUser, setNewUser] = useState(null) // just signed up: { name, photoFailed }
+  const [firstPin, setFirstPin] = useState(false) // the "İlk anını iğnele" note is open
   const [demo, setDemo] = useState(false)
   const [memories, setMemories] = useState([])
   const [capsules, setCapsules] = useState([]) // closed time capsules, soonest first
@@ -111,14 +138,24 @@ function Home() {
         const placed = list.filter((m) => !m.locked && m.lat != null && m.lng != null)
         setMemories(placed)
         setCapsules(soonestFirst(list.filter((m) => m.locked)))
-        setStart(mainPlace(placed))
+        // a new user gets the turning globe instead (see below)
+        if (!newUser) setStart(mainPlace(placed))
         setStatus('ready')
       })
       .catch(() => !ignore && setStatus('error'))
     return () => {
       ignore = true
     }
-  }, [signedIn, demo])
+  }, [signedIn, demo, newUser])
+
+  // after signing up the globe turns once, stops, and then the "İlk anını iğnele" note comes
+  useEffect(() => {
+    if (!newUser) return
+    globe.current?.spinTo(FIRST_VIEW, SPIN_TIME)
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => setFirstPin(true), calm ? 0 : SPIN_TIME)
+    return () => clearTimeout(timer)
+  }, [newUser])
 
   // a memory was saved in the "Anı ekle" window
   useEffect(() => {
@@ -195,7 +232,15 @@ function Home() {
         </Suspense>
       </div>
 
-      {!signedIn && <Welcome onSignedIn={() => setSignedIn(true)} />}
+      {!signedIn && (
+        <Welcome
+          onSignedIn={() => setSignedIn(true)}
+          onRegistered={(user) => {
+            setNewUser(user)
+            setSignedIn(true)
+          }}
+        />
+      )}
 
       {signedIn && (
         <>
@@ -208,7 +253,11 @@ function Home() {
             </p>
           )}
 
-          {status === 'ready' && memories.length === 0 && capsules.length === 0 && (
+          {firstPin && memories.length === 0 && capsules.length === 0 && (
+            <FirstPin {...newUser} onClose={() => setFirstPin(false)} />
+          )}
+
+          {status === 'ready' && !newUser && memories.length === 0 && capsules.length === 0 && (
             <div className="absolute inset-x-4 top-1/2 mx-auto grid max-w-sm gap-4 rounded-md bg-card p-6 text-center shadow-xl">
               <p className="font-display text-2xl">Haritan seni bekliyor</p>
               <p className="text-muted">İlk anını ekle, raptiyesi burada belirsin.</p>

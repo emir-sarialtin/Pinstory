@@ -1,0 +1,230 @@
+/* sign up form (RegisterForm.jsx) and the note after it (FirstPin.jsx).
+   the yellow color and the folded corner come from .oc-note in memoryCard.css */
+.su-paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  gap: 18px 32px;
+  width: min(760px, 100%);
+  padding: 34px 36px 30px;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  box-shadow: 0 6px 14px #0b1a1e40, 0 28px 60px #0b1a1e80;
+  transform-origin: 50% 0;
+  animation: su-open 0.75s cubic-bezier(0.25, 1.2, 0.4, 1) both;
+}
+/* where the note was folded */
+.su-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0000 49.6%, #8a6a1433 50%, #fff6 50.3%, #0000 51.5%);
+  pointer-events: none;
+}
+.su-paper > * {
+  position: relative;
+}
+/* hangs from its pin and folds open */
+@keyframes su-open {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(-88deg);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.su-paper .su-tack,
+.fp-note .su-tack {
+  position: absolute;
+  z-index: 1;
+  top: -20px;
+  left: 50%;
+  width: 30px;
+  height: 39px;
+  margin-left: -15px;
+}
+.su-paper .su-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  cursor: pointer;
+}
+.su-title {
+  grid-column: 1 / -1;
+  font: 400 32px/1.15 var(--font-display);
+}
+
+.su-photo-side {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 10px;
+}
+.su-polaroid {
+  display: block;
+  width: 164px;
+  padding: 10px 10px 8px;
+  border-radius: 2px;
+  background: #fbf6e9;
+  box-shadow: 0 2px 4px #20323a33, 0 8px 18px #20323a33;
+  transform: rotate(-3deg);
+  transition: transform 0.18s ease-out;
+  cursor: pointer;
+}
+.su-polaroid:hover {
+  transform: rotate(-1deg) scale(1.03);
+}
+.su-polaroid:focus-within {
+  outline: 3px solid var(--color-pin);
+  outline-offset: 3px;
+}
+.su-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--color-shallow);
+  font-weight: 600;
+  overflow: hidden;
+}
+.su-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.su-caption {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  font: 400 20px/1.5 var(--font-hand);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.su-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+}
+.su-wide {
+  grid-column: 1 / -1;
+}
+.su-paper .su-field {
+  background: var(--color-card);
+  font-weight: 400;
+}
+.su-hint {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.su-problem {
+  color: #98231b; /* the normal red is too light on yellow */
+  font-weight: 600;
+}
+.su-link {
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+/* next to the word "Şifre" */
+.su-show {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  font-size: 14px;
+}
+
+/* the note after signing up */
+.fp-place {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 90px 16px;
+  overflow-y: auto;
+  pointer-events: none; /* the globe can be turned around the note */
+}
+.fp-note {
+  position: relative;
+  width: min(400px, 100%);
+  padding: 38px 30px 26px;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  pointer-events: auto;
+  box-shadow: 0 6px 14px #0b1a1e40, 0 28px 60px #0b1a1e80;
+  transform: rotate(-1.5deg);
+  transform-origin: 50% 0;
+  animation: fp-swing 0.9s 0.25s ease-out both;
+}
+.fp-tack {
+  animation: fp-drop 0.35s cubic-bezier(0.5, 0, 1, 0.8) both;
+}
+.fp-hello {
+  font: 400 21px/1.4 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.fp-title {
+  font: 700 38px/1.2 var(--font-hand);
+}
+.fp-text {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+/* the note swings a little on its pin */
+@keyframes fp-swing {
+  from {
+    opacity: 0;
+    transform: rotate(-13deg) scale(0.9);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(5deg);
+  }
+  65% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes fp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-160px);
+  }
+}
+
+/* phones: photo first, then one field per row */
+@media (max-width: 700px) {
+  .su-paper {
+    grid-template-columns: 1fr;
+    padding: 32px 20px 26px;
+  }
+  .su-photo-side {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: start;
+    gap: 18px;
+  }
+  .su-polaroid {
+    width: 128px;
+  }
+  .su-fields {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .su-paper,
+  .fp-note,
+  .fp-tack {
+    animation: none;
+  }
+  .su-polaroid {
+    transition: none;
+  }
+}

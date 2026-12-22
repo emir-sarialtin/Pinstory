@@ -60,6 +60,8 @@ Open http://localhost:5173. Register or log in to see your own globe.
 `/` has two states on the same globe (`client/src/components/globe/AtlasGlobe.jsx`):
 
 - **Not logged in:** logo, login / register buttons, slowly spinning globe with its lower half cut off.
+- **Signing up:** a yellow note opens over the globe (`components/auth/RegisterForm.jsx`). Name, username, email and password
+  are required, photo and bio are not. Then the globe turns once more, stops, and "İlk anını iğnele" (`FirstPin.jsx`) leads to the first memory.
 - **Logged in:** the globe stops at your memories. Nearby memories share one pin, the red thread follows them in time order.
   Zoom in (wheel, pinch or +) and the same globe goes down to street level, grouped pins separate on the way.
   One click on a note opens the memory over the globe, its song starts too. A shared pin opens its newest memory, "Önceki" and "Sonraki" go through the rest.
@@ -134,7 +136,7 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 
 | Method and route | Request or response |
 | --- | --- |
-| POST /auth/register · POST /auth/login | email, password (8–72 bytes, at least 8 characters), username on registration. Returns user and token for 12 hours. |
+| POST /auth/register · POST /auth/login | email, password (8–72 bytes, at least 8 characters), username on registration, optional name and bio. A taken username or email gives 409 with `field`. Returns user and token for 12 hours. |
 | GET /profile · PATCH /profile | Own profile. Edit bio and avatarKey. |
 | GET /users?q=den · GET /users/:id | Public profile fields only. |
 | GET /friends · POST /friends/:id · PATCH /friends/:id · DELETE /friends/:id | List with accepted/outgoing flags, request, accept incoming, remove or cancel. Use the other user's ID. |

@@ -56,7 +56,10 @@ export async function api(path, method = 'GET', body) {
     body: body instanceof FormData ? body : JSON.stringify(body),
   })
   if (!response.ok) {
-    if (path.startsWith('auth/')) throw new Error(String(response.status))
+    if (path.startsWith('auth/')) {
+      const { field } = await response.json().catch(() => ({}))
+      throw Object.assign(new Error(String(response.status)), { field })
+    }
     if (response.status === 401) {
       localStorage.removeItem('token')
       window.location.replace('/')

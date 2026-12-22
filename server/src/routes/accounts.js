@@ -12,22 +12,27 @@ async function present({ avatarKey, ...user }) {
 }
 router.use('/auth', rateLimit({ windowMs: 900000, limit: 25 }))
 router.post('/auth/register', async (req, res) => {
-  const { username, email, password } = req.body || {}
+  const { username, email, password, name, bio } = req.body || {}
   check(
     /^[\p{L}\p{N}_.-]{3,40}$/u.test(str(username, 40, true)) &&
       /^\S+@[^@\s]+\.[^@\s]+$/.test(str(email, 120, true)),
   )
   check(typeof password === 'string' && password.length >= 8 && Buffer.byteLength(password) <= 72)
   const hash = await bcrypt.hash(password, 12)
+  const newUser = [username.trim(), email.trim(), hash, str(name, 40), str(bio, 500)]
   const result = await db.transaction(async (c) => {
     const {
       rows: [user],
     } = await c.query(
-      'INSERT INTO users(username,email,password_hash) VALUES($1,lower($2),$3) RETURNING id,username,role',
-      [username.trim(), email.trim(), hash],
+      'INSERT INTO users(username,email,password_hash,display_name,bio) VALUES($1,lower($2),$3,$4,$5) RETURNING id,username,role',
+      newUser,
     )
     await c.query("INSERT INTO maps(owner_id,title) VALUES($1,'Anılarım')", [user.id])
     return { user, token: auth.sign(user.id) }
+  }).catch((err) => {
+    // tell the form which one is taken
+    if (err.code === '23505') err.field = /email/.test(err.constraint) ? 'email' : 'username'
+    throw err
   })
   res.status(201).json(result)
 })
