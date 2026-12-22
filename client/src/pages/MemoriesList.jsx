@@ -11,6 +11,8 @@ import MemoryLinks from '../components/memoryList/MemoryLinks.jsx'
 import NerveLine from '../components/memoryList/NerveLine.jsx'
 import SynapseFlight from '../components/memoryList/SynapseFlight.jsx'
 import { listMemories, newestFirst } from '../services/memories.js'
+import ErrorNote from '../components/errors/ErrorNote.jsx'
+import { errorKind } from '../components/errors/errorTexts.js'
 import '../components/memoryMap/memoryMap.css'
 import '../components/memoryList/memoryList.css'
 
@@ -32,7 +34,8 @@ function groupByYear(memories) {
 function MemoriesList() {
   const [arrival] = useState(arriveFromGlobe)
   const [memories, setMemories] = useState(arrival ? newestFirst(arrival.memories) : null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('') // which error note to show, '' = none
+  const [tries, setTries] = useState(0) // bump to load the list again
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [flight, setFlight] = useState(arrival?.globe ? 'flying' : 'done') // flying | landing | done
   const [layout, setLayout] = useState(null) // where the cells of the nerve are
@@ -59,11 +62,11 @@ function MemoriesList() {
     let ignore = false
     listMemories()
       .then((all) => !ignore && setMemories(all))
-      .catch(() => !ignore && setFailed(true))
+      .catch((err) => !ignore && setFailed(errorKind(err)))
     return () => {
       ignore = true
     }
-  }, [arrival])
+  }, [arrival, tries])
 
   // always start at the newest memory
   useLayoutEffect(() => {
@@ -166,9 +169,15 @@ function MemoriesList() {
         <h1 className="pt-8 pb-3 font-display text-4xl text-paper md:text-center">Anılarım</h1>
 
         {failed && (
-          <p role="alert" className="text-paper md:text-center">
-            Anıların yüklenemedi. Sayfayı yenileyip tekrar dene.
-          </p>
+          <div className="grid place-items-center pt-8">
+            <ErrorNote
+              kind={failed}
+              onRetry={() => {
+                setFailed('')
+                setTries(tries + 1)
+              }}
+            />
+          </div>
         )}
         {!memories && !failed && <p className="text-shallow md:text-center">Anıların geliyor…</p>}
         {memories?.length === 0 && (
