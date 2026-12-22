@@ -127,9 +127,29 @@ function getUserFor(viewerId, userId) {
     .then((result) => result.rows[0])
 }
 
-// admin: everyone
+// admin: everyone, with how many memories they have. only the number, never what is inside
 function getAllUsers() {
-  return db.query('SELECT id,username,email,role FROM users ORDER BY id').then((result) => result.rows)
+  return db
+    .query(
+      `SELECT id,username,COALESCE(display_name,username) AS name,email,role,avatar_url AS "avatarKey",
+              created_at AS "createdAt",
+              (SELECT count(*)::int FROM memories WHERE owner_id=users.id) AS "memoryCount"
+       FROM users ORDER BY id`,
+    )
+    .then((result) => result.rows)
+}
+
+// admin: the numbers on top of the admin page
+function getCounts() {
+  return db
+    .query(
+      `SELECT
+         (SELECT count(*)::int FROM users) AS "userCount",
+         (SELECT count(*)::int FROM users WHERE created_at > now() - interval '7 days') AS "newUserCount",
+         (SELECT count(*)::int FROM memories) AS "memoryCount",
+         (SELECT count(*)::int FROM friendships WHERE accepted) AS "friendshipCount"`,
+    )
+    .then((result) => result.rows[0])
 }
 
 // admin: an admin can not be deleted here
@@ -156,5 +176,6 @@ module.exports = {
   deleteAccount,
   getUserFor,
   getAllUsers,
+  getCounts,
   deleteUser,
 }
