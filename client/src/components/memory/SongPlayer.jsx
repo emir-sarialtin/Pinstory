@@ -27,7 +27,7 @@ function SongPlayer({ url, autoPlay, children }) {
 
   if (apple && song) {
     return (
-      <div className="grid gap-1">
+      <div className="grid grid-cols-1 gap-1">
         <SongRow song={song} autoPlay={autoPlay}>
           {children}
         </SongRow>

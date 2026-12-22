@@ -212,6 +212,10 @@ body:has(.mp-dialog[open]) {
   flex-direction: column;
   max-height: calc(100dvh - 2rem);
 }
+/* long song or place names should be cut, not make the form wider */
+.mp-dialog .grid > * {
+  min-width: 0;
+}
 .mp-dialog .field[aria-invalid='true'],
 .mp-map.is-invalid {
   border-color: var(--color-pin);
