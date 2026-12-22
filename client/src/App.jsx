@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Home from './pages/Home.jsx'
 import MemoriesList from './pages/MemoriesList.jsx'
+import ErrorPage from './pages/ErrorPage.jsx'
+import ErrorNote from './components/errors/ErrorNote.jsx'
+import { useOnline } from './components/errors/useOnline.js'
 import { formatDate } from './components/memory/memoryUtils.js'
 import { usePageTurn } from './components/transitions/usePageTurn.js'
 
@@ -37,6 +40,8 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const [savedText, setSavedText] = useState('')
+  const online = useOnline()
+  const [offlineClosed, setOfflineClosed] = useState(false) // the user put the "no internet" note away
 
   // /add is a small window, so the page the user came from stays open behind it.
   // the links to /add send that page as state.behind
@@ -62,6 +67,11 @@ function App() {
     closeAdd()
   }
 
+  // the next time the internet goes away the note comes back
+  useEffect(() => {
+    if (online) setOfflineClosed(false)
+  }, [online])
+
   // the "saved" message goes away by itself
   useEffect(() => {
     if (!savedText) return
@@ -86,12 +96,20 @@ function App() {
         </Route>
         <Route path="/add" element={<Navigate to="/" replace />} />
         <Route path="/year-review" element={<YearReview />} />
+        {/* every address we do not know */}
+        <Route path="*" element={<ErrorPage kind="notFound" />} />
       </Routes>
 
       {adding && (
         <Suspense fallback={null}>
           <AddMemory place={location.state?.place} onClose={closeAdd} onSaved={memorySaved} />
         </Suspense>
+      )}
+      {/* without internet nothing on the site works, so the note covers it. it leaves by itself when the internet is back */}
+      {!online && !offlineClosed && (
+        <div className="er-over is-site">
+          <ErrorNote kind="offline" onClose={() => setOfflineClosed(true)} />
+        </div>
       )}
       <p
         role="status"

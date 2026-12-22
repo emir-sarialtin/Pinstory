@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar.jsx'
+import ErrorPage from './ErrorPage.jsx'
 import { deleteUser, getAdminStats, getAdminUsers } from '../services/admin.js'
 import '../components/admin/admin.css'
 
@@ -103,20 +103,7 @@ function Admin() {
       })
   }
 
-  if (forbidden) {
-    return (
-      <div className="ad-page">
-        <Navbar />
-        <main className="ad-main">
-          <h1 className="ad-h1">Bu sayfa sadece yöneticilere açık</h1>
-          <p className="ad-lead">Hesabının yönetici yetkisi yok.</p>
-          <Link to="/" className="ad-link">
-            Haritana dön
-          </Link>
-        </main>
-      </div>
-    )
-  }
+  if (forbidden) return <ErrorPage kind="forbidden" />
 
   const text = plain(query.trim().replace(/^@+/, ''))
   const found = users?.filter((u) => plain(u.name + ' ' + u.username + ' ' + u.email).includes(text))

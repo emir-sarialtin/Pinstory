@@ -26,6 +26,8 @@ import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
 import { leaveGlobe } from '../components/memoryList/handoff.js'
 import { getMemories } from '../services/api.js'
+import ErrorNote from '../components/errors/ErrorNote.jsx'
+import { errorKind } from '../components/errors/errorTexts.js'
 import '../components/memoryMap/memoryMap.css'
 import '../components/transitions/transitions.css'
 
@@ -122,6 +124,8 @@ function Home() {
   const [memories, setMemories] = useState([])
   const [capsules, setCapsules] = useState([]) // closed time capsules, soonest first
   const [status, setStatus] = useState('loading') // loading | ready | error
+  const [problem, setProblem] = useState('server') // which error note to show
+  const [tries, setTries] = useState(0) // bump to load the memories again
   const [start, setStart] = useState(null) // where the globe looks first
   const [opened, setOpened] = useState([]) // memories of the clicked pin, the first one is shown
   const [openedCapsules, setOpenedCapsules] = useState([]) // same for the envelopes, they are not on the globe
@@ -177,11 +181,15 @@ function Home() {
         if (!newUser && !visiting.current) setStart(mainPlace(placed))
         setStatus('ready')
       })
-      .catch(() => !ignore && setStatus('error'))
+      .catch((err) => {
+        if (ignore) return
+        setProblem(errorKind(err))
+        setStatus('error')
+      })
     return () => {
       ignore = true
     }
-  }, [signedIn, demo, newUser])
+  }, [signedIn, demo, newUser, tries])
 
   // after signing up the globe turns once, stops, and then the "İlk anını iğnele" note comes
   useEffect(() => {
@@ -401,9 +409,9 @@ function Home() {
           )}
 
           {mine && status === 'error' && (
-            <p role="alert" className="absolute inset-x-4 top-20 mx-auto max-w-md rounded-md bg-card p-4 text-center">
-              Anıların yüklenemedi. Sayfayı yenileyip tekrar dene.
-            </p>
+            <div className="er-over">
+              <ErrorNote kind={problem} onRetry={() => setTries(tries + 1)} />
+            </div>
           )}
 
           {mine && firstPin && memories.length === 0 && capsules.length === 0 && (
