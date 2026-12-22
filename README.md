@@ -53,7 +53,18 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:5173. The home page shows if the server is reachable.
+Open http://localhost:5173. Register or log in to see your own globe.
+
+## Landing page and home (globe)
+
+`/` has two states on the same globe (`client/src/components/globe/AtlasGlobe.jsx`):
+
+- **Not logged in:** logo, login / register buttons, slowly spinning globe with its lower half cut off.
+- **Logged in:** the globe stops at your memories. Nearby memories share one pin, the red thread follows them in time order.
+  Zoom in (wheel, pinch or +) or click a note to open the flat map at the same place.
+
+Colors and fonts are in `client/src/index.css`. The logo is only in `client/src/components/layout/Logo.jsx`.
+The globe texture (`textures/atlas.jpg`) is drawn from Natural Earth data (public domain).
 
 ## Memory map (Anı Haritası)
 

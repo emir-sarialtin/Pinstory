@@ -1,3 +1,74 @@
 @import "tailwindcss";
 
-/* our own colors will go here later (design system) */
+/* our design system: "old atlas" colors and fonts.
+   use them as tailwind classes: bg-paper, text-ink, bg-pin, font-display ... */
+@theme static {
+  --color-paper: #f1ead6;
+  --color-card: #fffcf3;
+  --color-shallow: #bfd8d1;
+  --color-sea: #2c6a70;
+  --color-deep: #1f5259;
+  --color-ink: #20323a;
+  --color-muted: #54646a;
+  --color-pin: #c2352b;
+  --color-pin-dark: #a32a22;
+  --color-note: #f6d56b;
+  --color-brass: #c9a65a;
+  --color-edge: #7f7a62;
+
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-display: 'Young Serif', Georgia, serif;
+  --font-hand: 'Kalam', 'Segoe Print', cursive;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-pin);
+  outline-offset: 2px;
+}
+
+/* buttons: flat, 6px corners. only one red button per screen */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-pin {
+  background: var(--color-pin);
+  color: var(--color-card);
+}
+.btn-pin:hover {
+  background: var(--color-pin-dark);
+}
+.btn-card {
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.btn-card:hover {
+  background: var(--color-shallow);
+}
+
+.field {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 6px;
+  background: var(--color-paper);
+}
