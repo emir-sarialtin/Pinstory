@@ -8,6 +8,7 @@ import SocialMemoryCard from '../components/social/SocialMemoryCard.jsx'
 import { pinIcon } from '../components/memoryMap/pinIcon.js'
 import KeepSelectedVisible from '../components/memoryMap/KeepSelectedVisible.jsx'
 import { acceptFriendRequest, getUserMap, sendFriendRequest } from '../services/socialApi.js'
+import { MAP_TILES } from '../services/mapTiles.js'
 import '../components/memoryMap/memoryMap.css'
 import '../components/social/social.css'
 
@@ -108,12 +109,7 @@ function FriendMap() {
           ) : (
             <div className="sc-map-wrap">
               <MapContainer center={[38.42, 27.14]} zoom={10} className="sc-map">
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-                  url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-                  subdomains="abcd"
-                  maxZoom={19}
-                />
+                <TileLayer attribution={MAP_TILES.attribution} url={MAP_TILES.url} maxZoom={19} />
                 <FitAll memories={data.memories} />
                 <KeepSelectedVisible memory={selected} />
                 {data.memories.map((m) => (

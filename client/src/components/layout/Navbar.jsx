@@ -27,13 +27,13 @@ function Icon({ name }) {
   )
 }
 
-function Item({ to, icon, children, active }) {
+function Item({ to, icon, children }) {
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
         'flex flex-1 flex-col items-center justify-center gap-0.5 border-b-2 text-xs font-medium sm:flex-none sm:py-2.5 sm:text-base ' +
-        (isActive || active ? 'border-pin text-ink' : 'border-transparent text-muted hover:text-ink')
+        (isActive ? 'border-pin text-ink' : 'border-transparent text-muted hover:text-ink')
       }
     >
       <Icon name={icon} />
@@ -45,7 +45,6 @@ function Item({ to, icon, children, active }) {
 // thin bar on top. on phones the links move to the bottom, where the thumb is
 function Navbar() {
   const location = useLocation()
-  const { pathname } = location
   const signedIn = Boolean(localStorage.getItem('token'))
 
   return (
@@ -59,8 +58,7 @@ function Navbar() {
           aria-label="Ana menü"
           className="fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:h-auto sm:items-center sm:gap-7 sm:shadow-none"
         >
-          {/* the flat map is a closer look at the globe, so both belong to "Harita" */}
-          <Item to="/" icon="map" active={pathname === '/map'}>
+          <Item to="/" icon="map">
             Harita
           </Item>
           <Item to="/memories" icon="list">

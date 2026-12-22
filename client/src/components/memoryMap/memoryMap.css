@@ -1,39 +1,18 @@
 /* Memory map styles. Same warm paper colors as the year review;
    Emir can replace the variables with the design system (issue #2). */
 
-.mm-page {
+/* colors of the memory card and the filters */
+.mm-vars {
   --paper: #f6ecd9;
   --paper-dark: #e9d8b8;
   --ink: #3b2a1e;
   --ink-soft: #6e5643;
   --accent: #a4472c;
   --hand: 'Caveat', 'Segoe Print', cursive;
-
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
   color: var(--ink);
-  background: var(--paper);
-  font-family: Georgia, 'Times New Roman', serif;
-  animation: mm-fade 0.4s ease-out;
-}
-@keyframes mm-fade {
-  from { opacity: 0; }
 }
 
-/* ---------- header + filters ---------- */
-.mm-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1.2rem;
-  padding: 0.6rem 1rem;
-  background: var(--paper);
-  border-bottom: 1px solid #d9c3a0;
-  box-shadow: 0 2px 8px #3b2a1e22;
-  z-index: 1000; /* above leaflet panes */
-}
+/* ---------- filters ---------- */
 .mm-filters {
   display: flex;
   flex-wrap: wrap;
@@ -63,8 +42,7 @@
   align-items: center;
   gap: 0.5rem;
 }
-.mm-count button,
-.mm-link {
+.mm-count button {
   border: 0;
   background: none;
   color: var(--accent);
@@ -72,34 +50,8 @@
   cursor: pointer;
   font: inherit;
 }
-.mm-demo {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.85rem;
-}
 
-/* ---------- map ---------- */
-.mm-body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-.mm-map {
-  position: absolute;
-  inset: 0;
-  background: var(--paper-dark);
-  cursor: crosshair;
-}
-/* old-map look: only the tiles get the sepia filter, not the pins */
-.mm-map .leaflet-tile-pane {
-  filter: sepia(0.55) saturate(0.85) brightness(1.02) contrast(0.95);
-}
-.mm-map .leaflet-interactive,
-.mm-map .leaflet-marker-icon {
-  cursor: pointer;
-}
-
+/* ---------- pins ---------- */
 /* pushpin: round head + small needle, tip on the location */
 .mm-pin {
   background: none;
@@ -139,44 +91,6 @@
   50% { transform: translateY(-4px); }
 }
 
-.mm-cluster {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--paper);
-  border: 3px solid var(--accent);
-  box-shadow: 0 3px 8px #0005;
-  font-family: var(--hand);
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.mm-popup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-}
-.mm-map .leaflet-popup-content-wrapper {
-  background: var(--paper);
-  border-radius: 8px;
-}
-
-/* back to the globe, bottom left like the button on the home page */
-.mm-back {
-  position: absolute;
-  left: 1.5rem;
-  bottom: 1.5rem;
-  z-index: 900;
-  padding: 11px 18px;
-  border-radius: 6px;
-  background: var(--color-card);
-  color: var(--color-ink);
-  font: 600 16px/1.2 var(--font-sans);
-  box-shadow: 0 2px 8px #20323a40;
-}
-
 /* status messages over the map */
 .mm-status {
   position: absolute;
@@ -191,7 +105,6 @@
   font-size: 0.9rem;
   white-space: nowrap;
 }
-.mm-error { color: var(--accent); }
 
 /* ---------- side panel: card or form ---------- */
 .mm-panel {
@@ -267,29 +180,12 @@
   color: var(--pin-color);
 }
 
-.mm-button {
-  align-self: flex-start;
-  font-family: var(--hand);
-  font-size: 1.4rem;
-  padding: 0.15rem 1.1rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--paper);
-  cursor: pointer;
-  box-shadow: 0 3px 8px #0004;
-}
-
 @keyframes mm-drop {
   from { opacity: 0; transform: translateY(-30px) rotate(-8deg); }
 }
 
 /* phones: the card becomes a sheet at the bottom */
 @media (max-width: 639px) {
-  .mm-page { padding-bottom: 4rem; } /* the menu is at the bottom */
-  .mm-back { left: 1rem; bottom: 1rem; }
-  .mm-header { padding: 0.5rem 0.7rem; gap: 0.4rem 0.8rem; }
-  .mm-demo { margin-left: auto; }
   /* filters go to their own row and scroll sideways instead of stacking */
   .mm-filters { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
   .mm-filters label span { display: none; }
@@ -307,5 +203,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mm-page, .mm-card, .mm-pin.is-draft .mm-pin-head { animation: none; }
+  .mm-card, .mm-pin.is-draft .mm-pin-head { animation: none; }
 }

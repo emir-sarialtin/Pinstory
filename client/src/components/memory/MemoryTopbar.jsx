@@ -7,7 +7,7 @@ function MemoryTopbar() {
       <Link to="/" className="mc-brand">
         Pinstory
       </Link>
-      <NavLink to="/map">Harita</NavLink>
+      <NavLink to="/">Harita</NavLink>
       <NavLink to="/memories" end>
         Anılarım
       </NavLink>

@@ -9,7 +9,7 @@ function ComingSoon({ title, text }) {
       <main className="mx-auto grid max-w-xl justify-items-start gap-4 px-4 py-16">
         <h1 className="font-display text-4xl">{title}</h1>
         <p className="text-muted">{text}</p>
-        <Link to="/map" className="btn btn-card btn-line">
+        <Link to="/" className="btn btn-card btn-line">
           Haritayı aç
         </Link>
       </main>

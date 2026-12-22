@@ -4,8 +4,16 @@
 const HALF_FOV = Math.tan((25 * Math.PI) / 180)
 const DEG = Math.PI / 180
 
-// below this height we leave the globe and open the flat map
-export const MAP_ALTITUDE = 0.35
+// below this height the globe fills the screen and shows real map tiles
+export const CLOSE_ALTITUDE = 0.35
+// as close as we go, about street level
+export const MIN_ALTITUDE = 0.002
+
+// how close to look so that all of these memories fit on the screen
+export function altitudeForGroup(group) {
+  const spread = Math.max(...group.memories.map((m) => distance(group, m)))
+  return Math.min(CLOSE_ALTITUDE, Math.max(MIN_ALTITUDE, spread * 0.035))
+}
 
 // how big the globe looks (radius in px) from this altitude, and the other way around.
 // altitude is in globe radiuses, so 1 = as far as the globe's own radius
@@ -14,12 +22,6 @@ export function radiusAt(altitude, height) {
 }
 export function altitudeFor(radius, height) {
   return Math.sqrt((height / 2 / HALF_FOV / radius) ** 2 + 1) - 1
-}
-
-// leaflet zoom level that shows about the same scale as the globe does now
-export function flatZoom(altitude, height, lat) {
-  const pxPerDegree = (height / 2 / HALF_FOV / altitude) * DEG
-  return Math.round(Math.log2((pxPerDegree * Math.cos(lat * DEG) * 360) / 256))
 }
 
 // angle between two points, in degrees
@@ -59,7 +61,7 @@ export function threadBetween(groups) {
     if (a === b) continue
     // going back and forth between two places is still one line
     const key = [a.id, b.id].sort().join('-')
-    arcs.set(key, { startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng })
+    arcs.set(key, { startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng, length: distance(a, b) })
   }
   return [...arcs.values()]
 }

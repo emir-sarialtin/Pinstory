@@ -6,8 +6,6 @@ import ComingSoon from './pages/ComingSoon.jsx'
 
 // the year review pulls in three.js (big), so it is only downloaded when opened
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
-// leaflet is only needed on the map page
-const MemoryMap = lazy(() => import('./pages/MemoryMap.jsx'))
 const FriendMap = lazy(() => import('./pages/FriendMap.jsx'))
 const Friends = lazy(() => import('./pages/Friends.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
@@ -51,7 +49,8 @@ function App() {
     <Suspense fallback={null}>
       <Routes location={adding ? behind || '/' : location}>
         <Route path="/" element={<Home />} />
-        <Route path="/map" element={<MemoryMap />} />
+        {/* the globe is our only map now, old links still work */}
+        <Route path="/map" element={<Navigate to="/" replace />} />
         <Route element={<SignedIn />}>
           <Route path="/admin" element={<Admin />} />
           <Route
@@ -68,7 +67,7 @@ function App() {
 
       {adding && (
         <Suspense fallback={null}>
-          <AddMemory onClose={closeAdd} onSaved={memorySaved} />
+          <AddMemory place={location.state?.place} onClose={closeAdd} onSaved={memorySaved} />
         </Suspense>
       )}
       <p

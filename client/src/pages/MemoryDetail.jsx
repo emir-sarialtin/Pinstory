@@ -86,11 +86,7 @@ function MemoryDetail() {
               onEdit={own ? () => setEditing(true) : undefined}
               onDelete={own ? remove : undefined}
               extra={
-                <Link
-                  className="mc-link"
-                  to="/map"
-                  state={{ center: [memory.lat, memory.lng], zoom: 15, selectId: memory.id }}
-                >
+                <Link className="mc-link" to="/">
                   Haritada gör
                 </Link>
               }

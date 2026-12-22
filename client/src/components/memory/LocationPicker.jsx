@@ -3,6 +3,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 import 'leaflet/dist/leaflet.css'
 import { searchPlaces } from '../../services/places.js'
 import { pinIcon } from '../memoryMap/pinIcon.js'
+import { MAP_TILES } from '../../services/mapTiles.js'
 import '../memoryMap/memoryMap.css' // the pin is drawn there
 
 const IZMIR = [38.42, 27.14]
@@ -103,12 +104,7 @@ function LocationPicker({ id, value, onChange, name, onNameChange, emotion, inva
         zoom={value ? 13 : 10}
         className={'mp-map' + (invalid ? ' is-invalid' : '')}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          subdomains="abcd"
-          maxZoom={19}
-        />
+        <TileLayer attribution={MAP_TILES.attribution} url={MAP_TILES.url} maxZoom={19} />
         <ClickToMove onChange={onChange} />
         <FlyTo target={target} />
         {value && (

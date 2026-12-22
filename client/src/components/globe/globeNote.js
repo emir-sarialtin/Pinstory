@@ -50,8 +50,8 @@ export function createNote(group, onOpen) {
   button.insertAdjacentHTML('beforeend', TACK)
   if (more > 0) add(button, 'span', 'gn-count', String(more + 1))
 
-  // mouse: hover makes it big, click opens the map.
-  // touch: first tap makes it big, second tap opens the map
+  // mouse: hover makes it big, click opens the memory.
+  // touch: first tap makes it big, second tap opens the memory
   let wasOpen = false
   button.addEventListener('pointerdown', (e) => {
     wasOpen = e.pointerType === 'mouse' || button.classList.contains('is-open')
@@ -66,5 +66,16 @@ export function createNote(group, onOpen) {
     if (keyboard || wasOpen) onOpen(group)
     else button.focus() // safari does not focus buttons on tap
   })
+  return outer
+}
+
+// a new pin on a clicked spot, with a button that opens the "Yeni anı" window
+export function createDraft(onAdd) {
+  const outer = document.createElement('div')
+  outer.className = 'gn-spot'
+  outer.insertAdjacentHTML('beforeend', TACK)
+  const button = add(outer, 'button', 'btn btn-card gn-draft', 'Buraya anı ekle')
+  button.type = 'button'
+  button.addEventListener('click', onAdd)
   return outer
 }

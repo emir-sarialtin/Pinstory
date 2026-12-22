@@ -22,14 +22,3 @@ export function pinIcon(emotion, { active = false, draft = false } = {}) {
   }
   return cache.get(key)
 }
-
-// the circle shown instead of many pins when zoomed out
-export function clusterIcon(cluster) {
-  const count = cluster.getChildCount()
-  const size = count < 10 ? 38 : count < 50 ? 46 : 54
-  return L.divIcon({
-    className: 'mm-cluster',
-    html: '<span>' + count + '</span>',
-    iconSize: [size, size],
-  })
-}
