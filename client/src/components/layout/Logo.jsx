@@ -1,4 +1,7 @@
-// the pushpin next to the name, same drawing is used for the pins on the globe
+import logoOnLight from '../../assets/logo/logo-light-bg.svg'
+import logoOnDark from '../../assets/logo/logo-dark-bg.svg'
+
+// the pushpin drawing that is used for the pins on the cards
 export function Tack({ className }) {
   return (
     <svg viewBox="0 0 26 34" className={className} aria-hidden="true">
@@ -11,13 +14,14 @@ export function Tack({ className }) {
   )
 }
 
-function Logo() {
-  return (
-    <span className="inline-flex items-center gap-[0.3em] font-display leading-none">
-      <Tack className="h-[1.1em] w-auto" />
-      Pinstory
-    </span>
-  )
+// the logo comes in two colors: dark text for light pages, yellow text for dark pages
+// to change one of them, only the file here has to be swapped
+const FILES = { light: logoOnLight, dark: logoOnDark }
+
+// on: 'light' or 'dark', the background the logo sits on
+// the size follows the font size of the parent, like the old text logo did
+function Logo({ on = 'light' }) {
+  return <img src={FILES[on]} alt="PinStory" className="inline-block h-[2em] w-auto max-w-full" />
 }
 
 export default Logo
