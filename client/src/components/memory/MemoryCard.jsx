@@ -5,6 +5,7 @@ import EditMemory from './EditMemory.jsx'
 import EmotionAnimation from './EmotionAnimation.jsx'
 import OwnerActions from './OwnerActions.jsx'
 import SongPlayer from './SongPlayer.jsx'
+import { useCrumple } from '../transitions/useCrumple.js'
 import { currentUserId, formatDate, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
 import './memory.css'
 import './memoryCard.css'
@@ -19,6 +20,8 @@ function MemoryCard({ memory, fromCapsule, guest, onClose, onChanged, onDeleted,
   const dialog = useRef()
   const [playKey, setPlayKey] = useState(0)
   const [editing, setEditing] = useState(false)
+  // after a delete the paper is crumpled first, then onDeleted runs
+  const [crumpled, crumple] = useCrumple(onDeleted)
   const emotion = emotionOf(memory.emotion)
   const place = placeOf(memory)
   const own = isOwnMemory(memory)
@@ -45,7 +48,7 @@ function MemoryCard({ memory, fromCapsule, guest, onClose, onChanged, onDeleted,
     <>
       <dialog
         ref={dialog}
-        className={'oc-dialog' + (fromCapsule ? ' oc-from-capsule' : '')}
+        className={'oc-dialog' + (fromCapsule ? ' oc-from-capsule' : '') + (crumpled ? ' crumpled' : '')}
         aria-labelledby="oc-title"
         onCancel={(e) => {
           e.preventDefault()
@@ -98,7 +101,7 @@ function MemoryCard({ memory, fromCapsule, guest, onClose, onChanged, onDeleted,
               <OwnerActions
                 memory={memory}
                 onEdit={canChange ? () => setEditing(true) : undefined}
-                onDeleted={onDeleted}
+                onDeleted={crumple}
               />
             )}
           </article>

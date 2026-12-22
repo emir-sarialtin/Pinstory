@@ -4,13 +4,28 @@ import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react
 import Home from './pages/Home.jsx'
 import MemoriesList from './pages/MemoriesList.jsx'
 import { formatDate } from './components/memory/memoryUtils.js'
+import { usePageTurn } from './components/transitions/usePageTurn.js'
 
 // the year review pulls in three.js (big), so it is only downloaded when opened
-const YearReview = lazy(() => import('./pages/YearReview.jsx'))
-const Friends = lazy(() => import('./pages/Friends.jsx'))
-const Profile = lazy(() => import('./pages/Profile.jsx'))
+const loadYearReview = () => import('./pages/YearReview.jsx')
+const loadFriends = () => import('./pages/Friends.jsx')
+const loadProfile = () => import('./pages/Profile.jsx')
+const YearReview = lazy(loadYearReview)
+const Friends = lazy(loadFriends)
+const Profile = lazy(loadProfile)
 // the "Anı ekle" window
 const AddMemory = lazy(() => import('./components/memory/AddMemory.jsx'))
+
+// the page turn waits until the code of the next page is here, otherwise it would turn to an empty sheet
+function loadPage(path) {
+  if (path.startsWith('/friends')) return loadFriends()
+  if (path.startsWith('/profile')) return loadProfile()
+  if (path.startsWith('/year-review')) return loadYearReview()
+  return Promise.resolve()
+}
+
+// what is behind the "Anı ekle" window when it was opened with its own address
+const HOME = { pathname: '/', search: '', hash: '', state: null, key: 'home' }
 
 // all pages are listed here
 function SignedIn() {
@@ -25,6 +40,9 @@ function App() {
   // the links to /add send that page as state.behind
   const adding = location.pathname === '/add' && Boolean(localStorage.getItem('token'))
   const behind = location.state?.behind
+
+  // the page that is on the screen. it changes a moment after the address, while the sheet turns
+  const page = usePageTurn(adding ? behind || HOME : location, loadPage)
 
   function closeAdd() {
     if (behind) navigate(-1)
@@ -51,7 +69,7 @@ function App() {
 
   return (
     <Suspense fallback={null}>
-      <Routes location={adding ? behind || '/' : location}>
+      <Routes location={page}>
         <Route path="/" element={<Home />} />
         {/* the map of someone else is the same globe with other pins, so it is the same page */}
         <Route path="/u/:userId" element={<Home />} />

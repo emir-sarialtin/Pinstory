@@ -26,6 +26,7 @@ import { mainPlace } from '../components/globe/globeMath.js'
 import { leaveGlobe } from '../components/memoryList/handoff.js'
 import { getMemories } from '../services/api.js'
 import '../components/memoryMap/memoryMap.css'
+import '../components/transitions/transitions.css'
 
 // three.js is big, so the page shows up first and the globe comes right after
 const AtlasGlobe = lazy(() => import('../components/globe/AtlasGlobe.jsx'))
@@ -33,6 +34,8 @@ const AtlasGlobe = lazy(() => import('../components/globe/AtlasGlobe.jsx'))
 const FIRST_VIEW = { lat: 39, lng: 35 } // Turkey, a new user has no memories to look at
 const SPIN_TIME = 2800 // ms, how long the globe turns after signing up
 const VISIT_TIME = 2200 // ms, the turn to the map of a friend and back
+const DIVE_TIME = 750 // ms, the dive into the globe after a login (dive-in in transitions.css)
+const RISE_TIME = 700 // ms, coming back up over our own memories (dive-out)
 
 function lessMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -60,7 +63,8 @@ function Pager({ text, onStep }) {
 }
 
 // what is in front of the globe before login
-function Welcome({ onSignedIn, onRegistered }) {
+// leaving: the login was right and we are diving into the globe
+function Welcome({ leaving, onSignedIn, onRegistered }) {
   const [form, setForm] = useState(null) // null | 'login' | 'register'
 
   const register = form === 'register'
@@ -69,6 +73,7 @@ function Welcome({ onSignedIn, onRegistered }) {
     <main
       className={
         'absolute flex flex-col items-center px-4 text-center text-paper ' +
+        (leaving ? 'dive-away ' : '') +
         // the sign up form is long, so it can scroll and the logo gets smaller
         (register ? 'inset-0 gap-9 overflow-y-auto pt-[4vh] pb-8' : 'inset-x-0 top-0 gap-6 pt-[9vh]')
       }
@@ -111,6 +116,7 @@ function Home() {
   const [signedIn, setSignedIn] = useState(Boolean(localStorage.getItem('token')))
   const [newUser, setNewUser] = useState(null) // just signed up: { name, photoFailed }
   const [firstPin, setFirstPin] = useState(false) // the "İlk anını iğnele" note is open
+  const [dive, setDive] = useState(null) // after a login: 'in' = diving into the globe, 'out' = coming up in our own map
   const [demo, setDemo] = useState(false)
   const [memories, setMemories] = useState([])
   const [capsules, setCapsules] = useState([]) // closed time capsules, soonest first
@@ -182,6 +188,25 @@ function Home() {
     const timer = setTimeout(() => setFirstPin(true), calm ? 0 : SPIN_TIME)
     return () => clearTimeout(timer)
   }, [newUser])
+
+  // a correct login: the globe comes at us fast, as if we enter the mind.
+  // it gets dark around us, and we come back up over our own memories
+  function enterMind() {
+    if (lessMotion() || !globe.current) return setSignedIn(true)
+    setDive('in')
+    globe.current.dive(DIVE_TIME)
+  }
+  useEffect(() => {
+    if (!dive) return
+    const timer = setTimeout(
+      () => {
+        if (dive === 'in') setSignedIn(true)
+        setDive(dive === 'in' ? 'out' : null)
+      },
+      dive === 'in' ? DIVE_TIME : RISE_TIME,
+    )
+    return () => clearTimeout(timer)
+  }, [dive])
 
   // "/u/5" only works after login, and our own id is just our own map
   useEffect(() => {
@@ -305,9 +330,12 @@ function Home() {
         </Suspense>
       </div>
 
+      {dive && <div className={'dive-veil dive-' + dive} />}
+
       {!signedIn && (
         <Welcome
-          onSignedIn={() => setSignedIn(true)}
+          leaving={dive === 'in'}
+          onSignedIn={enterMind}
           onRegistered={(user) => {
             setNewUser(user)
             setSignedIn(true)

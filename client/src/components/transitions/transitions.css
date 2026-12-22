@@ -1,0 +1,174 @@
+/* the big movements of the site: turning pages, diving into the globe, crumpling a memory */
+
+/* ---- pages turn like the sheets of an atlas (usePageTurn.js) ----
+   the browser takes a picture of the old page (old) and shows the new one (new).
+   forward: the old sheet turns away around its left edge, the new one is under it.
+   back: the new sheet turns in from the left and lands on the old one */
+html.turn-next::view-transition,
+html.turn-back::view-transition {
+  background: #12262b;
+}
+html.turn-next::view-transition-old(root),
+html.turn-next::view-transition-new(root),
+html.turn-back::view-transition-old(root),
+html.turn-back::view-transition-new(root) {
+  mix-blend-mode: normal;
+  transform-origin: 0 50%;
+  animation: 0.5s both;
+}
+html.turn-next::view-transition-old(root) {
+  z-index: 2;
+  animation-name: sheet-away;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+}
+html.turn-next::view-transition-new(root) {
+  animation-name: sheet-under;
+  animation-timing-function: ease-in;
+}
+html.turn-back::view-transition-new(root) {
+  z-index: 2;
+  animation-name: sheet-away;
+  animation-direction: reverse;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7);
+}
+html.turn-back::view-transition-old(root) {
+  animation-name: sheet-under;
+  animation-direction: reverse;
+  animation-timing-function: ease-in;
+}
+@keyframes sheet-away {
+  from {
+    transform: perspective(5200px) rotateY(0);
+    filter: brightness(1);
+  }
+  to {
+    transform: perspective(5200px) rotateY(-90deg);
+    filter: brightness(0.5);
+  }
+}
+/* the sheet below is in the shadow of the one that turns */
+@keyframes sheet-under {
+  from {
+    filter: brightness(0.55);
+  }
+  to {
+    filter: brightness(1);
+  }
+}
+/* the navbar is not part of the sheet, it stays where it is */
+html.turn-next .nav-bar,
+html.turn-back .nav-bar {
+  view-transition-name: nav-bar;
+}
+html.turn-next .nav-links,
+html.turn-back .nav-links {
+  view-transition-name: nav-links;
+}
+::view-transition-group(nav-bar),
+::view-transition-group(nav-links) {
+  z-index: 3;
+  animation-duration: 0.2s;
+}
+
+/* ---- login: we dive into the globe (Home.jsx) ----
+   the camera does the flying (AtlasGlobe dive). this is the dark that closes around us
+   on the way in and opens again over our own memories */
+@property --dive-hole {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 130%;
+}
+.dive-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1050;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #12262b00 var(--dive-hole), #12262b calc(var(--dive-hole) + 45%));
+}
+.dive-in {
+  animation: dive-close 0.75s cubic-bezier(0.6, 0, 0.9, 0.5) both;
+}
+.dive-out {
+  animation: dive-close 0.7s ease-out reverse both;
+}
+@keyframes dive-close {
+  from {
+    --dive-hole: 130%;
+  }
+  to {
+    --dive-hole: -45%;
+  }
+}
+/* the logo and the form get out of the way */
+.dive-away {
+  pointer-events: none;
+  animation: dive-away 0.3s ease-in both;
+}
+@keyframes dive-away {
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+/* ---- a deleted memory is crumpled and thrown away (useCrumple.js) ---- */
+.crumpled .oc-close,
+.crumpled .oc-bar,
+.crumpled .em-layer {
+  visibility: hidden;
+}
+.crumpled .oc-paper {
+  /* 0.9s is CRUMPLE_TIME in useCrumple.js */
+  animation: oc-crumple 0.9s both;
+  /* towards its own middle, not towards the pin */
+  transform-origin: 50% 45%;
+  pointer-events: none;
+}
+/* the creases: light and dark sides of the folds */
+.crumpled .oc-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    conic-gradient(from 20deg at 30% 35%, #0000 0 40deg, #0003 0 95deg, #fff5 0 150deg, #0002 0 215deg, #fff4 0 280deg, #0003 0),
+    conic-gradient(from 200deg at 68% 62%, #0003 0 50deg, #fff4 0 110deg, #0002 0 170deg, #fff5 0 240deg, #0004 0 300deg, #0000 0),
+    linear-gradient(115deg, #0000 48%, #0003 50%, #fff4 52%, #0000 54%);
+  animation: oc-creases 0.9s both;
+}
+@keyframes oc-creases {
+  from {
+    opacity: 0;
+  }
+  45%,
+  to {
+    opacity: 1;
+  }
+}
+/* first the paper is squeezed into a ball (the corners move in), then the ball falls down */
+@keyframes oc-crumple {
+  from {
+    clip-path: polygon(0 0, 25% 0, 50% 0, 75% 0, 100% 0, 100% 25%, 100% 50%, 100% 75%, 100% 100%, 75% 100%, 50% 100%, 25% 100%, 0 100%, 0 75%, 0 50%, 0 25%);
+    transform: rotate(-1.2deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 1);
+  }
+  22% {
+    clip-path: polygon(9% 6%, 27% 2%, 48% 9%, 72% 3%, 92% 8%, 96% 27%, 92% 50%, 97% 72%, 90% 93%, 73% 96%, 52% 89%, 28% 97%, 8% 91%, 4% 73%, 7% 49%, 3% 26%);
+    transform: rotate(3deg) scale(0.86, 0.8);
+  }
+  42% {
+    clip-path: polygon(22% 18%, 34% 12%, 50% 21%, 66% 13%, 80% 21%, 85% 34%, 81% 50%, 86% 66%, 78% 82%, 66% 86%, 51% 78%, 35% 87%, 21% 79%, 15% 65%, 19% 50%, 14% 35%);
+    transform: rotate(-5deg) scale(0.62, 0.5);
+  }
+  60% {
+    clip-path: polygon(30% 27%, 38% 22%, 50% 28%, 61% 23%, 71% 29%, 75% 39%, 73% 50%, 76% 61%, 70% 72%, 61% 76%, 50% 71%, 39% 77%, 29% 71%, 25% 60%, 27% 50%, 24% 39%);
+    transform: rotate(8deg) scale(0.5, 0.36);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  to {
+    clip-path: polygon(30% 27%, 38% 22%, 50% 28%, 61% 23%, 71% 29%, 75% 39%, 73% 50%, 76% 61%, 70% 72%, 61% 76%, 50% 71%, 39% 77%, 29% 71%, 25% 60%, 27% 50%, 24% 39%);
+    transform: translateY(70vh) rotate(150deg) scale(0.42, 0.3);
+    opacity: 0;
+  }
+}

@@ -53,7 +53,7 @@ function Navbar({ onList }) {
   const signedIn = Boolean(localStorage.getItem('token'))
 
   return (
-    <header className="relative z-[1100] flex h-14 shrink-0 items-center justify-between bg-card px-4 font-sans text-ink shadow-md sm:h-16 sm:px-6">
+    <header className="nav-bar relative z-[1100] flex h-14 shrink-0 items-center justify-between bg-card px-4 font-sans text-ink shadow-md sm:h-16 sm:px-6">
       <Link to="/" className="text-2xl" aria-label="Pinstory ana sayfa">
         <Logo />
       </Link>
@@ -62,7 +62,7 @@ function Navbar({ onList }) {
         <>
           <nav
             aria-label="Ana menü"
-            className="fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:mr-2 sm:ml-auto sm:h-auto sm:items-center sm:gap-4 sm:shadow-none md:gap-7"
+            className="nav-links fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:mr-2 sm:ml-auto sm:h-auto sm:items-center sm:gap-4 sm:shadow-none md:gap-7"
           >
             <Item to="/" icon="map">
               Harita
