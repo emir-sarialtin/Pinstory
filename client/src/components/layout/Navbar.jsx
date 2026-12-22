@@ -33,6 +33,7 @@ function Item({ to, icon, onClick, children }) {
   return (
     <NavLink
       to={to}
+      end
       onClick={onClick}
       className={({ isActive }) =>
         'flex flex-1 flex-col items-center justify-center gap-0.5 border-b-2 text-xs font-medium sm:flex-none sm:py-2.5 sm:text-base ' +

@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS maps (
   id         SERIAL PRIMARY KEY,
   owner_id   INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title      VARCHAR(80) NOT NULL,
-  privacy    VARCHAR(10) NOT NULL DEFAULT 'private', -- 'public' | 'friends' | 'private'
+  privacy    VARCHAR(10) NOT NULL DEFAULT 'private', -- 'public' | 'friends' (changed at the end of this file)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -99,4 +99,8 @@ CREATE TABLE IF NOT EXISTS notifications (
  UNIQUE(user_id,memory_id)
 );
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+-- profile page: background colour, and maps are only 'public' or 'friends' now
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_color varchar(20);
+UPDATE maps SET privacy = 'friends' WHERE privacy = 'private';
+ALTER TABLE maps ALTER COLUMN privacy SET DEFAULT 'friends';
 COMMIT;

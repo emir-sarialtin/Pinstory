@@ -92,6 +92,8 @@ export async function profileData() {
     profile: { ...profile, mapPrivacy: map.privacy },
     // capsules from friends are on the own map too, but their privacy is not ours to change
     memories: own.filter((m) => !m.locked && m.ownerId === profile.id).map(decorate),
+    // closed time capsules, the ones that open first come first
+    capsules: own.filter((m) => m.locked).sort((a, b) => a.daysLeft - b.daysLeft),
     requests: rows
       .filter((r) => r.kind === 'shared' && !r.approved && r.memory.ownerId === profile.id)
       .map((r) => ({

@@ -1,17 +1,14 @@
 const bcrypt = require('bcryptjs')
 const auth = require('../middleware/auth')
 const users = require('../models/userModel')
-const { check, str } = require('../utils')
+const { check, str, username: validName, password: validPassword } = require('../utils')
 
 // POST /api/auth/register { username, email, password, name, bio }
 async function register(req, res) {
   const { username, email, password, name, bio } = req.body || {}
-  check(
-    /^[\p{L}\p{N}_.-]{3,40}$/u.test(str(username, 40, true)) &&
-      /^\S+@[^@\s]+\.[^@\s]+$/.test(str(email, 120, true)),
-  )
-  // bcrypt only reads the first 72 bytes of a password
-  check(typeof password === 'string' && password.length >= 8 && Buffer.byteLength(password) <= 72)
+  validName(username)
+  check(/^\S+@[^@\s]+\.[^@\s]+$/.test(str(email, 120, true)))
+  validPassword(password)
 
   // the password itself is never saved, only its hash
   const passwordHash = await bcrypt.hash(password, 12)

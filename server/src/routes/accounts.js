@@ -24,6 +24,10 @@ router.post('/photos', onePhoto, photos.upload)
 
 router.get('/profile', users.getProfile)
 router.patch('/profile', users.updateProfile)
+// both ask for the current password, so they get a limit against guessing too
+const fewTries = rateLimit({ windowMs: 900000, limit: 15 })
+router.put('/profile/password', fewTries, users.changePassword)
+router.delete('/profile', fewTries, users.deleteAccount)
 router.get('/users', users.findUsers)
 router.get('/users/:id', users.getUser)
 

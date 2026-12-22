@@ -1,16 +1,30 @@
 const db = require('../config/db')
+const { TODAY } = require('../utils')
 
 // the columns of a user that other people may see
-const PROFILE = 'id,username,COALESCE(display_name,username) AS name,bio,avatar_url AS "avatarKey"'
+const PROFILE =
+  'id,username,COALESCE(display_name,username) AS name,bio,avatar_url AS "avatarKey",profile_color AS color'
+
+// the first (and only) map of a user decides who can see the profile and the map
+const MAP_PRIVACY = '(SELECT privacy FROM maps WHERE owner_id=users.id ORDER BY id LIMIT 1) AS "mapPrivacy"'
 
 // "Işıl", "ışıl" and "isil" should all find the same person
 const plain = (sql) => `lower(translate(${sql}, 'ıIİğĞşŞçÇöÖüÜ', 'iiiggssccoouu'))`
 
-// search by username or name, names that start with the text come first
+// $1 is the viewer: are they an accepted friend of this user?
+const IS_FRIEND = `EXISTS(SELECT 1 FROM friendships f WHERE f.accepted
+  AND ((f.sender=$1 AND f.recipient=users.id) OR (f.recipient=$1 AND f.sender=users.id)))`
+// a private profile is only for friends, a public one for everyone
+const CAN_SEE = `(users.id=$1 OR ${IS_FRIEND}
+  OR EXISTS(SELECT 1 FROM maps WHERE owner_id=users.id AND privacy='public'))`
+
+// search by username or name, names that start with the text come first.
+// everyone can be found, but the bio of a private profile is only sent to friends
 function searchUsers(userId, text) {
   return db
     .query(
-      `SELECT id, username, COALESCE(display_name, username) AS name, bio, avatar_url AS "avatarKey"
+      `SELECT id, username, COALESCE(display_name, username) AS name, avatar_url AS "avatarKey",
+              CASE WHEN ${CAN_SEE} THEN bio END AS bio
        FROM users
        WHERE id <> $1
          AND (strpos(${plain('username')}, ${plain('$2::text')}) > 0
@@ -48,29 +62,60 @@ function getUserByEmail(email) {
 
 function getProfile(userId) {
   return db
-    .query('SELECT ' + PROFILE + ' FROM users WHERE id=$1', [userId])
+    .query('SELECT ' + PROFILE + ',' + MAP_PRIVACY + ' FROM users WHERE id=$1', [userId])
     .then((result) => result.rows[0])
 }
 
-// name stays as it is when it is null
-function updateProfile(userId, { bio, avatarKey, name }) {
+// the numbers under the profile photo. time capsules that are still closed do not count
+function getStats(userId) {
+  const mine = `FROM memories WHERE owner_id=$1 AND (opens_on IS NULL OR (opens_on<=${TODAY} AND owner_opened))`
   return db
     .query(
-      'UPDATE users SET bio=$2,avatar_url=$3,display_name=COALESCE($4,display_name) WHERE id=$1 RETURNING ' +
-        PROFILE,
-      [userId, bio, avatarKey, name],
+      `SELECT
+         (SELECT count(*)::int ${mine}) AS "memoryCount",
+         (SELECT count(DISTINCT city)::int ${mine}) AS "cityCount",
+         (SELECT emotion ${mine} AND emotion IS NOT NULL GROUP BY emotion ORDER BY count(*) DESC, emotion LIMIT 1) AS "topEmotion",
+         (SELECT count(*)::int FROM friendships WHERE accepted AND $1 IN (sender,recipient)) AS "friendCount"`,
+      [userId],
     )
     .then((result) => result.rows[0])
 }
 
-// profile of someone else, with the privacy of their map
-function getUserWithMapPrivacy(userId) {
+// name and username stay as they are when they are null
+function updateProfile(userId, { bio, avatarKey, name, username, color }) {
   return db
     .query(
-      'SELECT ' +
-        PROFILE +
-        ',(SELECT privacy FROM maps WHERE owner_id=users.id ORDER BY id LIMIT 1) AS "mapPrivacy" FROM users WHERE id=$1',
-      [userId],
+      `UPDATE users SET bio=$2,avatar_url=$3,display_name=COALESCE($4,display_name),
+         username=COALESCE($5,username),profile_color=$6 WHERE id=$1 RETURNING ` + PROFILE,
+      [userId, bio, avatarKey, name, username, color],
+    )
+    .then((result) => result.rows[0])
+}
+
+// the password hash is only read to compare it with what the user typed
+function getPasswordHash(userId) {
+  return db
+    .query('SELECT password_hash FROM users WHERE id=$1', [userId])
+    .then((result) => result.rows[0]?.password_hash)
+}
+
+function setPasswordHash(userId, passwordHash) {
+  return db.query('UPDATE users SET password_hash=$2 WHERE id=$1', [userId, passwordHash])
+}
+
+// the user deletes their own account. the database deletes the rest with it (ON DELETE CASCADE):
+// their map, memories, the capsules they sent, friendships and notifications.
+// a capsule that a friend sent to them goes back to that friend (recipient_id becomes null)
+function deleteAccount(userId) {
+  return db.query('DELETE FROM users WHERE id=$1', [userId])
+}
+
+// profile of someone else. $1 is the viewer, isFriend and mapPrivacy say what they may see
+function getUserFor(viewerId, userId) {
+  return db
+    .query(
+      `SELECT ${PROFILE},${MAP_PRIVACY},${IS_FRIEND} AS "isFriend" FROM users WHERE $1::int IS NOT NULL AND id=$2`,
+      [viewerId, userId],
     )
     .then((result) => result.rows[0])
 }
@@ -93,8 +138,12 @@ module.exports = {
   createUser,
   getUserByEmail,
   getProfile,
+  getStats,
   updateProfile,
-  getUserWithMapPrivacy,
+  getPasswordHash,
+  setPasswordHash,
+  deleteAccount,
+  getUserFor,
   getAllUsers,
   deleteUser,
 }
