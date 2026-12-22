@@ -66,11 +66,23 @@ test('Pinstory API', async (t) => {
     assert.equal(account.role, 'user')
     await call(null, 'GET', 'memories', 401)
     await call(null, 'POST', 'auth/login', 200, user)
-    await call(null, 'POST', 'auth/register', 409, user)
+    const taken = async (change) =>
+      (await call(null, 'POST', 'auth/register', 409, { ...user, ...change })).field
+    assert.equal(await taken({ email: 'new@example.org', username: 'DENIZ' }), 'username')
+    assert.equal(await taken({ username: 'someone', email: 'Deniz@example.org' }), 'email')
     await call(a, 'GET', 'admin/users', 403)
     await call(a, 'PATCH', 'profile', 200, { bio: 'Hello', name: 'Kuzey' })
     assert.equal((await call(b, 'GET', 'users/1')).bio, 'Hello')
     assert.equal((await call(b, 'GET', 'users?q=kuzey'))[0].name, 'Kuzey')
+  })
+  await t.test('name and bio can be sent while signing up', async () => {
+    const ada = { ...user, username: 'ada', email: 'ada@example.org', name: ' Ada Yılmaz ', bio: 'Merhaba' }
+    await call(null, 'POST', 'auth/register', 400, { ...ada, name: 'x'.repeat(41) })
+    const { token } = await call(null, 'POST', 'auth/register', 201, ada)
+    const profile = await call(token, 'GET', 'profile')
+    assert.deepEqual([profile.username, profile.name, profile.bio], ['ada', 'Ada Yılmaz', 'Merhaba'])
+    // without a name the username is shown
+    assert.equal((await call(b, 'GET', 'profile')).name, 'burcu')
   })
   await t.test('friend approval and map privacy', async () => {
     const memory = await call(a, 'POST', 'memories', 201, pin)

@@ -46,6 +46,7 @@ app.use((err, req, res, next) => {
               : err.type
                 ? 'Invalid request'
                 : err.message,
+      field: err.field, // only for a taken username or email
     })
 })
 // only start with an up to date database. if that fails Render keeps the old version running
