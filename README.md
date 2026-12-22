@@ -89,6 +89,7 @@ The close view of the globe, the small map in the form and the friends' maps all
 - Songs are searched by name with Apple's iTunes Search API (no key, about 20 searches per minute, `client/src/services/songs.js`).
   We save the store link in `musicUrl` and ask for the ~30 second preview again when a memory is opened. YouTube and Spotify links can still be pasted.
 - An opened memory is `MemoryCard` (used on the globe and in the list), its emotion animations are in `EmotionAnimation` and `emotion.css`.
+- The owner can edit and delete a memory on its card. Editing uses the same window as "Anı ekle", deleting asks once more.
 - Emotion animations play once when a card opens, then only a light part keeps moving: mutluluk = sun and confetti, hüzün = rain on a window, aşk = a red thread draws a heart, nostalji = old film, heyecan = sparks, huzur = water rings. CSS only, off with reduced motion. The form shows the same animation in a small size.
 
 ## Friends, profile and shared memories

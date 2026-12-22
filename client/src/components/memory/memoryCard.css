@@ -131,6 +131,29 @@ body:has(.oc-dialog[open]) {
   color: var(--color-ink); /* grey is hard to read on yellow */
 }
 
+/* edit and delete, quiet on purpose */
+.oc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  margin: 10px 0 -12px;
+  font: 600 15px/1.4 var(--font-sans);
+}
+.oc-actions button {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.oc-actions .oc-delete {
+  color: #98231b;
+}
+.oc-ask {
+  flex-basis: 100%;
+  padding-top: 8px;
+}
+
 .oc-close {
   position: fixed;
   top: 12px;

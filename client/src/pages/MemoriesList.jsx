@@ -114,6 +114,16 @@ function MemoriesList() {
     setAdded(null)
   }, [added])
 
+  // the open memory was edited or deleted on its card
+  function memoryChanged(saved) {
+    setMemories((all) => newestFirst(all.map((m) => (m.id === saved.id ? saved : m))))
+    setOpened(saved)
+  }
+  function memoryDeleted(id) {
+    setMemories((all) => all.filter((m) => m.id !== id))
+    setOpened(null)
+  }
+
   const land = useCallback(() => setFlight('landing'), [])
   const endFlight = useCallback(() => setFlight('done'), [])
 
@@ -196,7 +206,14 @@ function MemoriesList() {
         <SynapseFlight globe={arrival.globe} nodes={layout.nodes} listRef={list} onLand={land} onEnd={endFlight} />
       )}
 
-      {opened && <MemoryCard memory={opened} onClose={() => setOpened(null)} />}
+      {opened && (
+        <MemoryCard
+          memory={opened}
+          onClose={() => setOpened(null)}
+          onChanged={memoryChanged}
+          onDeleted={memoryDeleted}
+        />
+      )}
     </div>
   )
 }

@@ -110,6 +110,17 @@ function Home() {
     if (status === 'ready') leaveGlobe({ memories, globe: globe.current?.takePicture() })
   }
 
+  // the open memory was edited or deleted on its card
+  function memoryChanged(saved) {
+    const swap = (list) => list.map((m) => (m.id === saved.id ? saved : m))
+    setMemories(swap)
+    setOpened(swap)
+  }
+  function memoryDeleted(id) {
+    setMemories((list) => list.filter((m) => m.id !== id))
+    closeMemory()
+  }
+
   // next / previous memory of the same pin
   function show(step) {
     setOpened(([...list]) => {
@@ -220,7 +231,13 @@ function Home() {
 
           {opened.length > 0 && (
             // the key starts the animation again for the next memory
-            <MemoryCard key={opened[0].id} memory={opened[0]} onClose={closeMemory}>
+            <MemoryCard
+              key={opened[0].id}
+              memory={opened[0]}
+              onClose={closeMemory}
+              onChanged={memoryChanged}
+              onDeleted={memoryDeleted}
+            >
               {opened.length > 1 && (
                 <div className="oc-pager">
                   <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(-1)}>
