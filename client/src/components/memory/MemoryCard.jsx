@@ -1,40 +1,8 @@
 import { useState } from 'react'
 import { emotionOf } from '../yearReview/emotions.js'
-import { spotifyPath, youtubeId } from '../yearReview/music.js'
 import EmotionAnimation from './EmotionAnimation.jsx'
+import SongPlayer from './SongPlayer.jsx'
 import { PRIVACY, formatDate, placeOf, tagLabel } from './memoryUtils.js'
-
-function MusicEmbed({ url }) {
-  const yt = youtubeId(url)
-  if (yt) {
-    return (
-      <iframe
-        className="mc-music mc-music-yt"
-        src={'https://www.youtube-nocookie.com/embed/' + yt}
-        title="Anının şarkısı"
-        allow="encrypted-media; picture-in-picture"
-        loading="lazy"
-      />
-    )
-  }
-  const sp = spotifyPath(url)
-  if (sp) {
-    return (
-      <iframe
-        className="mc-music mc-music-sp"
-        src={'https://open.spotify.com/embed/' + sp}
-        title="Anının şarkısı"
-        allow="encrypted-media"
-        loading="lazy"
-      />
-    )
-  }
-  return (
-    <a className="mc-link" href={url} target="_blank" rel="noreferrer noopener">
-      ♪ Şarkıyı aç
-    </a>
-  )
-}
 
 // the polaroid / sticky-note card of one memory (issue #3).
 // Used in the map panel, the detail page and anywhere a memory is opened.
@@ -91,7 +59,7 @@ function MemoryCard({ memory, onClose, onEdit, onDelete, extra, compactMusic = f
 
       {memory.musicUrl &&
         (showMusic ? (
-          <MusicEmbed url={memory.musicUrl} />
+          <SongPlayer url={memory.musicUrl} autoPlay />
         ) : (
           <button type="button" className="mc-link" onClick={() => setShowMusic(true)}>
             ♪ Anının şarkısını göster

@@ -83,6 +83,8 @@ Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample da
 - "Anı ekle" (`/add`) opens a small window over the current screen. Title, date and place are required; text, photo, song link,
   emotion animation, people, tags and privacy are optional. Clicking the map opens the same window with the pin already placed.
 - The place can be searched by name (OpenStreetMap Nominatim, only when "Bul" is pressed) or picked on the small map.
+- Songs are searched by name with Apple's iTunes Search API (no key, about 20 searches per minute, `client/src/services/songs.js`).
+  We save the store link in `musicUrl` and ask for the ~30 second preview again when a memory is opened. YouTube and Spotify links can still be pasted.
 - The emotion animations are temporary. The preview and the card both use `EmotionAnimation.jsx`, so new ones only have to replace that file.
 - The card and list pages (`MemoryCard`, `MemoryDetail`, `MemoriesList`) are in the code but not routed yet, their design is still being decided.
 - Emotion animations play when a card opens (click the emotion to replay): nostalji = sepia photo that gets its colors back, mutluluk = confetti, hüzün = rain, aşk = hearts, heyecan = sparkles, huzur = leaves. CSS only, off with reduced motion. See `client/src/components/memory/`.

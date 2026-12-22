@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from 'react'
-import { spotifyPath, youtubeId } from '../yearReview/music.js'
+import { appleSong, spotifyPath, youtubeId } from '../yearReview/music.js'
 import ChipInput from './ChipInput.jsx'
 import EmotionPicker from './EmotionPicker.jsx'
 import LocationPicker from './LocationPicker.jsx'
+import SongPicker from './SongPicker.jsx'
 import { PRIVACY, SUGGESTED_TAGS, normalizeTag, tagLabel, today } from './memoryUtils.js'
 
 const MAX_PHOTO = 5 * 1024 * 1024
@@ -16,6 +17,7 @@ function fullLink(text) {
 
 function musicKind(url) {
   if (!url) return null
+  if (appleSong(url)) return 'iTunes'
   if (youtubeId(url)) return 'YouTube'
   if (spotifyPath(url)) return 'Spotify'
   return 'invalid'
@@ -109,7 +111,7 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
     if (!date) found.date = 'Anının tarihini seç.'
     else if (date > today()) found.date = 'Anı tarihi gelecekte olamaz.'
     if (!place) found.place = 'Haritada anının yerini seç.'
-    if (music === 'invalid') found.music = 'Bir YouTube ya da Spotify bağlantısı yapıştır.'
+    if (music === 'invalid') found.music = 'Bul’a basıp listeden bir şarkı seç ya da kutuyu boşalt.'
     setProblems(found)
 
     const first = ['title', 'date', 'place', 'music'].find((name) => found[name])
@@ -251,27 +253,18 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
 
         <div className="grid gap-1">
           <Label htmlFor={field('music')}>Müzik</Label>
-          <input
+          <SongPicker
             id={field('music')}
-            className="field"
-            inputMode="url"
             value={musicUrl}
-            onChange={(e) => {
-              setMusicUrl(e.target.value)
+            onChange={(text) => {
+              setMusicUrl(text)
               clear('music')
+              onDirty?.()
             }}
-            placeholder="YouTube ya da Spotify bağlantısı"
-            maxLength={2000}
-            autoComplete="off"
-            aria-invalid={Boolean(problems.music)}
-            aria-describedby={field('music-hint')}
+            kind={music}
+            invalid={Boolean(problems.music)}
           />
-          <div id={field('music-hint')}>
-            <Problem>{problems.music}</Problem>
-            {music && music !== 'invalid' && (
-              <p className="text-sm text-muted">{music} bağlantısı tanındı.</p>
-            )}
-          </div>
+          <Problem>{problems.music}</Problem>
         </div>
 
         <fieldset className="grid gap-1">
