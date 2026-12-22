@@ -348,7 +348,26 @@ test('Pinstory API', async (t) => {
     assert.equal((await call(d, 'GET', 'profile')).mapPrivacy, 'friends')
   })
   await t.test('admin removal invalidates login', async () => {
+    await call(b, 'GET', 'admin/stats', 403)
     await db.query("UPDATE users SET role='admin' WHERE id=1")
+    // the admin sees numbers and accounts, but nothing that is written in a memory
+    const stats = await call(a, 'GET', 'admin/stats')
+    const list = await call(a, 'GET', 'admin/users')
+    assert.equal(stats.userCount, list.length)
+    assert.equal(
+      stats.memoryCount,
+      list.reduce((sum, u) => sum + u.memoryCount, 0),
+    )
+    assert.deepEqual(Object.keys(list[0]).sort(), [
+      'avatarUrl',
+      'createdAt',
+      'email',
+      'id',
+      'memoryCount',
+      'name',
+      'role',
+      'username',
+    ])
     await call(a, 'DELETE', 'admin/users/2', 204)
     await call(b, 'GET', 'profile', 401)
   })

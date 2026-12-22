@@ -1,4 +1,3 @@
-import { Admin } from './pages/Account.jsx'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Home from './pages/Home.jsx'
@@ -9,6 +8,7 @@ import { formatDate } from './components/memory/memoryUtils.js'
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
 const Friends = lazy(() => import('./pages/Friends.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
+const Admin = lazy(() => import('./pages/Admin.jsx'))
 // the "Anı ekle" window
 const AddMemory = lazy(() => import('./components/memory/AddMemory.jsx'))
 

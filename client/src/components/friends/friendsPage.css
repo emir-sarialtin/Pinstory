@@ -1,0 +1,261 @@
+/* the friends page: people are pinned polaroids on the paper */
+.fp-page {
+  min-height: 100dvh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+.fp-main {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: min(58rem, 100%);
+  margin: 0 auto;
+  padding: 28px 16px 104px; /* the menu is at the bottom on phones */
+}
+.fp-h1 {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+.fp-lead {
+  margin-top: 4px;
+  color: var(--color-muted);
+}
+.fp-h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid #20323a26;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+}
+.fp-count {
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.fp-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 26rem;
+  font-weight: 600;
+}
+.fp-search .field {
+  background: var(--color-card);
+  font-weight: 400;
+}
+.fp-empty {
+  padding-top: 16px;
+  color: var(--color-muted);
+}
+.fp-problem {
+  color: var(--color-pin-dark);
+  font-weight: 600;
+}
+
+.fp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 36px 20px;
+  padding-top: 30px;
+}
+.fp-grid:empty {
+  display: none;
+}
+.fp-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  animation: fp-pin 0.35s ease-out backwards;
+}
+/* they are pinned one after the other */
+.fp-person:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.fp-person:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.fp-person:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.fp-person:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+@keyframes fp-pin {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(1.04);
+  }
+}
+.fp-holder {
+  position: relative;
+  width: min(100%, 172px);
+}
+.fp-tack {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  z-index: 1;
+  width: 22px;
+  margin-left: -11px;
+  filter: drop-shadow(0 2px 2px #20323a55);
+  pointer-events: none;
+}
+.fp-polaroid {
+  display: block;
+  padding: 9px 9px 0;
+  border-radius: 2px;
+  background: #fbf6e9;
+  box-shadow:
+    0 2px 4px #20323a33,
+    0 8px 18px #20323a33;
+  transform: rotate(var(--fp-tilt, -2deg));
+  transition: transform 0.18s ease-out;
+}
+/* no two neighbours hang the same way */
+.fp-person:nth-child(3n + 2) .fp-polaroid {
+  --fp-tilt: 1.6deg;
+}
+.fp-person:nth-child(3n) .fp-polaroid {
+  --fp-tilt: -0.8deg;
+}
+.fp-polaroid:hover,
+.fp-polaroid:focus-visible {
+  transform: rotate(0deg) scale(1.04);
+}
+.fp-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--color-shallow);
+}
+.fp-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fp-letter {
+  color: var(--color-deep);
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+}
+/* the name is written on the white edge under the photo */
+.fp-name {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 4px 2px 6px;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+/* small yellow paper on the corner of a request */
+.fp-note {
+  position: absolute;
+  top: 18px;
+  right: -22px;
+  z-index: 2;
+  max-width: 96px;
+  padding: 6px 8px;
+  background: var(--color-note);
+  box-shadow: 0 2px 5px #20323a40;
+  font-family: var(--font-hand);
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  transform: rotate(5deg);
+  pointer-events: none;
+}
+.fp-username {
+  max-width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+}
+.fp-hint {
+  width: 100%;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+.fp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-sea);
+  border-radius: 6px;
+  color: var(--color-deep);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fp-button:hover {
+  background: var(--color-shallow);
+}
+.fp-button.is-full {
+  background: var(--color-sea);
+  color: var(--color-card);
+}
+.fp-button.is-full:hover {
+  background: var(--color-deep);
+}
+.fp-quiet {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--color-sea);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fp-quiet:hover {
+  background: var(--color-card);
+}
+.fp-quiet.is-danger {
+  color: var(--color-pin-dark);
+}
+.fp-button:disabled,
+.fp-quiet:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
+  .fp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 14px;
+  }
+  .fp-note {
+    right: -10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-person {
+    animation: none;
+  }
+  .fp-polaroid {
+    transition: none;
+  }
+}

@@ -83,12 +83,20 @@ async function getUser(req, res) {
 
 // GET /api/admin/users (admin only)
 async function getAllUsers(req, res) {
-  res.json(await users.getAllUsers())
+  const rows = await users.getAllUsers()
+  res.json(await Promise.all(rows.map(toUserJson)))
+}
+
+// GET /api/admin/stats (admin only) -> how many users, memories and friendships there are
+async function getAdminStats(req, res) {
+  res.json(await users.getCounts())
 }
 
 // DELETE /api/admin/users/:id (admin only)
 async function deleteUser(req, res) {
-  found(await users.deleteUser(id(req.params.id)))
+  const userId = id(req.params.id)
+  found(await users.deleteUser(userId))
+  await photos.removeAll(userId)
   res.sendStatus(204)
 }
 
@@ -101,5 +109,6 @@ module.exports = {
   deleteAccount,
   getUser,
   getAllUsers,
+  getAdminStats,
   deleteUser,
 }
