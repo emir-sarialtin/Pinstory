@@ -37,7 +37,10 @@ function Item({ to, icon, onClick, children }) {
       onClick={onClick}
       className={({ isActive }) =>
         'flex flex-1 flex-col items-center justify-center gap-0.5 border-b-2 text-xs font-medium sm:flex-none sm:py-2.5 sm:text-base ' +
-        (isActive ? 'border-pin text-ink' : 'border-transparent text-muted hover:text-ink')
+        // the phone bar is light, the top bar is dark, so the colors change at sm
+        (isActive
+          ? 'border-pin text-ink sm:border-note sm:text-card'
+          : 'border-transparent text-muted hover:text-ink sm:text-shallow sm:hover:text-card')
       }
     >
       <Icon name={icon} />
@@ -46,23 +49,23 @@ function Item({ to, icon, onClick, children }) {
   )
 }
 
-// thin bar on top. on phones the links move to the bottom, where the thumb is
+// thin dark bar on top, the logo is made for this color. on phones the links move to the bottom, where the thumb is
 // onList: called right before the list page opens
 function Navbar({ onList }) {
   const location = useLocation()
   const signedIn = Boolean(localStorage.getItem('token'))
 
   return (
-    <header className="nav-bar relative z-[1100] flex h-14 shrink-0 items-center justify-between bg-card px-4 font-sans text-ink shadow-md sm:h-16 sm:px-6">
+    <header className="nav-bar relative z-[1100] flex h-14 shrink-0 items-center justify-between bg-deep px-4 font-sans text-ink shadow-md sm:h-16 sm:px-6">
       <Link to="/" className="text-2xl" aria-label="Pinstory ana sayfa">
-        <Logo />
+        <Logo on="dark" />
       </Link>
 
       {signedIn ? (
         <>
           <nav
             aria-label="Ana menü"
-            className="nav-links fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:mr-2 sm:ml-auto sm:h-auto sm:items-center sm:gap-4 sm:shadow-none md:gap-7"
+            className="nav-links fixed inset-x-0 bottom-0 flex h-16 bg-card shadow-[0_-2px_10px_#20323a26] sm:static sm:mr-2 sm:ml-auto sm:h-auto sm:items-center sm:gap-4 sm:bg-transparent sm:shadow-none md:gap-7"
           >
             <Item to="/" icon="map">
               Harita
@@ -88,7 +91,7 @@ function Navbar({ onList }) {
           <NavTools />
         </>
       ) : (
-        <Link to="/" className="font-semibold text-sea underline underline-offset-4">
+        <Link to="/" className="font-semibold text-note underline underline-offset-4">
           Giriş yap
         </Link>
       )}

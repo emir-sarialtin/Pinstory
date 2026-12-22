@@ -22,8 +22,8 @@ function ToolButton({ label, open, onClick, buttonRef, children }) {
       ref={buttonRef}
       type="button"
       className={
-        'relative grid h-11 w-11 cursor-pointer place-items-center rounded-md hover:text-ink ' +
-        (open ? 'bg-paper text-ink' : 'text-muted')
+        'relative grid h-11 w-11 cursor-pointer place-items-center rounded-md ' +
+        (open ? 'bg-paper text-ink' : 'text-shallow hover:text-card')
       }
       aria-label={label}
       aria-expanded={open}

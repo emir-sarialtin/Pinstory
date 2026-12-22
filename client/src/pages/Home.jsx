@@ -80,7 +80,7 @@ function Welcome({ leaving, onSignedIn, onRegistered }) {
       }
     >
       <h1 className={register ? 'text-4xl sm:text-5xl' : 'text-6xl sm:text-8xl'}>
-        <Logo />
+        <Logo on="dark" />
       </h1>
       {register && (
         <RegisterForm
