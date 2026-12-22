@@ -14,6 +14,8 @@ const EMOTION_LABELS = {
   ask: 'Aşk',
   heyecan: 'Heyecan',
   huzur: 'Huzur',
+  gurur: 'Gurur',
+  korku: 'Korku',
 }
 
 // max memories shown in one review, so it does not get too long
@@ -41,6 +43,8 @@ const EMOTION_CAPTIONS = {
   ask: ['Kalbin biraz hızlı attı.', 'Bazı anlar sadece ikimize ait.', 'Bu yerin artık başka bir anlamı var.'],
   heyecan: ['Kalbin yerinden çıkacak gibiydi!', 'Yeni bir şey, yeni bir sen.', 'O günün heyecanı hâlâ aklında.'],
   huzur: ['Durdun, nefes aldın, an tamamdı.', 'Bazen en güzeli hiçbir şey yapmamak.', 'Sessiz, sakin ve tam olması gerektiği gibi.'],
+  gurur: ['Emeğinin karşılığını aldığın gün.', 'Başardın, ve bunu herkes gördü.', 'Bu anı hak ettin.'],
+  korku: ['Dizlerin titredi, ama oradaydın.', 'Korktun, yine de geri dönmedin.', 'Bazı anlar insanın nefesini keser.'],
 }
 
 const WITH_PERSON = [
@@ -62,6 +66,8 @@ const OUTRO = {
   ask: 'Sevgiyle dolu bir yıl. Haritan kalplerle dolsun.',
   heyecan: 'Hiç durmadın! Bakalım gelecek yıl seni nereye götürecek.',
   huzur: 'Sakin, dengeli, senin gibi bir yıl.',
+  gurur: 'Başını dik tutabileceğin bir yıl. Devamı gelsin.',
+  korku: 'Korkularının üstüne gittiğin bir yıl. Artık daha cesursun.',
   default: 'Haritanda daha nice anıya yer var.',
 }
 

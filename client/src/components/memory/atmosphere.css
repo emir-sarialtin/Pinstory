@@ -1,0 +1,657 @@
+/* the mood of the whole screen while a memory is open (Atmosphere.jsx).
+   .at-world colors the site behind, .at-air holds the light and the small moving pieces,
+   .at-edge darkens the corners so the eye stays on the card.
+   sizes use cqw / cqh (size of the screen layer) like in emotion.css */
+.at {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+/* the copy that stays for a moment after the card closed */
+body > .at {
+  z-index: 1100;
+}
+.at-world,
+.at-air,
+.at-edge,
+.at-air span {
+  position: absolute;
+}
+.at-world,
+.at-air,
+.at-edge {
+  inset: 0;
+  animation: at-in 1.6s ease-out both;
+}
+.at-leaving > div {
+  animation: at-out 1.2s ease-in both;
+}
+@keyframes at-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes at-out {
+  to {
+    opacity: 0;
+  }
+}
+/* the dark behind the card comes from .at-world now */
+.oc-dialog:has(.at)::backdrop {
+  background: #0f212533;
+}
+.at-edge {
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, var(--edge, #0f212580) 100%);
+}
+
+/* small things that float up (pollen, light) */
+.at-pollen,
+.at-mote {
+  bottom: -20px;
+  width: calc(10px * var(--size));
+  height: calc(10px * var(--size));
+  border-radius: 50%;
+  animation:
+    at-rise var(--time) linear var(--delay) infinite,
+    at-sway 5s ease-in-out var(--delay) infinite alternate;
+}
+@keyframes at-rise {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--drift) -112cqh;
+    opacity: 0;
+  }
+}
+@keyframes at-sway {
+  from {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(14px);
+  }
+}
+
+/* ---------- mutluluk: golden daylight, pollen in the air ---------- */
+.at-mutluluk {
+  --edge: #6b3f0c66;
+}
+.at-mutluluk .at-world {
+  background: linear-gradient(200deg, #ffd66e99, #f2a93a47 45%, #7a4a1a66);
+  backdrop-filter: sepia(0.35) saturate(1.35) brightness(1.04);
+}
+/* sun beams from the top right corner */
+.at-beams {
+  inset: -30%;
+  background: repeating-conic-gradient(from 110deg at 82% 18%, #fff3c400 0deg, #fff3c470 4deg, #fff3c400 9deg 17deg);
+  mask: radial-gradient(circle at 82% 18%, #000 8%, transparent 70%);
+  transform-origin: 82% 18%;
+  animation: at-beams 16s ease-in-out infinite alternate;
+}
+@keyframes at-beams {
+  from {
+    rotate: -3deg;
+  }
+  to {
+    rotate: 4deg;
+  }
+}
+.at-pollen {
+  background: radial-gradient(#fffbe6 0 25%, #ffdc7c 45%, transparent 70%);
+}
+
+/* ---------- huzun: grey blue rain ---------- */
+.at-huzun {
+  --edge: #0d1820a6;
+}
+.at-huzun .at-world {
+  background: linear-gradient(#273645a6, #3d4f5f80);
+  backdrop-filter: grayscale(0.75) brightness(0.74) contrast(0.95);
+}
+.at-rain {
+  top: -18cqh;
+  width: 1.5px;
+  height: calc(13cqh * var(--size));
+  background: linear-gradient(transparent, #d5e3ec8c);
+  rotate: 7deg;
+  animation: at-rain var(--time) linear var(--delay) infinite;
+}
+@keyframes at-rain {
+  to {
+    translate: -16cqh 135cqh;
+  }
+}
+/* a drop that runs slowly down the glass, at the sides */
+.at-run {
+  top: 0;
+  width: calc(3px * var(--size));
+  height: 22cqh;
+  border-radius: 9px;
+  background: linear-gradient(transparent, #e4edf14d);
+  animation: at-run var(--time) linear var(--delay) infinite;
+}
+.at-run::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: calc(10px * var(--size));
+  height: calc(12px * var(--size));
+  border-radius: 50% 50% 48% 48%;
+  background: radial-gradient(circle at 32% 24%, #fff 0 9%, transparent 16%),
+    linear-gradient(#24343f90, #a9bcc870 60%, #f1f6f8c0);
+  translate: -50% 0;
+}
+@keyframes at-run {
+  0% {
+    translate: 0 -26cqh;
+  }
+  30% {
+    translate: 0 14cqh;
+  }
+  42% {
+    translate: 1px 18cqh; /* it waits a bit, like real drops */
+  }
+  70% {
+    translate: -2px 62cqh;
+  }
+  78% {
+    translate: -2px 65cqh;
+  }
+  100% {
+    translate: 0 112cqh;
+  }
+}
+.at-fog {
+  inset: 60% 0 0;
+  background: linear-gradient(transparent, #a9bccb59);
+}
+
+/* ---------- ask: dusty rose sunset, petals fall slowly ---------- */
+.at-ask {
+  --edge: #3a123066;
+}
+.at-ask .at-world {
+  background: linear-gradient(#5a2f5599, #b9566a70 55%, #f0a07a8c);
+  backdrop-filter: sepia(0.4) hue-rotate(-28deg) saturate(1.25) brightness(0.92);
+}
+.at-sunset {
+  left: calc(50% - 60cqmax);
+  bottom: -62cqmax;
+  width: 120cqmax;
+  height: 120cqmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffe0b0d0, #ffb08a80 35%, transparent 75%);
+  animation: at-breathe 9s ease-in-out infinite alternate;
+}
+@keyframes at-breathe {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.at-petal {
+  top: -30px;
+  width: calc(18px * var(--size));
+  height: calc(14px * var(--size));
+  border-radius: 90% 10% 90% 10%;
+  animation:
+    at-fall var(--time) linear var(--delay) infinite,
+    at-sway 4s ease-in-out var(--delay) infinite alternate;
+}
+@keyframes at-fall {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    translate: var(--drift) 112cqh;
+    rotate: 1 0.6 0.3 var(--turn);
+    opacity: 0;
+  }
+}
+
+/* ---------- nostalji: yellow old film, dusty projector light ---------- */
+.at-nostalji {
+  --edge: #1d1206b3;
+}
+.at-nostalji .at-world {
+  background: radial-gradient(ellipse at 50% 45%, #e9c47a38, #5a391a8c 95%);
+  backdrop-filter: sepia(0.9) contrast(0.88) brightness(0.88);
+}
+/* the cone of light from the projector, top left */
+.at-beam {
+  inset: 0;
+  background: conic-gradient(from 100deg at -4% -6%, #fff1c800 0deg, #fff1c88c 10deg, #fff1c847 26deg, #fff1c800 38deg);
+  animation: at-lamp 6s ease-in-out infinite;
+}
+@keyframes at-lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.7;
+  }
+}
+.at-dust {
+  width: calc(4px * var(--size));
+  height: calc(4px * var(--size));
+  border-radius: 50%;
+  background: #fff3d2;
+  animation: at-dust var(--time) linear var(--delay) infinite;
+}
+@keyframes at-dust {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  0% {
+    translate: 0 0;
+  }
+  40% {
+    opacity: 0.75;
+  }
+  100% {
+    translate: var(--drift) -16cqh;
+  }
+}
+/* film grain: a small noise picture that jumps around */
+.at-grain {
+  inset: -60px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .1 0 0 0 0 .04 0 0 0 .9 -.25'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.5;
+  animation: at-grain 0.5s steps(1) infinite;
+}
+@keyframes at-grain {
+  0% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -34px 22px;
+  }
+  50% {
+    translate: 27px -41px;
+  }
+  75% {
+    translate: -12px 38px;
+  }
+}
+.at-scratch {
+  top: 0;
+  bottom: 0;
+  left: 22%;
+  width: 1px;
+  background: #fff3d280;
+  animation: at-scratch 7s steps(1) infinite;
+}
+@keyframes at-scratch {
+  0%,
+  12%,
+  100% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  8% {
+    opacity: 1;
+    translate: 52cqw 0;
+  }
+  10% {
+    opacity: 1;
+    translate: 49cqw 0;
+  }
+}
+/* the lamp is old, the light is not steady */
+.at-flicker {
+  inset: 0;
+  background: #1d1206;
+  opacity: 0;
+  animation: at-flicker 4.3s steps(1) infinite;
+}
+@keyframes at-flicker {
+  20% {
+    opacity: 0.07;
+  }
+  22% {
+    opacity: 0;
+  }
+  61% {
+    opacity: 0.1;
+  }
+  63% {
+    opacity: 0.03;
+  }
+  66% {
+    opacity: 0;
+  }
+}
+
+/* ---------- heyecan: fireworks in the night sky ---------- */
+.at-heyecan {
+  --edge: #03061ab3;
+}
+.at-heyecan .at-world {
+  background: linear-gradient(#080d2ecc, #1a1440a6 60%, #3a1d4a80);
+  backdrop-filter: brightness(0.5) saturate(1.5) contrast(1.05);
+}
+.at-star {
+  width: calc(3px * var(--size));
+  height: calc(3px * var(--size));
+  border-radius: 50%;
+  background: #fff6d8;
+  animation: at-star 5s ease-in-out var(--delay) infinite;
+}
+@keyframes at-star {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* one firework: a rocket goes up, a flash, then the rays fly out. it comes again every 6.5s */
+.at-firework {
+  width: 0;
+  height: 0;
+}
+.at-rocket {
+  left: -1px;
+  top: 0;
+  width: 2px;
+  height: 14cqh;
+  border-radius: 2px;
+  background: linear-gradient(var(--color), transparent);
+  animation: at-rocket 6.5s ease-out var(--delay) infinite both;
+}
+@keyframes at-rocket {
+  0% {
+    translate: 0 60cqh;
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.9;
+  }
+  11% {
+    translate: 0 0;
+    opacity: 0.9;
+  }
+  12%,
+  100% {
+    translate: 0 0;
+    opacity: 0;
+  }
+}
+.at-bang {
+  left: -30cqmin;
+  top: -30cqmin;
+  width: 60cqmin;
+  height: 60cqmin;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color), transparent);
+  animation: at-bang 6.5s ease-out var(--delay) infinite both;
+}
+@keyframes at-bang {
+  0%,
+  11% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  14% {
+    opacity: 0.55;
+    scale: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+/* the span turns to its direction, the line inside flies away and then sinks a bit */
+.at-ray {
+  rotate: var(--angle);
+}
+.at-ray::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 11cqmin;
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, transparent, var(--color) 60%, #fff);
+  animation: at-ray 6.5s cubic-bezier(0.1, 0.65, 0.3, 1) var(--delay) infinite both;
+}
+@keyframes at-ray {
+  0%,
+  11% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  13% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    translate: calc(var(--far) * 30cqmin) 0;
+    scale: 0.4 0.6;
+    opacity: 0;
+  }
+}
+
+/* ---------- huzur: mist, slow waves, light on the water ---------- */
+.at-huzur {
+  --edge: #1f525973;
+}
+.at-huzur .at-world {
+  background: linear-gradient(#dfeeea8c, #9cc4bf80 55%, #3f7f8499);
+  backdrop-filter: saturate(0.65) brightness(1.02) contrast(0.92);
+}
+.at-mist {
+  left: -30cqw;
+  width: 110cqw;
+  height: 38cqh;
+  background: radial-gradient(closest-side, #f6fcfab8, transparent);
+  animation: at-mist var(--time) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes at-mist {
+  to {
+    translate: 50cqw 3cqh;
+  }
+}
+.at-water {
+  inset: 62% 0 0;
+  background: linear-gradient(#2c6a7000, #2c6a7099);
+}
+/* a line of small waves, it is two screens wide and slides to the left */
+.at-wave {
+  left: 0;
+  width: calc(200cqw + 240px);
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='14'%3E%3Cpath d='M0 7q30-8 60 0t60 0 60 0 60 0' fill='none' stroke='%23eef8f4' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x;
+  animation: at-wave var(--time) linear infinite;
+}
+.at-wave:nth-child(odd) {
+  animation-direction: reverse;
+}
+@keyframes at-wave {
+  to {
+    translate: -240px 0;
+  }
+}
+.at-shimmer {
+  left: calc(50% - 16cqw);
+  bottom: 0;
+  width: 32cqw;
+  height: 38cqh;
+  background: linear-gradient(transparent, #ffffff59);
+  mask: linear-gradient(90deg, transparent, #000, transparent);
+  animation: at-breathe 7s ease-in-out infinite alternate;
+}
+
+/* ---------- gurur: the dawn breaks, beams of light go up ---------- */
+.at-gurur {
+  --edge: #14183a8c;
+}
+.at-gurur .at-world {
+  background: linear-gradient(#1f2a55b8, #6a4a7a80 50%, #f3a95a99 85%, #ffd98ab3);
+  backdrop-filter: saturate(1.15) brightness(0.8) contrast(1.05);
+}
+.at-dawn,
+.at-rays {
+  left: calc(50% - 70cqmax);
+  bottom: -70cqmax;
+  width: 140cqmax;
+  height: 140cqmax;
+  border-radius: 50%;
+}
+.at-dawn {
+  background: radial-gradient(closest-side, #fff4cc 0, #ffcf73c7 22%, #f3a95a5c 48%, transparent 78%);
+  animation: at-sunrise 7s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+@keyframes at-sunrise {
+  from {
+    translate: 0 34cqh;
+    opacity: 0.3;
+  }
+}
+.at-rays {
+  background: repeating-conic-gradient(#fff1b800 0deg, #fff1b885 4deg, #fff1b800 9deg 20deg);
+  mask: radial-gradient(closest-side, #000 15%, transparent 80%);
+  animation:
+    at-in 5s ease-in 1.5s both,
+    at-rays 120s linear infinite;
+}
+@keyframes at-rays {
+  to {
+    rotate: 360deg;
+  }
+}
+.at-mote {
+  background: radial-gradient(#fffbe6 0 25%, #ffd27a 45%, transparent 70%);
+}
+/* the card stands up a little taller */
+.oc-dialog:has(.at-gurur) .em-card {
+  animation: at-proud 2.4s ease-out both;
+}
+@keyframes at-proud {
+  from {
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+/* ---------- korku: everything goes dark, only a torch ---------- */
+.at-korku {
+  --edge: transparent;
+}
+.at-korku .at-world {
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 45%), #04080a00 0, #04080a00 14vmin, #04080af5 44vmin);
+  backdrop-filter: saturate(0.35) brightness(0.8) contrast(1.1);
+}
+.at-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 45%), #04080a00 0, #04080a00 18vmin, #04080a73 50vmin);
+  animation: at-in 1.6s ease-out both;
+}
+/* the torch goes weak for a moment */
+.at-blink {
+  inset: 0;
+  background: #04080a;
+  opacity: 0;
+  animation: at-blink 9s steps(1) 3s infinite;
+}
+@keyframes at-blink {
+  2% {
+    opacity: 0.5;
+  }
+  3% {
+    opacity: 0.1;
+  }
+  5% {
+    opacity: 0.6;
+  }
+  7% {
+    opacity: 0;
+  }
+}
+.oc-dialog:has(.at-korku) .em-card {
+  animation: at-shiver 0.5s steps(1) 0.6s 2;
+}
+@keyframes at-shiver {
+  25% {
+    translate: -2px 1px;
+  }
+  50% {
+    translate: 2px -1px;
+  }
+  75% {
+    translate: -1px -1px;
+  }
+}
+
+/* less motion (the device setting): the colors and the still light stay, nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  .at-pollen,
+  .at-mote,
+  .at-rain,
+  .at-run,
+  .at-petal,
+  .at-dust,
+  .at-scratch,
+  .at-flicker,
+  .at-blink,
+  .at-firework {
+    display: none;
+  }
+  .at-air span,
+  .at-air span::after {
+    animation: none;
+  }
+  .at > div,
+  .at-dark {
+    animation-duration: 0.4s;
+  }
+  .oc-dialog:has(.at) .em-card {
+    animation: none;
+  }
+}
+
+/* with an atmosphere the card animation does not need its own full background */
+.oc-dialog:has(.at) :is(.em-grey, .em-water, .em-projector) {
+  display: none;
+}
+
+/* a deleted memory is crumpled (transitions.css), the mood should not stay in front of that */
+.crumpled .at-dark {
+  visibility: hidden;
+}

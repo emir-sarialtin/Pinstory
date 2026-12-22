@@ -9,6 +9,8 @@ export const PAPER = {
   nostalji: '#C5CBE0',
   huzun: '#C5CBE0',
   heyecan: '#D3D59B',
+  gurur: '#EBD9A6',
+  korku: '#B9BFC4',
 }
 
 const TACK =

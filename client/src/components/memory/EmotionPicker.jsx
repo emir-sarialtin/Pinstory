@@ -47,6 +47,8 @@ function EmotionPicker({ name, value, onChange, title, date, photo }) {
         <div className="mp-stage-foot">
           {!value ? (
             'Bir duygu seç, burada oynasın'
+          ) : emotionOf(value).onlyAtmosphere ? (
+            'Anı açılınca bütün ekran bu duyguya bürünür'
           ) : reducedMotion() ? (
             'Cihazında animasyonlar kapalı'
           ) : (
