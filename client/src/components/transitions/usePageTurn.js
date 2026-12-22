@@ -17,8 +17,8 @@ function isGlobe(path) {
 // 'next' | 'back' when the page should turn, null when it just changes
 function turnFor(from, to) {
   if (from === to || (isGlobe(from) && isGlobe(to))) return null
-  // from our own globe the pins fly into the list, that is the transition there
-  if (from === '/' && to === '/memories') return null
+  // between our own globe and the list the pins slide along the red thread, that is the transition there
+  if ((from === '/' && to === '/memories') || (from === '/memories' && to === '/')) return null
   if (!document.startViewTransition || lessMotion()) return null
   const before = SHEETS.indexOf(isGlobe(from) ? '' : from.split('/')[1])
   const after = SHEETS.indexOf(isGlobe(to) ? '' : to.split('/')[1])

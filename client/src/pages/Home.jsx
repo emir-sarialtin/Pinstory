@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FirstPin from '../components/auth/FirstPin.jsx'
 import LoginForm from '../components/auth/LoginForm.jsx'
@@ -25,7 +25,8 @@ import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
 import NightSky from '../components/sky/NightSky.jsx'
 import { firstName } from '../components/visit/turkish.js'
-import { leaveGlobe } from '../components/memoryList/handoff.js'
+import { arriveFromList, leaveGlobe } from '../components/memoryList/handoff.js'
+import ThreadReturn from '../components/memoryList/ThreadReturn.jsx'
 import { getMemories } from '../services/api.js'
 import { getMyProfile } from '../services/profile.js'
 import ErrorNote from '../components/errors/ErrorNote.jsx'
@@ -139,6 +140,11 @@ function Home() {
   const globe = useRef()
   const navigate = useNavigate()
   const location = useLocation()
+  // coming back from the list: its pins slide back onto the globe.
+  // the list leaves its copy while it closes, that is after our first render, so we look in an effect
+  const [fromList, setFromList] = useState(null)
+  useLayoutEffect(() => setFromList(arriveFromList()), [])
+  const endReturn = useCallback(() => setFromList(null), [])
   // whose map we are on: null = our own
   const urlId = Number(useParams().userId) || null
   const visitId = signedIn && urlId !== currentUserId() ? urlId : null
@@ -398,6 +404,7 @@ function Home() {
       </div>
 
       {dive && <div className={'dive-veil dive-' + dive} />}
+      {fromList && <ThreadReturn list={fromList} onEnd={endReturn} />}
 
       {!signedIn && (
         <Welcome
