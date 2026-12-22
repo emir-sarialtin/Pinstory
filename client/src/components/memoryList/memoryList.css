@@ -15,6 +15,10 @@
   background: var(--color-card);
   cursor: pointer;
 }
+.nl-tag {
+  flex: 0 1 150px;
+  cursor: text;
+}
 .nl-select.is-set {
   border-color: var(--color-sea);
   background: var(--color-shallow);

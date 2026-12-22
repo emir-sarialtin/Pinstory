@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { emotionOf } from '../yearReview/emotions.js'
 import { EMPTY_FILTERS, MONTHS, hasActiveFilter } from '../memoryMap/memoryFilters.js'
-import { tagLabel } from '../memory/memoryUtils.js'
 
 function Choice({ label, all, value, onChange, children }) {
   return (
@@ -46,13 +45,15 @@ function ListFilters({ options, filters, onChange, shown, total }) {
         id="nl-menus"
         className={(open ? 'grid' : 'hidden') + ' w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-1'}
       >
-        <Choice label="Etiket" all="Tüm etiketler" value={filters.tag} onChange={set('tag')}>
-          {options.tags.map((t) => (
-            <option key={t} value={t}>
-              {tagLabel(t)}
-            </option>
-          ))}
-        </Choice>
+        <input
+          type="search"
+          value={filters.tag}
+          onChange={(e) => set('tag')(e.target.value)}
+          placeholder="Etiket yaz"
+          aria-label="Etiket"
+          maxLength={40}
+          className={'nl-select nl-tag' + (filters.tag ? ' is-set' : '')}
+        />
         <Choice label="Duygu" all="Tüm duygular" value={filters.emotion} onChange={set('emotion')}>
           {options.emotions.map((key) => (
             <option key={key} value={key}>

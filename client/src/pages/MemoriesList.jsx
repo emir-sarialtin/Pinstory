@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar.jsx'
-import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/memoryMap/memoryFilters.js'
+import { EMPTY_FILTERS, filterMemories, getFilterOptions, hasTag } from '../components/memoryMap/memoryFilters.js'
 import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
 import { arriveFromGlobe } from '../components/memoryList/handoff.js'
 import { linksOf } from '../components/memoryList/nerve.js'
@@ -45,6 +45,7 @@ function MemoriesList() {
 
   const options = useMemo(() => getFilterOptions(memories || []), [memories])
   const visible = useMemo(() => filterMemories(memories || [], filters), [memories, filters])
+  const unknownTag = filters.tag.trim() !== '' && !memories?.some((m) => hasTag(m, filters.tag))
   const years = useMemo(() => groupByYear(visible), [visible])
 
   // touch screens have no hover, there the memory at the light shows its links
@@ -162,7 +163,9 @@ function MemoriesList() {
           </div>
         )}
         {memories?.length > 0 && visible.length === 0 && (
-          <p className="py-10 text-lg text-paper md:text-center">Bu aramaya uyan bir anı yok.</p>
+          <p className="py-10 text-lg break-words text-paper md:text-center">
+            {unknownTag ? `“${filters.tag.trim()}” etiketli bir anı bulunamadı.` : 'Bu aramaya uyan bir anı yok.'}
+          </p>
         )}
 
         {visible.length > 0 && (
