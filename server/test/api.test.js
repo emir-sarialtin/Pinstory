@@ -52,6 +52,16 @@ test('Pinstory API', async (t) => {
     people: ['Can', 'Can'],
     privacy: 'friends',
   }
+  await t.test('an older database gets the new columns when the server starts', async () => {
+    const updateSchema = require('../src/config/updateSchema')
+    await engine.exec(
+      'ALTER TABLE memories DROP COLUMN recipient_id, DROP COLUMN owner_opened, DROP COLUMN recipient_opened',
+    )
+    await call(a, 'GET', 'memories', 500)
+    await updateSchema()
+    await updateSchema() // every start runs it again
+    assert.deepEqual(await call(a, 'GET', 'memories'), [])
+  })
   await t.test('authentication and roles', async () => {
     assert.equal(account.role, 'user')
     await call(null, 'GET', 'memories', 401)
