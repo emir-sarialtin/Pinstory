@@ -2,7 +2,7 @@
 // globe.gl wants a plain html element, so this is normal DOM code and not a component
 
 // paper colors from the style guide
-const PAPER = {
+export const PAPER = {
   mutluluk: '#F6D56B',
   ask: '#F0B9A6',
   huzur: '#C9DFD8',
@@ -33,6 +33,7 @@ export function createNote(group, onOpen) {
   // globe.gl moves the outer element, so our own animation needs an inner one
   const outer = document.createElement('div')
   outer.className = 'gn-spot'
+  outer.memories = group.memories // for takePicture in AtlasGlobe
   const button = add(outer, 'button', 'gn-pin')
   button.type = 'button'
   button.style.setProperty('--tilt', (Number(memory.id) % 2 ? -3 : 2) + 'deg')

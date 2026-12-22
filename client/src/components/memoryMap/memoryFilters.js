@@ -1,6 +1,22 @@
-// filter helpers for the memory map (plain functions, no react)
+// filter helpers for the memory map and the list (plain functions, no react)
+import { normalizeTag, plainText } from '../memory/memoryUtils.js'
 
-export const EMPTY_FILTERS = { year: '', emotion: '', person: '' }
+export const EMPTY_FILTERS = { name: '', year: '', month: '', emotion: '', person: '', tag: '' }
+
+export const MONTHS = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+]
 
 // which years / emotions / people exist in the data, for the filter dropdowns
 export function getFilterOptions(memories) {
@@ -21,16 +37,32 @@ export function getFilterOptions(memories) {
   }
 }
 
+// the name is searched in the title and in the people
+function hasName(memory, name) {
+  return [memory.title, ...memory.people].some((text) => plainText(text).includes(name))
+}
+
+// the start of the tag is enough, so the list already follows while typing.
+// "Doğum günü" and "#dogum-gunu" find the same tag
+export function hasTag(memory, text) {
+  const tag = normalizeTag(text)
+  return memory.tags.some((t) => t.startsWith(tag))
+}
+
 // an empty filter value means "all"
 export function filterMemories(memories, filters) {
+  const name = plainText(filters.name.trim())
   return memories.filter(
     (m) =>
+      (!name || hasName(m, name)) &&
       (!filters.year || m.date.startsWith(filters.year)) &&
+      (!filters.month || m.date.slice(5, 7) === filters.month) &&
+      (!normalizeTag(filters.tag) || hasTag(m, filters.tag)) &&
       (!filters.emotion || m.emotion === filters.emotion) &&
       (!filters.person || m.people.includes(filters.person))
   )
 }
 
 export function hasActiveFilter(filters) {
-  return Boolean(filters.year || filters.emotion || filters.person)
+  return Object.values(filters).some((value) => value.trim())
 }

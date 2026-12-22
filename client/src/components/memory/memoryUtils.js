@@ -42,18 +42,21 @@ export function isOwnMemory(memory) {
   return me != null && (memory.ownerId == null || memory.ownerId === me)
 }
 
-// "Doğum günü" / "dogum gunu" / "#dogum-gunu" -> "dogum-gunu"
-export function normalizeTag(text) {
+// "Yağmur" -> "yagmur", so a search also works without turkish letters
+export function plainText(text) {
   return text
-    .trim()
     .toLocaleLowerCase('tr')
-    .replace(/^#/, '')
     .replace(/ğ/g, 'g')
     .replace(/ü/g, 'u')
     .replace(/ş/g, 's')
     .replace(/ı/g, 'i')
     .replace(/ö/g, 'o')
     .replace(/ç/g, 'c')
+}
+
+// "Doğum günü" / "dogum gunu" / "#dogum-gunu" -> "dogum-gunu"
+export function normalizeTag(text) {
+  return plainText(text.trim().replace(/^#/, ''))
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)

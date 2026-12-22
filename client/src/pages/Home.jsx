@@ -13,6 +13,7 @@ import {
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
 import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
 import { mainPlace } from '../components/globe/globeMath.js'
+import { leaveGlobe } from '../components/memoryList/handoff.js'
 import { getMemories } from '../services/api.js'
 import '../components/memoryMap/memoryMap.css'
 
@@ -104,6 +105,11 @@ function Home() {
   // the "Yeni anı" window opens over the globe, with the clicked spot already filled in
   const addHere = useCallback((place) => navigate('/add', { state: { behind: location, place } }), [navigate, location])
 
+  // the pins on the screen turn into the list, so the list page needs to know where they are
+  function openList() {
+    if (status === 'ready') leaveGlobe({ memories, globe: globe.current?.takePicture() })
+  }
+
   // the open memory covers the right side (phone: the lower half), so the globe moves aside
   const shift = useMemo(() => {
     if (opened.length === 0) return [0, 0]
@@ -142,7 +148,7 @@ function Home() {
 
       {signedIn && (
         <>
-          <Navbar />
+          <Navbar onList={openList} />
           <h1 className="sr-only">Anı haritam</h1>
 
           {status === 'error' && (
