@@ -7,7 +7,6 @@ import { formatDate } from './components/memory/memoryUtils.js'
 
 // the year review pulls in three.js (big), so it is only downloaded when opened
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
-const FriendMap = lazy(() => import('./pages/FriendMap.jsx'))
 const Friends = lazy(() => import('./pages/Friends.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
 // the "Anı ekle" window
@@ -54,6 +53,8 @@ function App() {
     <Suspense fallback={null}>
       <Routes location={adding ? behind || '/' : location}>
         <Route path="/" element={<Home />} />
+        {/* the map of someone else is the same globe with other pins, so it is the same page */}
+        <Route path="/u/:userId" element={<Home />} />
         {/* the globe is our only map now, old links still work */}
         <Route path="/map" element={<Navigate to="/" replace />} />
         <Route element={<SignedIn />}>
@@ -61,7 +62,6 @@ function App() {
           <Route path="/memories" element={<MemoriesList />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/u/:userId" element={<FriendMap />} />
         </Route>
         <Route path="/add" element={<Navigate to="/" replace />} />
         <Route path="/year-review" element={<YearReview />} />

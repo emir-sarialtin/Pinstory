@@ -127,6 +127,18 @@ The magnifier and the bell are in the navbar on every page (`client/src/componen
 - "Kimler görebilir?" is a visible choice in the "Yeni anı" window, with a line that says who will see the memory and who is notified.
 - A new account's map is open to friends, but every memory starts as "Sadece ben". Accounts made before this keep their private map until they change it in the profile.
 
+## A friend's map
+
+`/u/:userId` is not a page of its own. It is the home page again (`client/src/pages/Home.jsx`), so the globe stays on the screen.
+
+- "Haritasına git" turns the globe once, our pins go away and the pins of the other person come. On top it says "Burcu'nun zihnindesin", with "Kendi haritama dön" next to it.
+- Only what that person allows is shown: the server decides (`VISIBLE` in `server/src/models/memoryModel.js`). A map that is open to everyone can be visited without being friends, then only the memories marked "Herkese açık" are there.
+- A closed map shows an empty globe with the note "Bu zihin kapalı" and "Arkadaş ekle".
+- A memory opens in the same card as our own, with its animation and song, but without edit and delete. There are no likes and no comments.
+- Nothing can be added on someone else's map, and the capsules and the year review are only on our own.
+- A notification opens the memory after the globe has stopped (`/u/2?memory=15`). Our own id in the address goes back to `/`.
+- Code: `client/src/components/visit/`.
+
 ## Year review (Yıl Özeti)
 
 Open http://localhost:5173/year-review, pick a year and press play. "Örnek anılarla dene"
