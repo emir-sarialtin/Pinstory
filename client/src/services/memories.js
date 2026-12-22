@@ -3,9 +3,13 @@ import { api, getMemories, uploadPhoto } from './api.js'
 
 // own memories (and approved shared ones), newest first.
 // Time capsules that are still closed are left out here; issue #4 shows them.
+export function newestFirst(memories) {
+  return [...memories].sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
+}
+
 export function listMemories() {
   return getMemories({ demo: false, token: localStorage.getItem('token') }).then((list) =>
-    list.filter((m) => !m.locked).sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id)),
+    newestFirst(list.filter((m) => !m.locked)),
   )
 }
 

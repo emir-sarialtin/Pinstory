@@ -47,6 +47,30 @@ function coordsAt(globe, x, y) {
   return { lat, lng }
 }
 
+// a frozen copy of what is on the screen, and where the pin of each memory is.
+// the list page uses it: there the pins fly away and become the list
+function takePicture(globe, stage) {
+  if (!globe || lessMotion()) return null
+  const pins = new Map()
+  stage.querySelectorAll('.gn-spot').forEach((spot) => {
+    const pin = spot.querySelector('.gn-pin')?.getBoundingClientRect()
+    // a pin behind the globe is hidden, so it has no size
+    if (!pin?.width) return
+    spot.memories.forEach((m) => pins.set(m.id, { x: pin.left + 13, y: pin.top + 33 }))
+  })
+
+  const picture = stage.cloneNode(true)
+  // the copy of a canvas is empty. webgl only keeps its picture right after drawing it
+  const canvas = globe.renderer().domElement
+  globe.renderer().render(globe.scene(), globe.camera())
+  const copy = picture.querySelectorAll('canvas')[[...stage.querySelectorAll('canvas')].indexOf(canvas)]
+  copy.getContext('2d').drawImage(canvas, 0, 0)
+  const box = stage.getBoundingClientRect()
+  picture.classList.add('nl-ghost')
+  Object.assign(picture.style, { inset: 'auto', left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' })
+  return { picture, pins }
+}
+
 // the big atlas globe with its lower half below the edge of the screen.
 // spinning: landing page, turns by itself and can not be touched.
 // otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
@@ -175,6 +199,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, s
       zoomOut: () => zoomBy(2),
       flyTo: (place, alt) => moveTo({ lat: place.lat, lng: place.lng, altitude: Math.min(alt, view.current.altitude) }),
       clearDraft: () => setDraft(null),
+      takePicture: () => takePicture(globeRef.current, stageRef.current),
     }),
     [zoomBy, moveTo],
   )

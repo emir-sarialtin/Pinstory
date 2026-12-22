@@ -1,0 +1,49 @@
+import { PAPER } from '../globe/globeNote.js'
+import { emotionOf } from '../yearReview/emotions.js'
+import { formatDate, isOwnMemory, tagLabel } from '../memory/memoryUtils.js'
+
+// one memory on the nerve line: the same note / polaroid as on the globe, just opened.
+// link: what it shares with the memory under the mouse (or undefined)
+function ListItem({ memory, index, link, active, onActive, onOpen }) {
+  const place = memory.placeName || memory.city
+  const reasons = link && [...link.people, link.place, link.emotion && emotionOf(link.emotion).label].filter(Boolean)
+
+  return (
+    <li
+      data-memory={memory.id}
+      className={
+        'nl-item ' + (index % 2 ? 'nl-right' : 'nl-left') + (link ? ' is-linked' : '') + (active ? ' is-active' : '')
+      }
+      style={{ '--tilt': (index % 2 ? 1 : -1) * (0.6 + (index % 3) * 0.5) + 'deg', '--order': Math.min(index, 8) }}
+    >
+      <span className={'nl-node' + (index % 4 > 1 ? ' nl-node-far' : '')} />
+      <button
+        type="button"
+        className={'nl-card' + (memory.photoUrl ? ' nl-polaroid' : '')}
+        style={memory.photoUrl ? undefined : { background: PAPER[memory.emotion] || PAPER.mutluluk }}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && onActive(memory.id)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && onActive(null)}
+        onFocus={(e) => e.target.matches(':focus-visible') && onActive(memory.id)}
+        onBlur={() => onActive(null)}
+        onClick={() => onOpen(memory)}
+      >
+        {memory.photoUrl && <img src={memory.photoUrl} alt="" loading="lazy" className="nl-photo" />}
+        <span className="nl-title">{memory.title}</span>
+        <span className="nl-meta">
+          <time dateTime={memory.date}>{formatDate(memory.date)}</time>
+          {place && ', ' + place}
+        </span>
+        {memory.note && <span className="nl-note">{memory.note}</span>}
+        {(memory.people.length > 0 || memory.tags.length > 0) && (
+          <span className="nl-meta">{[...memory.people, ...memory.tags.map(tagLabel)].join('  ')}</span>
+        )}
+        {!isOwnMemory(memory) && memory.ownerName && (
+          <span className="nl-meta">{memory.ownerName} ile ortak anı</span>
+        )}
+      </button>
+      {reasons && <span className={'nl-why nl-' + link.kind}>{reasons.join(', ')}</span>}
+    </li>
+  )
+}
+
+export default ListItem

@@ -27,10 +27,11 @@ function Icon({ name }) {
   )
 }
 
-function Item({ to, icon, children }) {
+function Item({ to, icon, onClick, children }) {
   return (
     <NavLink
       to={to}
+      onClick={onClick}
       className={({ isActive }) =>
         'flex flex-1 flex-col items-center justify-center gap-0.5 border-b-2 text-xs font-medium sm:flex-none sm:py-2.5 sm:text-base ' +
         (isActive ? 'border-pin text-ink' : 'border-transparent text-muted hover:text-ink')
@@ -43,7 +44,8 @@ function Item({ to, icon, children }) {
 }
 
 // thin bar on top. on phones the links move to the bottom, where the thumb is
-function Navbar() {
+// onList: called right before the list page opens
+function Navbar({ onList }) {
   const location = useLocation()
   const signedIn = Boolean(localStorage.getItem('token'))
 
@@ -61,7 +63,7 @@ function Navbar() {
           <Item to="/" icon="map">
             Harita
           </Item>
-          <Item to="/memories" icon="list">
+          <Item to="/memories" icon="list" onClick={onList}>
             Liste
           </Item>
           <Link
