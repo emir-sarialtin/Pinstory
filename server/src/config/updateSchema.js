@@ -19,9 +19,7 @@ const UPDATES = [
   'ALTER TABLE notifications ENABLE ROW LEVEL SECURITY',
   // profile page: background colour of the profile
   'ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_color varchar(20)',
-  // a map is public or only for friends now. old "private" maps become "friends",
-  // their memories keep their own privacy, so nothing new is shown
-  "UPDATE maps SET privacy = 'friends' WHERE privacy = 'private'",
+  // Keep existing private maps private. Only new maps default to friends.
   "ALTER TABLE maps ALTER COLUMN privacy SET DEFAULT 'friends'",
   // shared memories: the account setting, and the partner's own side of the memory.
   // answer_seen is true for the old rows, so nobody gets a notification about something old
@@ -36,7 +34,19 @@ const UPDATES = [
 ]
 
 async function updateSchema() {
-  for (const sql of UPDATES) await db.query(sql)
+  // Production runs with DML privileges only. Check required fields without reading rows.
+  try {
+    await db.query(`SELECT m.recipient_id,m.owner_opened,m.recipient_opened,
+      u.profile_color,u.allow_sharing,n.id,n.user_id,n.memory_id,n.seen,n.created_at,
+      p.own_view,p.music_url,p.emotion,p.answer_seen,p.created_at
+      FROM memories m, users u, notifications n, participation p WHERE false`)
+    return
+  } catch (err) {
+    if (!['42703', '42P01'].includes(err.code)) throw err
+  }
+  await db.transaction(async (client) => {
+    for (const sql of UPDATES) await client.query(sql)
+  })
 }
 
 module.exports = updateSchema
