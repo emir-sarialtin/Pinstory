@@ -122,6 +122,7 @@ The magnifier and the bell are in the navbar on every page (`client/src/componen
 - Friends are told about a memory only when they can see it: not when the memory or the map is "Sadece ben", and never for a closed time capsule.
   Hiding a memory later, or ending the friendship, also takes it out of the box. An edit does not announce a memory again.
 - The client asks for new notifications once a minute while the page is visible (`client/src/services/notifications.js`), nothing is pushed.
+- "Kimler görebilir?" is a visible choice in the "Yeni anı" window, with a line that says who will see the memory and who is notified.
 - A new account's map is open to friends, but every memory starts as "Sadece ben". Accounts made before this keep their private map until they change it in the profile.
 
 ## Year review (Yıl Özeti)
