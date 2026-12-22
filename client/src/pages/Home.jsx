@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FirstPin from '../components/auth/FirstPin.jsx'
 import LoginForm from '../components/auth/LoginForm.jsx'
 import RegisterForm from '../components/auth/RegisterForm.jsx'
@@ -18,6 +18,10 @@ import ReelButton from '../components/yearReview/ReelButton.jsx'
 import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
 import { soonestFirst } from '../components/capsule/capsuleText.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
+import { currentUserId } from '../components/memory/memoryUtils.js'
+import VisitActions from '../components/visit/VisitActions.jsx'
+import { VisitBanner, VisitNote } from '../components/visit/VisitBanner.jsx'
+import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
 import { leaveGlobe } from '../components/memoryList/handoff.js'
 import { getMemories } from '../services/api.js'
@@ -28,6 +32,11 @@ const AtlasGlobe = lazy(() => import('../components/globe/AtlasGlobe.jsx'))
 
 const FIRST_VIEW = { lat: 39, lng: 35 } // Turkey, a new user has no memories to look at
 const SPIN_TIME = 2800 // ms, how long the globe turns after signing up
+const VISIT_TIME = 2200 // ms, the turn to the map of a friend and back
+
+function lessMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
 
 // next / previous one of the opened list, the first one is shown
 function turnList([...list], step) {
@@ -96,7 +105,8 @@ function Welcome({ onSignedIn, onRegistered }) {
 }
 
 // "/" : landing page before login, the user's memory globe after it.
-// both use the same globe, so logging in feels like the globe stops at your memories
+// both use the same globe, so logging in feels like the globe stops at your memories.
+// "/u/5" : the same globe again, it turns and shows the memories of user 5 ("Burcu'nun zihnindesin")
 function Home() {
   const [signedIn, setSignedIn] = useState(Boolean(localStorage.getItem('token')))
   const [newUser, setNewUser] = useState(null) // just signed up: { name, photoFailed }
@@ -115,13 +125,29 @@ function Home() {
   const globe = useRef()
   const navigate = useNavigate()
   const location = useLocation()
+  // whose map we are on: null = our own
+  const urlId = Number(useParams().userId) || null
+  const visitId = signedIn && urlId !== currentUserId() ? urlId : null
+  const visit = useVisit(visitId)
+  const theirs = visit.data // null on our own map and while their map loads
+  // a notification links to one memory: /u/2?memory=15
+  const [searchParams] = useSearchParams()
+  const wantedId = Number(searchParams.get('memory')) || null
+  const visiting = useRef(visitId) // for the code that runs later
+  const shownVisit = useRef(null) // the map the globe has turned to
+  const turnEnd = useRef(0) // when that turn is over
   const { width, height } = useWindowSize()
   // the globe starts under the navbar
   const phone = width < 640
   const top = signedIn ? (phone ? 56 : 64) : 0
 
-  const options = useMemo(() => getFilterOptions(memories), [memories])
-  const visible = useMemo(() => filterMemories(memories, filters), [memories, filters])
+  // the pins on the globe: ours, or the ones the other person lets us see
+  const pins = useMemo(() => {
+    if (!theirs) return memories
+    return theirs.canSee ? theirs.memories.filter((m) => m.lat != null && m.lng != null) : []
+  }, [theirs, memories])
+  const options = useMemo(() => getFilterOptions(pins), [pins])
+  const visible = useMemo(() => filterMemories(pins, filters), [pins, filters])
   const closeMemory = useCallback(() => {
     setOpened([])
     setUnsealedId(null)
@@ -138,8 +164,8 @@ function Home() {
         const placed = list.filter((m) => !m.locked && m.lat != null && m.lng != null)
         setMemories(placed)
         setCapsules(soonestFirst(list.filter((m) => m.locked)))
-        // a new user gets the turning globe instead (see below)
-        if (!newUser) setStart(mainPlace(placed))
+        // a new user gets the turning globe instead (see below), a visitor looks at the other map
+        if (!newUser && !visiting.current) setStart(mainPlace(placed))
         setStatus('ready')
       })
       .catch(() => !ignore && setStatus('error'))
@@ -157,11 +183,54 @@ function Home() {
     return () => clearTimeout(timer)
   }, [newUser])
 
+  // "/u/5" only works after login, and our own id is just our own map
+  useEffect(() => {
+    visiting.current = visitId
+    if (urlId && !visitId) navigate('/', { replace: true })
+  }, [urlId, visitId, navigate])
+
+  // their map has arrived (or we go back to ours): the globe turns once and the pins change
+  useEffect(() => {
+    if (visitId && !theirs) return // still loading, our own pins stay until then
+    if (visitId === shownVisit.current) return
+    shownVisit.current = visitId
+    closeMemory()
+    setOpenedCapsules([])
+    setFilters(EMPTY_FILTERS)
+    setFiltersOpen(false)
+    globe.current?.clearDraft()
+    const list = theirs ? theirs.memories : memories
+    const place = list.find((m) => m.id === wantedId) || mainPlace(list)
+    turnEnd.current = lessMotion() ? 0 : performance.now() + VISIT_TIME
+    // the globe is not there yet when the page was opened with this address
+    if (globe.current) globe.current.spinTo(place, VISIT_TIME)
+    else setStart({ lat: place.lat, lng: place.lng })
+  }, [visitId, theirs])
+
+  // the memory of the notification opens when the globe has stopped
+  const theirId = theirs?.user.id
+  useEffect(() => {
+    const memory = theirs?.memories.find((m) => m.id === wantedId)
+    if (!memory) return
+    const wait = Math.max(0, turnEnd.current - performance.now())
+    const timer = setTimeout(() => {
+      if (wait === 0) globe.current?.flyTo(memory, Infinity)
+      setOpened([memory])
+    }, wait)
+    return () => clearTimeout(timer)
+  }, [theirId, wantedId])
+
   // a memory was saved in the "Anı ekle" window
   useEffect(() => {
     function onAdded(e) {
       setDemo(false)
       globe.current?.clearDraft()
+      // saved while looking at a friend's map: it waits on our own map
+      if (visiting.current) {
+        if (e.detail.locked) setCapsules((list) => soonestFirst([...list, e.detail]))
+        else setMemories((list) => [...list, e.detail])
+        return
+      }
       if (e.detail.locked) {
         setCapsules((list) => soonestFirst([...list, e.detail]))
         setSealedId(e.detail.id)
@@ -182,7 +251,7 @@ function Home() {
 
   // the pins on the screen turn into the list, so the list page needs to know where they are
   function openList() {
-    if (status === 'ready') leaveGlobe({ memories, globe: globe.current?.takePicture() })
+    if (status === 'ready' && !visitId) leaveGlobe({ memories, globe: globe.current?.takePicture() })
   }
 
   // the open memory was edited or deleted on its card
@@ -214,6 +283,10 @@ function Home() {
     closeCapsule()
   }
 
+  // after "Ben de oradaydım" the map is loaded again, so show the new version of the open memory
+  const openedNow = theirs ? opened.map((o) => theirs.memories.find((m) => m.id === o.id) || o) : opened
+  const mine = !visitId // everything that belongs to our own map only
+
   return (
     <div className="fixed inset-0 overflow-hidden bg-deep font-sans">
       <div className="absolute inset-x-0 bottom-0" style={{ top }}>
@@ -226,7 +299,7 @@ function Home() {
             start={start}
             memories={visible}
             onOpen={setOpened}
-            onAdd={addHere}
+            onAdd={mine ? addHere : undefined}
             onClose={closeMemory}
           />
         </Suspense>
@@ -245,19 +318,36 @@ function Home() {
       {signedIn && (
         <>
           <Navbar onList={openList} />
-          <h1 className="sr-only">Anı haritam</h1>
+          {mine && <h1 className="sr-only">Anı haritam</h1>}
 
-          {status === 'error' && (
+          {theirs && <VisitBanner visit={theirs} />}
+          {theirs && <VisitNote visit={theirs} />}
+          {visitId && !theirs && !visit.error && (
+            <p className="vs-status" role="status">
+              Harita açılıyor…
+            </p>
+          )}
+          {visitId && visit.error && (
+            <div className="vs-note" role="alert">
+              <p className="font-display text-2xl">Bu harita açılamadı</p>
+              <p className="text-muted">{visit.error}</p>
+              <Link to="/" className="btn btn-card btn-line">
+                Kendi haritama dön
+              </Link>
+            </div>
+          )}
+
+          {mine && status === 'error' && (
             <p role="alert" className="absolute inset-x-4 top-20 mx-auto max-w-md rounded-md bg-card p-4 text-center">
               Anıların yüklenemedi. Sayfayı yenileyip tekrar dene.
             </p>
           )}
 
-          {firstPin && memories.length === 0 && capsules.length === 0 && (
+          {mine && firstPin && memories.length === 0 && capsules.length === 0 && (
             <FirstPin {...newUser} onClose={() => setFirstPin(false)} />
           )}
 
-          {status === 'ready' && !newUser && memories.length === 0 && capsules.length === 0 && (
+          {mine && status === 'ready' && !newUser && memories.length === 0 && capsules.length === 0 && (
             <div className="absolute inset-x-4 top-1/2 mx-auto grid max-w-sm gap-4 rounded-md bg-card p-6 text-center shadow-xl">
               <p className="font-display text-2xl">Haritan seni bekliyor</p>
               <p className="text-muted">İlk anını ekle, raptiyesi burada belirsin.</p>
@@ -275,7 +365,7 @@ function Home() {
 
           <div className="pointer-events-none absolute inset-x-4 bottom-20 flex items-end justify-between sm:inset-x-6 sm:bottom-6">
             <div className="pointer-events-auto flex flex-wrap items-end gap-2">
-              {!filtersOpen && (
+              {mine && !filtersOpen && (
                 <div className="mb-1 flex basis-full items-end gap-5">
                   {capsules.length > 0 && (
                     <CapsuleButton capsules={capsules} onClick={() => setOpenedCapsules(capsules)} />
@@ -293,11 +383,11 @@ function Home() {
                       closeMemory()
                     }}
                     shown={visible.length}
-                    total={memories.length}
+                    total={pins.length}
                   />
                 </div>
               )}
-              {memories.length > 0 && (
+              {pins.length > 0 && (
                 <button
                   className="btn btn-card"
                   aria-expanded={filtersOpen}
@@ -306,7 +396,7 @@ function Home() {
                   Filtrele{hasActiveFilter(filters) && ' (açık)'}
                 </button>
               )}
-              {demo && (
+              {mine && demo && (
                 <button className="btn btn-card" onClick={() => setDemo(false)}>
                   Örnekleri kapat
                 </button>
@@ -330,16 +420,19 @@ function Home() {
             </div>
           </div>
 
-          {opened.length > 0 && (
+          {openedNow.length > 0 && (
             // the key starts the animation again for the next memory
             <MemoryCard
-              key={opened[0].id}
-              memory={opened[0]}
-              fromCapsule={opened[0].id === unsealedId}
+              key={openedNow[0].id}
+              memory={openedNow[0]}
+              fromCapsule={openedNow[0].id === unsealedId}
+              guest={!mine}
               onClose={closeMemory}
               onChanged={memoryChanged}
               onDeleted={memoryDeleted}
             >
+              {/* only a friend can say "Ben de oradaydım", a public map can be seen by anyone */}
+              {theirs && openedNow[0].isFriend && <VisitActions memory={openedNow[0]} onChange={visit.reload} />}
               {opened.length > 1 && (
                 <Pager
                   text={'Bu raptiyede ' + opened.length + ' anı var'}
@@ -349,7 +442,7 @@ function Home() {
             </MemoryCard>
           )}
 
-          {openedCapsules.length > 0 && (
+          {mine && openedCapsules.length > 0 && (
             <CapsuleWindow
               key={openedCapsules[0].id}
               capsule={openedCapsules[0]}

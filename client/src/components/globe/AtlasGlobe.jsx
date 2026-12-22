@@ -74,6 +74,7 @@ function takePicture(globe, stage) {
 // spinning: landing page, turns by itself and can not be touched.
 // otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
 // start: where to look first, onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
+// (without onAdd nothing can be added, that is the map of a friend)
 function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, onOpen, onAdd, onClose }) {
   const globeRef = useRef()
   const stageRef = useRef()
@@ -93,6 +94,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
   const [ready, setReady] = useState(false)
   const [altitude, setAltitude] = useState(homeAltitude)
   const [draft, setDraft] = useState(null)
+  const canAdd = Boolean(onAdd)
 
   // 1 = resting (lower half cut), 0 = close, globe centered on the screen
   const cutAt = useCallback(
@@ -169,7 +171,8 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
     frame.current = requestAnimationFrame(step)
   }, [])
 
-  // one more full turn that slows down and stops at this place, takes `time` ms
+  // one more full turn that slows down and stops at this place, takes `time` ms.
+  // if we were zoomed in, it also goes back up to the resting height
   const spinTo = useCallback(
     (place, time) => {
       if (lessMotion()) return moveTo({ ...place, altitude: homeRef.current })
@@ -187,7 +190,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
         view.current = {
           lat: from.lat + (place.lat - from.lat) * eased,
           lng: from.lng + degrees * eased,
-          altitude: homeRef.current,
+          altitude: from.altitude + (homeRef.current - from.altitude) * eased,
         }
         applyRef.current()
         if (t < 1) frame.current = requestAnimationFrame(step)
@@ -334,7 +337,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return
       down = null
       const spot = placeAt(e.clientX, e.clientY)
-      const exact = view.current.altitude < ADD_ALTITUDE
+      const exact = canAdd && view.current.altitude < ADD_ALTITUDE
       setDraft((old) => (old || !exact ? null : spot))
       onClose()
     }
@@ -350,7 +353,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
       stage.removeEventListener('pointerdown', onDown, true)
       stage.removeEventListener('pointerup', onUp, true)
     }
-  }, [ready, spinning, zoomBy, onClose])
+  }, [ready, spinning, zoomBy, onClose, canAdd])
 
   // turned by hand (or by the spin): keep our view in sync
   function onTurn(pov) {

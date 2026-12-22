@@ -117,8 +117,10 @@ export async function getUserMap(userId) {
   ])
   const self = me.id === userId
   const status = self ? 'self' : relation(friends.find((f) => f.id === userId))
+  // the server only sends the memories we may see anyway, this is for the text on the page
   const canSee =
-    self || user.mapPrivacy === 'public' || (user.mapPrivacy === 'friends' && status === 'friends')
+    self ||
+    (!user.locked && (user.mapPrivacy === 'public' || (user.mapPrivacy === 'friends' && status === 'friends')))
   if (self) memories.push(...joined(rows, me.id).filter((m) => m.ownerId !== me.id))
   return {
     user,
