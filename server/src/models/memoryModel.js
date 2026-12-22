@@ -1,3 +1,4 @@
+const photos = require('../services/photos')
 const db = require('../config/db')
 
 // all memories of one user in one year, with tagged people as an array of names
@@ -13,12 +14,19 @@ function getMemoriesOfYear(userId, year) {
     LEFT JOIN memory_people mp ON mp.memory_id = m.id
     LEFT JOIN people p ON p.id = mp.person_id
     WHERE m.owner_id = $1
+      AND (m.opens_on IS NULL OR m.opens_on <= CURRENT_DATE)
       AND m.memory_date >= make_date($2, 1, 1)
       AND m.memory_date <  make_date($2 + 1, 1, 1)
     GROUP BY m.id
     ORDER BY m.memory_date`
 
-  return db.query(sql, [userId, year]).then((result) => result.rows)
+  return db
+    .query(sql, [userId, year])
+    .then((result) =>
+      Promise.all(
+        result.rows.map(async (row) => ({ ...row, photo_url: await photos.sign(row.photo_url) })),
+      ),
+    )
 }
 
 module.exports = { getMemoriesOfYear }

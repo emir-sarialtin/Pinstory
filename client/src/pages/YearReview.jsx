@@ -22,7 +22,6 @@ function useWindowSize() {
 // "Yıl özeti": pick a year (and a song), then the globe travels through that year's memories
 function YearReview() {
   const thisYear = new Date().getFullYear()
-  // login is not built yet; when it is, the token will be in localStorage
   const token = localStorage.getItem('token')
 
   const [year, setYear] = useState(thisYear)

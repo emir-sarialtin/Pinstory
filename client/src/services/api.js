@@ -24,6 +24,49 @@ export function getMemories({ demo = false, token } = {}) {
 
   return fetch(API_URL + path, { headers }).then((res) => {
     if (!res.ok) throw new Error('memories failed: ' + res.status)
-    return res.json()
+    return res.json().then(async (list) => {
+      if (demo) return list
+      const rows = await api('memories/participation')
+      const pins = new Map(list.map((m) => [m.id, m]))
+      for (const r of rows)
+        if (r.kind === 'shared' && r.approved && !pins.has(r.memory.id)) pins.set(r.memory.id, r.memory)
+      return [...pins.values()]
+    })
   })
+}
+
+export async function api(path, method = 'GET', body) {
+  const token = localStorage.getItem('token')
+  const response = await fetch(API_URL + '/api/' + path, {
+    method,
+    headers: {
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body instanceof FormData ? body : JSON.stringify(body),
+  })
+  if (!response.ok) {
+    if (path.startsWith('auth/')) throw new Error(String(response.status))
+    if (response.status === 401) {
+      localStorage.removeItem('token')
+      window.location.replace('/')
+    }
+    throw new Error(
+      {
+        404: 'Kayıt bulunamadı veya erişim kapalı.',
+        409: 'Bu istek zaten mevcut.',
+        415: 'JPEG, PNG veya WebP seç.',
+        413: 'Fotoğraf en fazla 5 MB olabilir.',
+      }[response.status] || 'İşlem tamamlanamadı. Tekrar dene.',
+    )
+  }
+  if (response.headers.get('content-type')?.includes('application/json')) return response.json()
+}
+
+export async function uploadPhoto(file) {
+  if (file.size > 5242880) throw new Error('Fotoğraf 5 MB sınırını aşıyor.')
+  const data = new FormData()
+  data.append('photo', file)
+  const result = await api('photos', 'POST', data)
+  return result.photoKey
 }

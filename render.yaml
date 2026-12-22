@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: pinstory-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: SUPABASE_URL
+        value: https://uamgavwdruvugkfftqet.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

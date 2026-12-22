@@ -6,6 +6,11 @@ const yearReviewRoutes = require('./routes/yearReviewRoutes')
 const memoryRoutes = require('./routes/memoryRoutes')
 
 const app = express()
+if (process.env.RENDER) app.set('trust proxy', 1)
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
+})
 const PORT = process.env.PORT || 5000
 
 // let our frontend talk to us and read json bodies
@@ -17,6 +22,30 @@ app.use('/api/health', healthRoutes)
 app.use('/api/year-review', yearReviewRoutes)
 app.use('/api/memories', memoryRoutes)
 
-app.listen(PORT, function () {
-  console.log('server running on port ' + PORT)
+app.use('/api', require('./routes/accounts'))
+app.use((err, req, res, next) => {
+  const status =
+    err.code === '23505'
+      ? 409
+      : err.code === '23503'
+        ? 404
+        : err.name === 'MulterError'
+          ? 413
+          : err.status || 500
+  res
+    .status(status)
+    .json({
+      message:
+        status >= 500
+          ? 'Service unavailable'
+          : status === 409
+            ? 'Already exists'
+            : status === 404
+              ? 'Not found'
+              : err.type
+                ? 'Invalid request'
+                : err.message,
+    })
 })
+if (require.main === module) app.listen(PORT, () => console.log('server running on port ' + PORT))
+module.exports = app
