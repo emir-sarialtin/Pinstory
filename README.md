@@ -73,16 +73,18 @@ Open http://localhost:5173/map. With "Örnek anılar" checked it loads sample da
 
 - Pins are colored by emotion, nearby pins are grouped when zoomed out.
 - Filters: year, emotion, person.
-- Click on the map → "Buraya anı ekle" → short form → the new pin appears. Signed-in pins persist unless demo mode is selected.
+- Click on the map → "Buraya anı ekle" → the "Yeni anı" window → the new pin appears. Signed-in pins persist unless demo mode is selected.
 - Expected shape of one memory from `GET /api/memories` (issue #8 should return the same):
   `{ id, title, note, date: 'YYYY-MM-DD', lat, lng, placeName, district, city, emotion, tags, people, photoUrl, musicUrl, privacy }`
   (`toMemoryJson` in `server/src/controllers/memoryController.js` already does this conversion).
 
 ## Memory cards, form and timeline (issue #3)
 
-- `/memories`: "Anılarım", every memory on a timeline grouped by year and month, with search (title, place, person, tag) and year/emotion/person filters.
-- `/memories/:id`: one memory as a pinned polaroid card with photo, note, people, tags and its YouTube/Spotify song. The owner can edit or delete it. "Haritada gör" opens it on the map.
-- `/add`: the full form (title, date, place on a small map, emotion, note, people, tags, song link, photo, privacy). The map panel uses the same card and form.
+- "Anı ekle" (`/add`) opens a small window over the current screen. Title, date and place are required; text, photo, song link,
+  emotion animation, people, tags and privacy are optional. Clicking the map opens the same window with the pin already placed.
+- The place can be searched by name (OpenStreetMap Nominatim, only when "Bul" is pressed) or picked on the small map.
+- The emotion animations are temporary. The preview and the card both use `EmotionAnimation.jsx`, so new ones only have to replace that file.
+- The card and list pages (`MemoryCard`, `MemoryDetail`, `MemoriesList`) are in the code but not routed yet, their design is still being decided.
 - Emotion animations play when a card opens (click the emotion to replay): nostalji = sepia photo that gets its colors back, mutluluk = confetti, hüzün = rain, aşk = hearts, heyecan = sparkles, huzur = leaves. CSS only, off with reduced motion. See `client/src/components/memory/`.
 
 ## Friends, profile and shared memories

@@ -5,12 +5,13 @@ import MarkerClusterGroup from 'react-leaflet-cluster'
 import 'leaflet/dist/leaflet.css'
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css'
 import KeepSelectedVisible from '../components/memoryMap/KeepSelectedVisible.jsx'
-import { api, getMemories, uploadPhoto } from '../services/api.js'
+import { getMemories } from '../services/api.js'
+import { createMemory } from '../services/memories.js'
 import { pinIcon, clusterIcon } from '../components/memoryMap/pinIcon.js'
 import { EMPTY_FILTERS, filterMemories, getFilterOptions } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
 import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
-import NewMemoryForm from '../components/memoryMap/NewMemoryForm.jsx'
+import MemoryPopup from '../components/memory/MemoryPopup.jsx'
 import Navbar from '../components/layout/Navbar.jsx'
 import '../components/memoryMap/memoryMap.css'
 
@@ -68,6 +69,7 @@ function MemoryMap() {
   const [selectedId, setSelectedId] = useState(null)
   const [draft, setDraft] = useState(null) // { lat, lng } of a clicked spot
   const [formOpen, setFormOpen] = useState(false)
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     // if the checkbox is toggled again before the answer comes, ignore the old answer
@@ -105,40 +107,45 @@ function MemoryMap() {
   function cancelDraft() {
     setDraft(null)
     setFormOpen(false)
+    setFormError('')
   }
 
+  // show a new pin and open its card
+  function addToMap(memory) {
+    setMemories((list) => [...list, memory])
+    // clear the filters only if they would hide the new pin
+    setFilters((f) => (filterMemories([memory], f).length === 0 ? EMPTY_FILTERS : f))
+    setSelectedId(memory.id)
+  }
+
+  // a memory was saved with the "Anı ekle" button in the menu
+  useEffect(() => {
+    function onAdded(e) {
+      setDemo(false)
+      addToMap(e.detail)
+    }
+    window.addEventListener('memory-added', onAdded)
+    return () => window.removeEventListener('memory-added', onAdded)
+  }, [])
+
   const [saving, setSaving] = useState(false)
-  async function saveMemory(data) {
+  // new memory from a click on the map (demo: only kept in the page)
+  async function saveMemory(fields, photo) {
     if (saving) return
     setSaving(true)
-    setError('')
+    setFormError('')
     try {
-      const { file, ...fields } = data
-      if (file && !demo) fields.photoKey = await uploadPhoto(file)
-      const memory = !demo
-        ? await api('memories', 'POST', fields)
-        : {
-            id: 'local-' + Date.now(),
-            placeName: null,
-            district: null,
-            city: null,
-            photoUrl: null,
-            tags: [],
-            ...data,
-          }
-      setMemories((list) => [...list, memory])
-      // clear the filters only if they would hide the new pin
-      if (filterMemories([memory], filters).length === 0) setFilters(EMPTY_FILTERS)
+      const memory = demo
+        ? { id: 'local-' + Date.now(), district: null, city: null, photoUrl: null, ...fields }
+        : await createMemory(fields, photo)
       cancelDraft()
-      setSelectedId(memory.id)
-    } catch {
-      setError('Anı kaydedilemedi. Giriş yaptığından emin ol.')
+      addToMap(memory)
+    } catch (err) {
+      setFormError(err.message)
     } finally {
       setSaving(false)
     }
   }
-
-  const panelOpen = formOpen || selected
 
   return (
     <main className="mm-page">
@@ -242,22 +249,23 @@ function MemoryMap() {
           <p className="mm-status">Bu filtrelere uyan anı yok.</p>
         )}
 
-        {panelOpen && (
+        {selected && (
           <aside className="mm-panel">
-            {formOpen && draft ? (
-              <NewMemoryForm
-                demo={demo}
-                saving={saving}
-                location={draft}
-                onSave={saveMemory}
-                onCancel={cancelDraft}
-              />
-            ) : (
-              <MemoryPreview memory={selected} onClose={() => setSelectedId(null)} />
-            )}
+            <MemoryPreview memory={selected} onClose={() => setSelectedId(null)} />
           </aside>
         )}
       </div>
+
+      {formOpen && draft && (
+        <MemoryPopup
+          demo={demo}
+          location={draft}
+          saving={saving}
+          error={formError}
+          onSave={saveMemory}
+          onCancel={cancelDraft}
+        />
+      )}
     </main>
   )
 }

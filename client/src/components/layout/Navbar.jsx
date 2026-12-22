@@ -44,7 +44,8 @@ function Item({ to, icon, children, active }) {
 
 // thin bar on top. on phones the links move to the bottom, where the thumb is
 function Navbar() {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   const signedIn = Boolean(localStorage.getItem('token'))
 
   return (
@@ -67,6 +68,7 @@ function Navbar() {
           </Item>
           <Link
             to="/add"
+            state={{ behind: location }}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 bg-pin text-xs font-semibold text-card hover:bg-pin-dark sm:order-last sm:min-h-11 sm:flex-none sm:rounded-md sm:px-4 sm:text-base"
           >
             <Icon name="add" />

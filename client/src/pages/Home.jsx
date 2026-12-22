@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthForm from '../components/auth/AuthForm.jsx'
 import Logo from '../components/layout/Logo.jsx'
 import Navbar from '../components/layout/Navbar.jsx'
@@ -50,6 +50,7 @@ function Home() {
   const [leaving, setLeaving] = useState(false)
   const globe = useRef()
   const navigate = useNavigate()
+  const location = useLocation()
   const { width, height } = useWindowSize()
   // the globe starts under the navbar
   const top = signedIn ? (width < 640 ? 56 : 64) : 0
@@ -70,6 +71,16 @@ function Home() {
       ignore = true
     }
   }, [signedIn, demo])
+
+  // a memory was saved in the "Anı ekle" window
+  useEffect(() => {
+    function onAdded(e) {
+      setDemo(false)
+      setMemories((list) => [...list, e.detail])
+    }
+    window.addEventListener('memory-added', onAdded)
+    return () => window.removeEventListener('memory-added', onAdded)
+  }, [])
 
   // fade the globe out, then show the flat map at the same place
   const openMap = useCallback(
@@ -113,7 +124,7 @@ function Home() {
             <div className="absolute inset-x-4 top-1/2 mx-auto grid max-w-sm gap-4 rounded-md bg-card p-6 text-center shadow-xl">
               <p className="font-display text-2xl">Haritan seni bekliyor</p>
               <p className="text-muted">İlk anını ekle, raptiyesi burada belirsin.</p>
-              <Link to="/add" className="btn btn-card border-edge">
+              <Link to="/add" state={{ behind: location }} className="btn btn-card btn-line">
                 İlk anımı ekle
               </Link>
               <button
