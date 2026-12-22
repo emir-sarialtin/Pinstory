@@ -3,13 +3,14 @@ import { Link, useLocation } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar.jsx'
 import { EMPTY_FILTERS, filterMemories, getFilterOptions, hasTag } from '../components/memoryMap/memoryFilters.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
-import { arriveFromGlobe } from '../components/memoryList/handoff.js'
+import { arriveFromGlobe, leaveList } from '../components/memoryList/handoff.js'
 import { linksOf } from '../components/memoryList/nerve.js'
 import ListFilters from '../components/memoryList/ListFilters.jsx'
 import ListItem from '../components/memoryList/ListItem.jsx'
 import MemoryLinks from '../components/memoryList/MemoryLinks.jsx'
 import NerveLine from '../components/memoryList/NerveLine.jsx'
-import SynapseFlight from '../components/memoryList/SynapseFlight.jsx'
+import ThreadFlight from '../components/memoryList/ThreadFlight.jsx'
+import { takeListPicture } from '../components/memoryList/thread.js'
 import { listMemories, newestFirst } from '../services/memories.js'
 import ErrorNote from '../components/errors/ErrorNote.jsx'
 import { errorKind } from '../components/errors/errorTexts.js'
@@ -30,7 +31,7 @@ function groupByYear(memories) {
 }
 
 // "Anılarım": every memory by date along a nerve line, newest first.
-// coming from the globe, its pins fly here and become the list
+// coming from the globe, its pins slide here on the red thread and become the list
 function MemoriesList() {
   const [arrival] = useState(arriveFromGlobe)
   const [memories, setMemories] = useState(arrival ? newestFirst(arrival.memories) : null)
@@ -72,6 +73,10 @@ function MemoriesList() {
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [])
+
+  // leaving the page: keep a copy of the list, if the globe is next the pins go back to it (ThreadReturn).
+  // a layout effect, because here the list is still on the screen
+  useLayoutEffect(() => () => leaveList(takeListPicture(document.querySelector('.nl-list'))), [])
 
   // measure where the cards are, the nerve is drawn from that
   useLayoutEffect(() => {
@@ -227,7 +232,7 @@ function MemoriesList() {
       </main>
 
       {ready && flight !== 'done' && (
-        <SynapseFlight globe={arrival.globe} nodes={layout.nodes} listRef={list} onLand={land} onEnd={endFlight} />
+        <ThreadFlight globe={arrival.globe} nodes={layout.nodes} listRef={list} onLand={land} onEnd={endFlight} />
       )}
 
       {opened && (

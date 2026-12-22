@@ -280,13 +280,14 @@
   overflow: hidden;
   pointer-events: none;
 }
-/* the copy of the globe page: notes shrink into their pins, then the globe sinks away */
+/* the copy of the globe page: notes shrink into their pins, the pins come off (ThreadFlight draws them
+   from here on) and the globe sinks away */
 .nl-ghost .gn-paper,
 .nl-ghost .gn-count {
-  animation: nl-shrink 0.24s ease-in both;
+  animation: nl-shrink 0.22s ease-in both;
 }
 .nl-ghost .gn-tack {
-  animation: nl-gone 0.25s 0.12s both;
+  visibility: hidden;
 }
 .nl-ghost {
   transform-origin: 50% 100%;
@@ -308,7 +309,7 @@
     transform: translateY(12%) scale(0.94);
   }
 }
-/* the cards wait until the dots arrive, then grow out of them */
+/* the cards wait until the pins arrive, then grow out of them */
 .nl-list.is-flying .nl-nerve,
 .nl-list.is-flying .nl-year {
   opacity: 0;
@@ -319,6 +320,47 @@
 }
 .nl-list.is-landing .nl-card {
   transition-delay: calc(var(--order) * 45ms);
+}
+
+/* ---------- from the list back to the globe (ThreadReturn) ---------- */
+/* the dark sea of the list stays for a moment, the globe comes out from under it */
+.nl-return {
+  background: var(--color-deep);
+  animation: nl-clear 0.5s 0.1s ease-out both;
+}
+@keyframes nl-clear {
+  to {
+    background: transparent;
+  }
+}
+/* the copy of the list: the cards fold back into their cells, ThreadReturn draws the thread */
+.nl-list-ghost .nl-card {
+  animation: nl-fold 0.3s ease-in both;
+}
+.nl-list-ghost .nl-nerve,
+.nl-list-ghost .nl-links,
+.nl-list-ghost .nl-year,
+.nl-list-ghost .nl-why {
+  animation: nl-gone 0.2s both;
+}
+@keyframes nl-fold {
+  to {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.1);
+  }
+}
+/* the real pins wait until ours are there, then the notes grow out of them */
+.nl-returning .gn-pin {
+  visibility: hidden;
+}
+.nl-returned .gn-paper,
+.nl-returned .gn-count {
+  animation: nl-unfold 0.3s ease-out backwards;
+}
+@keyframes nl-unfold {
+  from {
+    transform: scale(0);
+  }
 }
 
 /* ---------- phones: the nerve runs on the left, all cards next to it ---------- */
