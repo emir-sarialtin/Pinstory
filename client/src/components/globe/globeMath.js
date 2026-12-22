@@ -9,12 +9,6 @@ export const CLOSE_ALTITUDE = 0.35
 // as close as we go, about street level
 export const MIN_ALTITUDE = 0.002
 
-// how close to look so that all of these memories fit on the screen
-export function altitudeForGroup(group) {
-  const spread = Math.max(...group.memories.map((m) => distance(group, m)))
-  return Math.min(CLOSE_ALTITUDE, Math.max(MIN_ALTITUDE, spread * 0.035))
-}
-
 // how big the globe looks (radius in px) from this altitude, and the other way around.
 // altitude is in globe radiuses, so 1 = as far as the globe's own radius
 export function radiusAt(altitude, height) {
@@ -37,20 +31,16 @@ export function turn(from, to) {
   return ((((to - from + 180) % 360) + 360) % 360) - 180
 }
 
-// memories closer than `gap` degrees share one pin, the first one of the list is on top
-export function groupNear(memories, gap) {
+// memories closer than `gap` degrees share one pin, the newest one is on top
+export function groupMemories(memories, gap) {
   const groups = []
-  memories.forEach((m) => {
+  const newestFirst = [...memories].sort((a, b) => b.date.localeCompare(a.date))
+  newestFirst.forEach((m) => {
     const near = groups.find((g) => distance(g, m) < gap)
     if (near) near.memories.push(m)
     else groups.push({ id: m.id, lat: m.lat, lng: m.lng, memories: [m] })
   })
   return groups
-}
-
-// same, with the newest memory on top
-export function groupMemories(memories, gap) {
-  return groupNear([...memories].sort((a, b) => b.date.localeCompare(a.date)), gap)
 }
 
 // the thread between pins: goes from memory to memory in time order
@@ -73,7 +63,7 @@ export function threadBetween(groups) {
 // where to look at first: the pin with the most memories
 export function mainPlace(memories) {
   if (memories.length === 0) return { lat: 39, lng: 30 }
-  const groups = groupNear(memories, 5)
+  const groups = groupMemories(memories, 5)
   const biggest = groups.reduce((best, g) => (g.memories.length > best.memories.length ? g : best))
   return { lat: biggest.lat, lng: biggest.lng }
 }

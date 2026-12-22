@@ -4,6 +4,7 @@
   inset: 0;
   overflow: hidden;
   touch-action: none;
+  isolation: isolate; /* the notes have a high z-index, keep them under the buttons */
 }
 /* thin brass ring around the globe, like the frame of a real one */
 .globe-ring {
@@ -122,78 +123,5 @@
 @media (prefers-reduced-motion: reduce) {
   .gn-paper {
     transition: none;
-  }
-}
-
-/* closed time capsules: the envelope stands over the place, the notes hang under it */
-.gn-capsule {
-  position: absolute;
-  left: 0;
-  bottom: 40px;
-  width: 60px;
-  color: var(--color-ink);
-  transform: translateX(-50%);
-  transform-origin: 50% 100%;
-  pointer-events: auto;
-  cursor: pointer;
-  transition: transform 0.18s ease-out;
-}
-/* thin line from the envelope down to the place */
-.gn-capsule::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: 2px;
-  height: 40px;
-  margin-left: -1px;
-  background: var(--color-pin);
-}
-.gn-capsule:hover,
-.gn-capsule:focus-visible {
-  transform: translateX(-50%) scale(1.35);
-}
-.gn-capsule:focus-visible {
-  outline: 3px solid var(--color-card);
-  outline-offset: 2px;
-}
-.gn-capsule svg {
-  display: block;
-  width: 60px;
-  height: 40px;
-  filter: drop-shadow(0 3px 5px #0b1a1e59);
-}
-.gn-capsule-label {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 50%;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: var(--color-card);
-  font: 600 12px/18px var(--font-sans);
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.gn-capsule.is-ready svg {
-  animation: gn-glow 1.8s ease-in-out infinite alternate;
-}
-.gn-capsule.is-ready .gn-capsule-label {
-  background: var(--color-note);
-}
-@keyframes gn-glow {
-  from {
-    filter: drop-shadow(0 0 2px #f6d56b);
-  }
-  to {
-    filter: drop-shadow(0 0 12px #f6d56b) drop-shadow(0 0 4px #fff3c4);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gn-capsule {
-    transition: none;
-  }
-  .gn-capsule.is-ready svg {
-    animation: none;
-    filter: drop-shadow(0 0 9px #f6d56b);
   }
 }

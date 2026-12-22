@@ -1,13 +1,9 @@
-// small texts about time capsules, used on the globe and in the capsule window
+// small helpers for time capsules
 import { currentUserId } from '../memory/memoryUtils.js'
 
 // closed, but its day has come
 export function isReady(capsule) {
   return capsule.daysLeft === 0
-}
-
-export function countdown(capsule) {
-  return isReady(capsule) ? 'Açılmaya hazır' : capsule.daysLeft + ' gün kaldı'
 }
 
 // null for a capsule the user made for themselves

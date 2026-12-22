@@ -4,7 +4,7 @@ import { isOwnMemory } from './memoryUtils.js'
 
 // edit and delete buttons on the user's own memory. delete asks once more.
 // without onEdit there is only delete (a closed time capsule can not be edited).
-// a capsule that came from a friend is only taken off the user's map, the friend keeps it
+// a capsule that came from a friend is only taken away from the user, the friend keeps it
 function OwnerActions({ memory, onEdit, onDeleted }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -26,7 +26,7 @@ function OwnerActions({ memory, onEdit, onDeleted }) {
     <div className="oc-actions">
       {asking ? (
         <>
-          <p className="oc-ask">{own ? 'Silinsin mi? Geri getiremezsin.' : 'Haritandan kaldırılsın mı? Geri getiremezsin.'}</p>
+          <p className="oc-ask">{own ? 'Silinsin mi? Geri getiremezsin.' : 'Senden kaldırılsın mı? Geri getiremezsin.'}</p>
           <button type="button" autoFocus onClick={() => setAsking(false)} disabled={busy}>
             Vazgeç
           </button>
@@ -42,7 +42,7 @@ function OwnerActions({ memory, onEdit, onDeleted }) {
             </button>
           )}
           <button type="button" onClick={() => setAsking(true)}>
-            {own ? 'Sil' : 'Haritamdan kaldır'}
+            {own ? 'Sil' : 'Kaldır'}
           </button>
         </>
       )}

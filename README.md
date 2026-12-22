@@ -62,7 +62,7 @@ Open http://localhost:5173. Register or log in to see your own globe.
 - **Not logged in:** logo, login / register buttons, slowly spinning globe with its lower half cut off.
 - **Logged in:** the globe stops at your memories. Nearby memories share one pin, the red thread follows them in time order.
   Zoom in (wheel, pinch or +) and the same globe goes down to street level, grouped pins separate on the way.
-  Click a note to open the memory over the globe, its song starts too. Click a grouped note to get closer first.
+  One click on a note opens the memory over the globe, its song starts too. A shared pin opens its newest memory, "Önceki" and "Sonraki" go through the rest.
   Click an empty place when you are close → "Buraya anı ekle" → the "Yeni anı" window with the pin already placed.
   "Filtrele" filters by year, emotion and person.
 
@@ -95,10 +95,10 @@ The close view of the globe, the small map in the form and the friends' maps all
 ## Time capsules
 
 - "Zaman kapsülü yap" in the "Yeni anı" window: pick the opening day (today or later) and who it is for, yourself or a friend.
-- Until that day it is a sealed envelope with a countdown on the globe, for the owner and the friend. Nobody can see inside or edit it, the server does not send the content. It can be deleted.
-- On the day the envelope glows. "Mührü kır" breaks the seal, the letter comes out and the memory card opens with its song. The owner and the friend each open it for themselves.
-- After that it is a normal memory in the globe and the list. The friend can take it off their own map, the owner keeps it.
-- Days change at midnight in Turkey (`TODAY` in `server/src/utils.js`). Code: `client/src/components/capsule/` and `globeCapsule.js`.
+- Closed capsules are not on the globe. The envelope "Kapsüller" at the bottom of the home screen opens them, each with a countdown, for the owner and the friend. Nobody can see inside or edit it, the server does not send the content. It can be deleted.
+- On the day the envelope glows and says so. "Mührü kır" breaks the seal, the letter comes out and the memory card opens with its song. The owner and the friend each open it for themselves.
+- After that it is a normal memory in the globe and the list. The friend can remove it for themselves, the owner keeps it.
+- Days change at midnight in Turkey (`TODAY` in `server/src/utils.js`). Code: `client/src/components/capsule/`.
 - To show it in a demo, choose today as the opening day.
 
 ## Friends, profile and shared memories
@@ -149,7 +149,7 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | PUT /memories/:id/participation/shared/me | Approved participant replaces own note and photoKey. |
 | GET /admin/users · DELETE /admin/users/:id | Admin only. Promote an authorized registered account manually in SQL. Open /admin in the client. |
 
-A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, lat, lng, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns this needs are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting accounts and memories does not purge stored objects. Do not reuse a private photo as a public avatar.
+A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns this needs are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting accounts and memories does not purge stored objects. Do not reuse a private photo as a public avatar.
 
 ## Free deployment
 

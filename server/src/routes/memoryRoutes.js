@@ -34,9 +34,8 @@ async function present(m, viewer) {
     recipientName: m.recipient_name,
     opensOn: m.opens_on,
   }
-  // the title, text, photo and song of a closed capsule never leave the server
-  if (m.locked)
-    return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left), lat: m.lat, lng: m.lng }
+  // what is inside a closed capsule (and its place) never leaves the server
+  if (m.locked) return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left) }
   const own = m.owner_id === viewer
   const photo = own || m.recipient_id === viewer || !m.hide_photo ? m.photo_url : null
   return {

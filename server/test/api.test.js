@@ -161,7 +161,7 @@ test('Pinstory API', async (t) => {
     for (const token of [a, b]) {
       const closed = await call(token, 'GET', path)
       assert.deepEqual(Object.keys(closed).sort(), [
-        'daysLeft', 'id', 'lat', 'lng', 'locked', 'opensOn', 'ownerId', 'ownerName', 'recipientId', 'recipientName',
+        'daysLeft', 'id', 'locked', 'opensOn', 'ownerId', 'ownerName', 'recipientId', 'recipientName',
       ])
       assert.ok(closed.daysLeft > 1000)
       assert.equal(closed.recipientName, 'burcu')

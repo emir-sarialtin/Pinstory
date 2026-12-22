@@ -105,10 +105,10 @@ function CapsuleFields({ id, value, onChange, problem }) {
               {failed
                 ? 'Arkadaşların yüklenemedi. Şimdilik sadece kendine yapabilirsin.'
                 : value.recipientId
-                  ? 'Zarf ikinizin haritasında da görünür, içini sadece ikiniz açabilirsiniz.'
+                  ? 'Zarf ikinizin kapsüllerinde de durur, içini sadece ikiniz açabilirsiniz.'
                   : friends?.length === 0
                     ? 'Arkadaş ekleyince onlara da kapsül gönderebilirsin.'
-                    : 'Bir arkadaşını seçersen zarf onun haritasına da gider.'}
+                    : 'Bir arkadaşını seçersen zarf ona da gider.'}
             </p>
           </div>
         </div>

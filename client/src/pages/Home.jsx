@@ -11,8 +11,9 @@ import {
   hasActiveFilter,
 } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
+import CapsuleButton from '../components/capsule/CapsuleButton.jsx'
 import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
-import { isReady, soonestFirst } from '../components/capsule/capsuleText.js'
+import { soonestFirst } from '../components/capsule/capsuleText.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { mainPlace } from '../components/globe/globeMath.js'
 import { leaveGlobe } from '../components/memoryList/handoff.js'
@@ -78,7 +79,7 @@ function Home() {
   const [status, setStatus] = useState('loading') // loading | ready | error
   const [start, setStart] = useState(null) // where the globe looks first
   const [opened, setOpened] = useState([]) // memories of the clicked pin, the first one is shown
-  const [openedCapsules, setOpenedCapsules] = useState([]) // same for envelopes
+  const [openedCapsules, setOpenedCapsules] = useState([]) // same for the envelopes, they are not on the globe
   const [sealedId, setSealedId] = useState(null) // the capsule that was made just now
   const [unsealedId, setUnsealedId] = useState(null) // the memory that just came out of its envelope
   const [filters, setFilters] = useState(EMPTY_FILTERS)
@@ -106,12 +107,10 @@ function Home() {
     getMemories({ demo, token: localStorage.getItem('token') })
       .then((list) => {
         if (ignore) return
-        const placed = list.filter((m) => m.lat != null && m.lng != null)
-        const open = placed.filter((m) => !m.locked)
-        const closed = soonestFirst(placed.filter((m) => m.locked))
-        setMemories(open)
-        setCapsules(closed)
-        setStart(mainPlace(open.length > 0 ? open : closed))
+        const placed = list.filter((m) => !m.locked && m.lat != null && m.lng != null)
+        setMemories(placed)
+        setCapsules(soonestFirst(list.filter((m) => m.locked)))
+        setStart(mainPlace(placed))
         setStatus('ready')
       })
       .catch(() => !ignore && setStatus('error'))
@@ -125,7 +124,6 @@ function Home() {
     function onAdded(e) {
       setDemo(false)
       globe.current?.clearDraft()
-      globe.current?.flyTo(e.detail, 0.3)
       if (e.detail.locked) {
         setCapsules((list) => soonestFirst([...list, e.detail]))
         setSealedId(e.detail.id)
@@ -135,6 +133,7 @@ function Home() {
       setMemories((list) => [...list, e.detail])
       setFilters((f) => (filterMemories([e.detail], f).length === 0 ? EMPTY_FILTERS : f))
       setOpened([e.detail])
+      globe.current?.flyTo(e.detail, 0.3)
     }
     window.addEventListener('memory-added', onAdded)
     return () => window.removeEventListener('memory-added', onAdded)
@@ -169,6 +168,7 @@ function Home() {
     setMemories((list) => [...list, memory])
     setUnsealedId(memory.id)
     setOpened([memory])
+    globe.current?.flyTo(memory, Infinity) // turn to its place, but do not zoom
     closeCapsule()
   }
   function capsuleDeleted(id) {
@@ -187,9 +187,7 @@ function Home() {
             spinning={!signedIn}
             start={start}
             memories={visible}
-            capsules={capsules}
             onOpen={setOpened}
-            onOpenCapsules={setOpenedCapsules}
             onAdd={addHere}
             onClose={closeMemory}
           />
@@ -226,7 +224,12 @@ function Home() {
           )}
 
           <div className="pointer-events-none absolute inset-x-4 bottom-20 flex items-end justify-between sm:inset-x-6 sm:bottom-6">
-            <div className="pointer-events-auto flex flex-wrap gap-2">
+            <div className="pointer-events-auto flex flex-wrap items-end gap-2">
+              {capsules.length > 0 && !filtersOpen && (
+                <div className="mb-1 basis-full">
+                  <CapsuleButton capsules={capsules} onClick={() => setOpenedCapsules(capsules)} />
+                </div>
+              )}
               {filtersOpen && (
                 <div className="mm-vars basis-full rounded-md bg-card p-3 shadow-lg">
                   <MemoryFilters
@@ -244,11 +247,6 @@ function Home() {
               <Link to="/year-review" className="btn btn-card">
                 Yıl özeti
               </Link>
-              {capsules.length > 0 && (
-                <button className="btn btn-card" onClick={() => setOpenedCapsules(capsules)}>
-                  {isReady(capsules[0]) ? 'Açılmaya hazır kapsülün var' : 'Kapsüller (' + capsules.length + ')'}
-                </button>
-              )}
               {memories.length > 0 && (
                 <button
                   className="btn btn-card"
@@ -294,7 +292,7 @@ function Home() {
             >
               {opened.length > 1 && (
                 <Pager
-                  text={'Burada ' + opened.length + ' anı var'}
+                  text={'Bu raptiyede ' + opened.length + ' anı var'}
                   onStep={(step) => setOpened((list) => turnList(list, step))}
                 />
               )}
