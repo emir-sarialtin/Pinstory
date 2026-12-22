@@ -1,0 +1,620 @@
+/* emotion animations around a memory card (EmotionAnimation.jsx).
+   names start with em-, the "play again" button looks for that.
+   sizes use cqw / cqh (size of the layer), so the same code works on the
+   whole screen and on the small stage in the form */
+.em {
+  --unit: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.em-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.em-front {
+  z-index: 2;
+}
+.em-holder {
+  position: relative;
+  z-index: 1;
+}
+.em-layer span,
+.em-pin-sparks span {
+  position: absolute;
+}
+
+/* ---------- mutluluk: sun behind the card, confetti ---------- */
+.em-glow,
+.em-rays {
+  left: calc(50% - 75cqmax);
+  top: calc(50% - 75cqmax);
+  width: 150cqmax;
+  height: 150cqmax;
+  border-radius: 50%;
+}
+.em-glow {
+  background: radial-gradient(closest-side, #ffe9a8 0, #f9c74fb0 28%, #f2a03a40 55%, transparent 78%);
+  animation: em-sunrise 5s ease-out both;
+}
+.em-rays {
+  background: repeating-conic-gradient(#fff1b800 0deg, #fff1b8b0 5deg, #fff1b800 10deg 18deg);
+  mask: radial-gradient(closest-side, #000 20%, transparent 85%);
+  animation:
+    em-sunrise 5s ease-out both,
+    em-turn 90s linear infinite;
+}
+@keyframes em-sunrise {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  22% {
+    opacity: 1;
+    scale: 1.05;
+  }
+  60% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.45;
+    scale: 1;
+  }
+}
+@keyframes em-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.em-confetti {
+  left: 50%;
+  top: 45%;
+  width: calc(11px * var(--size) * var(--unit));
+  height: calc(18px * var(--size) * var(--unit));
+  border-radius: 1px;
+  animation: em-pop var(--time) var(--delay) both;
+}
+@keyframes em-pop {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1);
+  }
+  28% {
+    translate: calc(var(--x) * 46cqw) calc(var(--up) * -46cqh);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    translate: calc(var(--x) * 54cqw) 60cqh;
+    rotate: 1 0.6 0.4 var(--turn);
+    opacity: 0;
+  }
+}
+.em-confetti-late {
+  top: -24px;
+  width: calc(9px * var(--size) * var(--unit));
+  height: calc(15px * var(--size) * var(--unit));
+  border-radius: 1px;
+  animation: em-flutter 12s linear var(--delay) infinite both;
+}
+.em-confetti-front {
+  animation: em-flutter 3.6s ease-in var(--delay) 1 both;
+}
+@keyframes em-flutter {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  50% {
+    translate: 24px 55cqh;
+  }
+  100% {
+    translate: -10px 112cqh;
+    rotate: 1 0.5 0.3 900deg;
+    opacity: 1;
+  }
+}
+
+/* ---------- huzun: rain on a window, the colors fade a bit ---------- */
+.em-grey {
+  inset: 0;
+  background: linear-gradient(#2f3f4cd0, #4b5c69a0);
+  animation: em-appear 2s ease-out both;
+}
+@keyframes em-appear {
+  from {
+    opacity: 0;
+  }
+}
+.em-huzun .em-card {
+  animation: em-fade-colors 3.5s ease-out both;
+}
+@keyframes em-fade-colors {
+  from {
+    filter: none;
+  }
+  to {
+    filter: saturate(0.5) brightness(0.96);
+  }
+}
+/* light comes from below in a real drop, because it shows the world upside down */
+.em-drop,
+.em-run::after {
+  width: calc(11px * var(--size) * var(--unit));
+  height: calc(13px * var(--size) * var(--unit));
+  border-radius: 50% 50% 48% 48%;
+  background: radial-gradient(circle at 32% 24%, #fff 0 9%, transparent 16%),
+    linear-gradient(#24343f90, #a9bcc870 60%, #f1f6f8c0);
+  box-shadow: 0 1px 2px #0b1a1e80;
+}
+.em-drop {
+  animation: em-bead var(--time) ease-out var(--delay) both;
+}
+@keyframes em-bead {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  6% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  10%,
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* a drop that runs down and leaves a wet line */
+.em-run {
+  top: 0;
+  width: calc(3px * var(--size) * var(--unit));
+  height: 26cqh;
+  border-radius: 9px;
+  background: linear-gradient(transparent, #e4edf14d);
+  animation: em-slide var(--time) linear var(--delay) both;
+}
+.em-run::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  translate: -50% 0;
+}
+@keyframes em-slide {
+  0% {
+    translate: 0 -30cqh;
+  }
+  24% {
+    translate: 0 12cqh;
+  }
+  40% {
+    translate: 1px 17cqh; /* it stops for a moment, like real drops */
+  }
+  62% {
+    translate: -2px 56cqh;
+  }
+  74% {
+    translate: -2px 60cqh;
+  }
+  100% {
+    translate: 0 112cqh;
+  }
+}
+.em-run-late {
+  opacity: 0.6;
+  animation-iteration-count: infinite;
+}
+
+/* ---------- ask: the thread, drawn by HeartThread.jsx ---------- */
+.em-thread {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  animation: em-beat 3.6s ease-in-out 4s infinite;
+}
+.em-draw {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 16;
+  stroke-dasharray: 1 1.1;
+  animation: em-draw 3s cubic-bezier(0.45, 0.05, 0.3, 1) 0.5s both;
+}
+@keyframes em-draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes em-beat {
+  12% {
+    scale: 1.014;
+  }
+  24% {
+    scale: 1;
+  }
+  36% {
+    scale: 1.01;
+  }
+  50% {
+    scale: 1;
+  }
+}
+.em-thread-front {
+  z-index: 1;
+  animation: em-let-go 5.2s ease-in both;
+}
+@keyframes em-let-go {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- nostalji: an old film that gets its colors back ---------- */
+.em-nostalji .em-card {
+  animation:
+    em-old-colors 5s ease-in both,
+    em-shake 0.36s steps(1) 7;
+}
+@keyframes em-old-colors {
+  0%,
+  25% {
+    filter: sepia(1) hue-rotate(-14deg) contrast(0.85) brightness(0.92);
+  }
+  to {
+    filter: none;
+  }
+}
+@keyframes em-shake {
+  0% {
+    translate: 0 0;
+  }
+  20% {
+    translate: 1px -4px;
+  }
+  40% {
+    translate: -2px 2px;
+  }
+  60% {
+    translate: 1px 5px;
+  }
+  80% {
+    translate: -1px -2px;
+  }
+}
+.em-projector {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #f3cf8cd0, #9a6430b0 45%, #2a1808d0 95%);
+  animation:
+    em-lamp 0.5s steps(1) 7,
+    em-lamp-soft 5s ease-in-out 3.5s infinite;
+}
+@keyframes em-lamp {
+  0% {
+    opacity: 0.4;
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.75;
+  }
+}
+@keyframes em-lamp-soft {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+.em-dust {
+  width: calc(4px * var(--size) * var(--unit));
+  height: calc(4px * var(--size) * var(--unit));
+  border-radius: 50%;
+  background: #fff3d2;
+  animation: em-float var(--time) linear var(--delay) infinite both;
+}
+@keyframes em-float {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  0% {
+    translate: 0 0;
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    translate: var(--drift) -16cqh;
+  }
+}
+/* dark edges and dirt on the film */
+.em-film {
+  inset: -10%;
+  background:
+    radial-gradient(circle at 23% 31%, #1d1206 0 2px, transparent 3px),
+    radial-gradient(circle at 71% 64%, #1d1206 0 3px, transparent 4px),
+    radial-gradient(circle at 58% 18%, #fff3d2 0 2px, transparent 3px),
+    radial-gradient(circle at 36% 78%, #1d1206 0 2px, transparent 3px),
+    radial-gradient(ellipse at center, transparent 45%, #1d1206b0 95%);
+  animation:
+    em-dirt 0.44s steps(1) 9,
+    em-end 4s ease-in both;
+}
+@keyframes em-dirt {
+  0% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -6% 4%;
+  }
+  50% {
+    translate: 5% -7%;
+  }
+  75% {
+    translate: 3% 8%;
+  }
+}
+.em-scratch {
+  top: 0;
+  bottom: 0;
+  left: 34%;
+  width: 1px;
+  background: #fff3d2a0;
+  animation:
+    em-jump 0.6s steps(1) 7,
+    em-end 4s ease-in both;
+}
+.em-scratch-2 {
+  left: 61%;
+  width: 2px;
+  background: #1d120690;
+  animation-duration: 0.85s, 4s;
+  animation-iteration-count: 5, 1;
+}
+@keyframes em-jump {
+  0% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 9cqw 0;
+  }
+  55% {
+    translate: -14cqw 0;
+  }
+  80% {
+    translate: 3cqw 0;
+  }
+}
+@keyframes em-end {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- heyecan: sparks, the card jumps ---------- */
+.em-heyecan .em-card {
+  transform-origin: 50% 100%;
+  animation: em-hop 1.5s ease-out 0.3s both;
+}
+@keyframes em-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: translateY(-26px) rotate(1.6deg);
+  }
+  26% {
+    transform: translateY(0) scale(1.02, 0.975);
+  }
+  38% {
+    transform: translateY(-14px) rotate(-1.2deg);
+  }
+  54% {
+    transform: translateY(0) scale(1.01, 0.988);
+  }
+  66% {
+    transform: translateY(-5px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+}
+.em-flash {
+  left: calc(50% - 50cqmax);
+  top: calc(50% - 50cqmax);
+  width: 100cqmax;
+  height: 100cqmax;
+  background: radial-gradient(closest-side, #ffd58a, #e8743b90 40%, transparent 85%);
+  animation: em-flash 2.6s ease-out 0.2s both;
+}
+@keyframes em-flash {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  12% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.55;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.35;
+    scale: 1;
+  }
+}
+/* the span turns to its direction, the line inside flies away */
+.em-spark {
+  left: 50%;
+  top: 50%;
+  rotate: var(--angle);
+}
+.em-spark::after {
+  content: '';
+  position: absolute;
+  width: calc(80px * var(--size) * var(--unit));
+  height: calc(6px * var(--size) * var(--unit));
+  border-radius: 9px;
+  background: linear-gradient(90deg, transparent, #f2993a 40%, #fff6d8);
+  animation: em-shoot 1.3s cubic-bezier(0.1, 0.65, 0.3, 1) var(--delay) both;
+}
+@keyframes em-shoot {
+  0% {
+    translate: 4cqmax 0;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    translate: calc(var(--far) * 58cqmax) 0;
+    scale: 0.4 0.6;
+    opacity: 0;
+  }
+}
+.em-pin-sparks {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  pointer-events: none;
+}
+.em-spark-pin::after {
+  width: calc(34px * var(--size) * var(--unit));
+  height: calc(4px * var(--size) * var(--unit));
+  animation-name: em-shoot-pin;
+  animation-duration: 0.9s;
+}
+@keyframes em-shoot-pin {
+  0% {
+    translate: 6px 0;
+    opacity: 0;
+  }
+  10%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    translate: calc(var(--far) * 190px * var(--unit)) 0;
+    scale: 0.4 0.6;
+    opacity: 0;
+  }
+}
+.em-twinkle {
+  width: calc(26px * var(--size) * var(--unit));
+  height: calc(26px * var(--size) * var(--unit));
+  background: #ffdf9a;
+  clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+  animation: em-twinkle 7s ease-in-out var(--delay) infinite both;
+}
+@keyframes em-twinkle {
+  0%,
+  16%,
+  100% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  8% {
+    opacity: 0.9;
+    scale: 1;
+    rotate: 30deg;
+  }
+}
+
+/* ---------- huzur: slow rings on water, the card floats ---------- */
+.em-water {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, #6fa9a6b0, #2c6a70a0 60%, #1f525990);
+  animation: em-appear 2.5s ease-out both;
+}
+.em-huzur .em-card {
+  animation: em-floating 8s ease-in-out infinite;
+}
+@keyframes em-floating {
+  50% {
+    transform: translateY(-7px) rotate(0.5deg);
+  }
+}
+.em-ring {
+  left: calc(50% - 72cqmax);
+  top: calc(50% - 72cqmax);
+  width: 144cqmax;
+  height: 144cqmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 86%, #0f3a4038 91%, #e8f5f1c0 95%, #e8f5f100 100%);
+  animation: em-ripple 6s cubic-bezier(0.2, 0.5, 0.5, 1) var(--delay) both;
+}
+.em-ring-late {
+  animation: em-ripple-soft 12s linear var(--delay) infinite both;
+}
+@keyframes em-ripple {
+  from {
+    scale: 0.08;
+    opacity: 1;
+  }
+  to {
+    scale: 1;
+    opacity: 0;
+  }
+}
+@keyframes em-ripple-soft {
+  from {
+    scale: 0.08;
+    opacity: 0.5;
+  }
+  to {
+    scale: 1;
+    opacity: 0;
+  }
+}
+
+/* the user turned animations off on the device: only the card */
+@media (prefers-reduced-motion: reduce) {
+  .em-layer,
+  .em-pin-sparks,
+  .em-thread {
+    display: none;
+  }
+  .em .em-card {
+    animation: none;
+  }
+}

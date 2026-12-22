@@ -1,14 +1,13 @@
 /* Memory map styles. Same warm paper colors as the year review;
    Emir can replace the variables with the design system (issue #2). */
 
-/* colors of the memory card and the filters */
+/* colors of the filters */
 .mm-vars {
   --paper: #f6ecd9;
   --paper-dark: #e9d8b8;
   --ink: #3b2a1e;
   --ink-soft: #6e5643;
   --accent: #a4472c;
-  --hand: 'Caveat', 'Segoe Print', cursive;
   color: var(--ink);
 }
 
@@ -106,102 +105,14 @@
   white-space: nowrap;
 }
 
-/* ---------- side panel: card or form ---------- */
-.mm-panel {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-  z-index: 950;
-  width: min(20rem, calc(100% - 2rem));
-  max-height: calc(100% - 3rem);
-  overflow-y: auto;
-  padding: 14px 24px 48px; /* room for the tack and the card's shadow */
-  margin: -14px -24px 0 0;
-}
-.mm-card {
-  position: relative;
-  background: #fffaf0;
-  padding: 0.9rem 0.9rem 1.1rem;
-  box-shadow: 0 12px 28px #0006;
-  transform: rotate(1.5deg);
-  animation: mm-drop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-.mm-tack {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 20px;
-  height: 20px;
-  margin-left: -10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ff9c8a, var(--pin-color, var(--accent)) 60%, #5a1d10);
-  box-shadow: 0 3px 4px #0006;
-}
-.mm-close {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.4rem;
-  border: 0;
-  background: none;
-  font-size: 1rem;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-.mm-photo {
-  aspect-ratio: 4 / 3;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--paper-dark), var(--pin-color));
-  font-size: 3rem;
-  overflow: hidden;
-}
-.mm-photo img { width: 100%; height: 100%; object-fit: cover; }
-.mm-title {
-  margin-top: 0.6rem;
-  font-family: var(--hand);
-  font-size: 1.9rem;
-  line-height: 1.05;
-}
-.mm-meta {
-  margin-top: 0.25rem;
-  font-size: 0.82rem;
-  color: var(--ink-soft);
-}
-.mm-note {
-  margin-top: 0.5rem;
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
-.mm-emotion {
-  display: inline-block;
-  margin-top: 0.4rem;
-  font-family: var(--hand);
-  font-size: 1.3rem;
-  color: var(--pin-color);
-}
-
-@keyframes mm-drop {
-  from { opacity: 0; transform: translateY(-30px) rotate(-8deg); }
-}
-
-/* phones: the card becomes a sheet at the bottom */
+/* phones: filters go to their own row and scroll sideways instead of stacking */
 @media (max-width: 639px) {
-  /* filters go to their own row and scroll sideways instead of stacking */
   .mm-filters { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
   .mm-filters label span { display: none; }
   .mm-count { white-space: nowrap; }
-  .mm-photo { aspect-ratio: 16 / 7; font-size: 2.2rem; }
-  .mm-panel {
-    top: auto;
-    right: 50%;
-    bottom: 0.8rem;
-    transform: translateX(50%);
-    max-height: 62%;
-    margin: 0;
-  }
   .mm-status { white-space: normal; width: max-content; max-width: calc(100% - 2rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mm-card, .mm-pin.is-draft .mm-pin-head { animation: none; }
+  .mm-pin.is-draft .mm-pin-head { animation: none; }
 }

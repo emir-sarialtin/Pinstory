@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar.jsx'
 import { EMPTY_FILTERS, filterMemories, getFilterOptions, hasTag } from '../components/memoryMap/memoryFilters.js'
-import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
+import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { arriveFromGlobe } from '../components/memoryList/handoff.js'
 import { linksOf } from '../components/memoryList/nerve.js'
 import ListFilters from '../components/memoryList/ListFilters.jsx'
@@ -114,12 +114,15 @@ function MemoriesList() {
     setAdded(null)
   }, [added])
 
-  useEffect(() => {
-    if (!opened) return
-    const onKey = (e) => e.key === 'Escape' && setOpened(null)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [opened])
+  // the open memory was edited or deleted on its card
+  function memoryChanged(saved) {
+    setMemories((all) => newestFirst(all.map((m) => (m.id === saved.id ? saved : m))))
+    setOpened(saved)
+  }
+  function memoryDeleted(id) {
+    setMemories((all) => all.filter((m) => m.id !== id))
+    setOpened(null)
+  }
 
   const land = useCallback(() => setFlight('landing'), [])
   const endFlight = useCallback(() => setFlight('done'), [])
@@ -204,11 +207,12 @@ function MemoriesList() {
       )}
 
       {opened && (
-        <div className="pointer-events-none fixed inset-x-0 top-32 bottom-16 z-[1000] sm:bottom-0">
-          <aside className="mm-panel mm-vars pointer-events-auto" aria-label="Açık anı">
-            <MemoryPreview key={opened.id} memory={opened} onClose={() => setOpened(null)} />
-          </aside>
-        </div>
+        <MemoryCard
+          memory={opened}
+          onClose={() => setOpened(null)}
+          onChanged={memoryChanged}
+          onDeleted={memoryDeleted}
+        />
       )}
     </div>
   )

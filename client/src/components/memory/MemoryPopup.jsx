@@ -10,6 +10,8 @@ function MemoryPopup({ onCancel, saving, ...form }) {
   const [shown, setShown] = useState(false)
   const [asking, setAsking] = useState(false)
 
+  const question = form.memory ? 'Değişikliklerin silinsin mi?' : 'Yazdıkların silinsin mi?'
+
   // showModal keeps the keyboard focus inside and puts the window above everything
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal()
@@ -39,7 +41,7 @@ function MemoryPopup({ onCancel, saving, ...form }) {
       <div className="mp-box" onInput={() => setDirty(true)}>
         <header className="flex items-center justify-between border-b border-shallow py-2 pr-2 pl-5">
           <h2 id="mp-title" className="font-display text-2xl">
-            Yeni anı
+            {form.memory ? 'Anıyı düzenle' : 'Yeni anı'}
           </h2>
           <button
             type="button"
@@ -55,8 +57,8 @@ function MemoryPopup({ onCancel, saving, ...form }) {
         {shown && <MemoryForm {...form} saving={saving} onDirty={() => setDirty(true)} />}
 
         {asking && (
-          <div role="alertdialog" aria-label="Yazdıkların silinsin mi?" className="mp-ask">
-            <p className="font-semibold">Yazdıkların silinsin mi?</p>
+          <div role="alertdialog" aria-label={question} className="mp-ask">
+            <p className="font-semibold">{question}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" autoFocus className="btn btn-card btn-line" onClick={() => setAsking(false)}>
                 Yazmaya devam et
