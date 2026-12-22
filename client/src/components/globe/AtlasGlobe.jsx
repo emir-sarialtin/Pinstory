@@ -74,9 +74,8 @@ function takePicture(globe, stage) {
 // the big atlas globe with its lower half below the edge of the screen.
 // spinning: landing page, turns by itself and can not be touched.
 // otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
-// start: where to look first, shift: [x, y] px to make room for an open memory,
-// onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
-function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, shift, onOpen, onAdd, onClose }) {
+// start: where to look first, onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
+function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, onOpen, onAdd, onClose }) {
   const globeRef = useRef()
   const stageRef = useRef()
   const tilesRef = useRef(null)
@@ -101,8 +100,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, s
     (alt) => clamp((alt - CLOSE_ALTITUDE) / (homeAltitude - CLOSE_ALTITUDE), 0, 1),
     [homeAltitude],
   )
-  const [shiftX, shiftY] = shift || [0, 0]
-  const offsetY = cutAt(altitude) * height * (spinning ? 0.5 : 0.46) + shiftY
+  const offsetY = cutAt(altitude) * height * (spinning ? 0.5 : 0.46)
 
   // load the tiles for what we see now, but not on every frame
   const updateTiles = useCallback(() => {
@@ -364,7 +362,6 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, s
             width: radius * 2,
             height: radius * 2,
             top: height / 2 + offsetY,
-            marginLeft: shiftX,
           }}
         />
       )}
@@ -372,7 +369,7 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, s
         ref={globeRef}
         width={width}
         height={height}
-        globeOffset={[shiftX, offsetY]}
+        globeOffset={[0, offsetY]}
         backgroundColor="rgba(0,0,0,0)"
         globeImageUrl="/textures/atlas.jpg"
         showAtmosphere={false}

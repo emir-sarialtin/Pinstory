@@ -88,9 +88,8 @@ The close view of the globe, the small map in the form and the friends' maps all
 - The place can be searched by name (OpenStreetMap Nominatim, only when "Bul" is pressed) or picked on the small map.
 - Songs are searched by name with Apple's iTunes Search API (no key, about 20 searches per minute, `client/src/services/songs.js`).
   We save the store link in `musicUrl` and ask for the ~30 second preview again when a memory is opened. YouTube and Spotify links can still be pasted.
-- The emotion animations are temporary. The preview and the card both use `EmotionAnimation.jsx`, so new ones only have to replace that file.
-- The card and list pages (`MemoryCard`, `MemoryDetail`, `MemoriesList`) are in the code but not routed yet, their design is still being decided.
-- Emotion animations play when a card opens (click the emotion to replay): nostalji = sepia photo that gets its colors back, mutluluk = confetti, hüzün = rain, aşk = hearts, heyecan = sparkles, huzur = leaves. CSS only, off with reduced motion. See `client/src/components/memory/`.
+- An opened memory is `MemoryCard` (used on the globe and in the list), its emotion animations are in `EmotionAnimation` and `emotion.css`.
+- Emotion animations play once when a card opens, then only a light part keeps moving: mutluluk = sun and confetti, hüzün = rain on a window, aşk = a red thread draws a heart, nostalji = old film, heyecan = sparks, huzur = water rings. CSS only, off with reduced motion. The form shows the same animation in a small size.
 
 ## Friends, profile and shared memories
 

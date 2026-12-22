@@ -11,7 +11,7 @@ import {
   hasActiveFilter,
 } from '../components/memoryMap/memoryFilters.js'
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
-import MemoryPreview from '../components/memoryMap/MemoryPreview.jsx'
+import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { mainPlace } from '../components/globe/globeMath.js'
 import { leaveGlobe } from '../components/memoryList/handoff.js'
 import { getMemories } from '../services/api.js'
@@ -110,12 +110,6 @@ function Home() {
     if (status === 'ready') leaveGlobe({ memories, globe: globe.current?.takePicture() })
   }
 
-  // the open memory covers the right side (phone: the lower half), so the globe moves aside
-  const shift = useMemo(() => {
-    if (opened.length === 0) return [0, 0]
-    return phone ? [0, -height * 0.2] : [-170, 0]
-  }, [opened.length, phone, height])
-
   // next / previous memory of the same pin
   function show(step) {
     setOpened(([...list]) => {
@@ -136,7 +130,6 @@ function Home() {
             spinning={!signedIn}
             start={start}
             memories={visible}
-            shift={shift}
             onOpen={setOpened}
             onAdd={addHere}
             onClose={closeMemory}
@@ -226,22 +219,20 @@ function Home() {
           </div>
 
           {opened.length > 0 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-16 sm:bottom-0" style={{ top }}>
-              <aside className="mm-panel mm-vars pointer-events-auto" aria-label="Açık anı">
-                <MemoryPreview key={opened[0].id} memory={opened[0]} onClose={closeMemory} />
-                {opened.length > 1 && (
-                  <div className="mt-4 flex items-center justify-between rounded-md bg-card font-sans shadow-lg">
-                    <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(-1)}>
-                      Önceki
-                    </button>
-                    <span className="text-sm text-muted">Burada {opened.length} anı var</span>
-                    <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(1)}>
-                      Sonraki
-                    </button>
-                  </div>
-                )}
-              </aside>
-            </div>
+            // the key starts the animation again for the next memory
+            <MemoryCard key={opened[0].id} memory={opened[0]} onClose={closeMemory}>
+              {opened.length > 1 && (
+                <div className="oc-pager">
+                  <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(-1)}>
+                    Önceki
+                  </button>
+                  <span className="text-sm text-muted">Burada {opened.length} anı var</span>
+                  <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => show(1)}>
+                    Sonraki
+                  </button>
+                </div>
+              )}
+            </MemoryCard>
           )}
         </>
       )}

@@ -6,7 +6,7 @@ import { formatDate } from './memoryUtils.js'
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // choose the emotion of a memory and watch its animation on a small sample card.
-// the animations are temporary, the real ones only have to replace EmotionAnimation.jsx
+// it is the same animation as on the opened card, only smaller
 function EmotionPicker({ name, value, onChange, title, date, photo }) {
   const [playKey, setPlayKey] = useState(0)
   const options = [['', { label: 'Yok', color: '#7f7a62' }], ...Object.entries(EMOTIONS)]
@@ -31,18 +31,19 @@ function EmotionPicker({ name, value, onChange, title, date, photo }) {
       </div>
 
       <div className="mp-stage" style={{ '--pin-color': emotionOf(value).color }}>
-        <div className={'mp-sample' + (photo ? ' has-photo' : '')} aria-hidden="true">
-          <span className="mc-tack" />
-          {photo && (
-            // the key restarts the sepia effect of "nostalji"
-            <span key={value + playKey} className={'mp-sample-photo mc-photo-' + value}>
-              <img src={photo} alt="" />
-            </span>
-          )}
-          <span className="mp-sample-title">{title.trim() || 'Anının başlığı'}</span>
-          <span className="mp-sample-date">{date ? formatDate(date) : 'Tarih'}</span>
-        </div>
-        {value && <EmotionAnimation key={value + playKey} emotion={value} />}
+        {/* the key plays it again */}
+        <EmotionAnimation key={value + playKey} emotion={value}>
+          <div className={'mp-sample' + (photo ? ' has-photo' : '')} aria-hidden="true">
+            <span className="mc-tack" />
+            {photo && (
+              <span className="mp-sample-photo">
+                <img src={photo} alt="" />
+              </span>
+            )}
+            <span className="mp-sample-title">{title.trim() || 'Anının başlığı'}</span>
+            <span className="mp-sample-date">{date ? formatDate(date) : 'Tarih'}</span>
+          </div>
+        </EmotionAnimation>
         <div className="mp-stage-foot">
           {!value ? (
             'Bir duygu seç, burada oynasın'

@@ -1,113 +1,90 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { emotionOf } from '../yearReview/emotions.js'
 import EmotionAnimation from './EmotionAnimation.jsx'
 import SongPlayer from './SongPlayer.jsx'
-import { PRIVACY, formatDate, placeOf, tagLabel } from './memoryUtils.js'
+import { formatDate, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
+import './memory.css'
+import './memoryCard.css'
 
-// the polaroid / sticky-note card of one memory (issue #3).
-// Used in the map panel, the detail page and anywhere a memory is opened.
-// onEdit / onDelete are only given for the owner's own memories.
-function MemoryCard({ memory, onClose, onEdit, onDelete, extra, compactMusic = false }) {
+// an opened memory: a pinned polaroid in the middle of the screen (note paper if it has no photo).
+// its emotion animation plays around it and its song starts by itself.
+// children: extra buttons under the card (previous / next)
+function MemoryCard({ memory, onClose, children }) {
+  const dialog = useRef()
+  const [playKey, setPlayKey] = useState(0)
   const emotion = emotionOf(memory.emotion)
   const place = placeOf(memory)
-  const [playKey, setPlayKey] = useState(0)
-  const [confirming, setConfirming] = useState(false)
-  const [showMusic, setShowMusic] = useState(!compactMusic)
-  const tags = memory.tags || []
-  const people = memory.people || []
+
+  // showModal keeps the keyboard inside the card, close gives the focus back to the pin
+  useLayoutEffect(() => {
+    const box = dialog.current
+    box.showModal()
+    return () => box.close()
+  }, [])
+
+  // a click next to the card closes it
+  function clickedOutside(e) {
+    if (!e.target.closest('.oc-paper, .oc-bar')) onClose()
+  }
 
   return (
-    <article className="mc-card" style={{ '--pin-color': emotion.color }} data-emotion={memory.emotion || ''}>
-      <span className="mc-tack" aria-hidden="true" />
-      {onClose && (
-        <button type="button" className="mc-close" onClick={onClose} aria-label="Kapat">
-          ✕
-        </button>
-      )}
+    <dialog
+      ref={dialog}
+      className="oc-dialog"
+      aria-labelledby="oc-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={clickedOutside}
+    >
+      <button type="button" className="oc-close" onClick={onClose} aria-label="Kapat">
+        ✕
+      </button>
 
-      <div
-        className={'mc-photo' + (memory.emotion === 'nostalji' ? ' mc-photo-nostalji' : '')}
-        key={'p' + playKey}
-      >
-        {memory.photoUrl ? <img src={memory.photoUrl} alt={memory.title} /> : <span>{emotion.particle}</span>}
-      </div>
-      <EmotionAnimation emotion={memory.emotion} playKey={playKey} />
+      <EmotionAnimation emotion={memory.emotion} playKey={playKey}>
+        <article className={'oc-paper' + (memory.photoUrl ? ' oc-polaroid' : ' oc-note')}>
+          <span className="mc-tack" style={{ '--pin-color': emotion.color }} aria-hidden="true" />
+          {memory.photoUrl && <img className="oc-photo" src={memory.photoUrl} alt={memory.title} />}
 
-      <h2 className="mc-title">{memory.title}</h2>
-      <p className="mc-meta">
-        <time dateTime={memory.date}>{formatDate(memory.date)}</time>
-        {place && ' · ' + place}
-      </p>
-      {memory.ownerName && onEdit == null && <p className="mc-meta">{memory.ownerName} anısı</p>}
+          <h2 id="oc-title" className="oc-title">
+            {memory.title}
+          </h2>
+          {memory.note && <p className="oc-text">{memory.note}</p>}
 
-      {memory.note && <p className="mc-note">{memory.note}</p>}
+          {memory.people.length > 0 && <p className="oc-small">Birlikte: {memory.people.join(', ')}</p>}
+          {memory.tags.length > 0 && <p className="oc-small">{memory.tags.map(tagLabel).join('  ')}</p>}
+          {!isOwnMemory(memory) && memory.ownerName && (
+            <p className="oc-small">{memory.ownerName} ile ortak anı</p>
+          )}
 
-      {people.length > 0 && (
-        <p className="mc-meta">
-          <span aria-hidden="true">👥 </span>
-          {people.join(', ')}
-        </p>
-      )}
+          <div className="oc-foot">
+            <span className="oc-place">{place}</span>
+            <time className="oc-date" dateTime={memory.date}>
+              {formatDate(memory.date)}
+            </time>
+          </div>
 
-      {tags.length > 0 && (
-        <ul className="mc-tags" aria-label="Etiketler">
-          {tags.map((t) => (
-            <li key={t}>{tagLabel(t)}</li>
-          ))}
-        </ul>
-      )}
+          {/* the key starts the song again when another memory is opened */}
+          {memory.musicUrl && (
+            <div className="oc-song">
+              <SongPlayer key={memory.id} url={memory.musicUrl} autoPlay />
+            </div>
+          )}
+        </article>
+      </EmotionAnimation>
 
-      {memory.musicUrl &&
-        (showMusic ? (
-          <SongPlayer url={memory.musicUrl} autoPlay />
-        ) : (
-          <button type="button" className="mc-link" onClick={() => setShowMusic(true)}>
-            ♪ Anının şarkısını göster
-          </button>
-        ))}
-
-      <div className="mc-footer">
-        {emotion.label && (
-          <button
-            type="button"
-            className="mc-emotion"
-            onClick={() => setPlayKey((k) => k + 1)}
-            title="Animasyonu tekrar oynat"
-          >
-            {emotion.particle} {emotion.label}
-          </button>
-        )}
-        {onEdit && memory.privacy && <span className="mc-privacy">{PRIVACY[memory.privacy]}</span>}
-      </div>
-
-      {extra}
-
-      {(onEdit || onDelete) && (
-        <div className="mc-actions">
-          {onEdit && (
-            <button type="button" className="mc-button" onClick={onEdit}>
-              Düzenle
+      {(emotion.label || children) && (
+        <div className="oc-bar">
+          {children}
+          {emotion.label && (
+            <button type="button" className="oc-replay" onClick={() => setPlayKey(playKey + 1)}>
+              {emotion.label} animasyonunu tekrar oynat
             </button>
           )}
-          {onDelete &&
-            (confirming ? (
-              <span className="mc-confirm">
-                Silinsin mi?
-                <button type="button" className="mc-danger" onClick={onDelete}>
-                  Evet, sil
-                </button>
-                <button type="button" className="mc-link" onClick={() => setConfirming(false)}>
-                  Vazgeç
-                </button>
-              </span>
-            ) : (
-              <button type="button" className="mc-link" onClick={() => setConfirming(true)}>
-                Sil
-              </button>
-            ))}
         </div>
       )}
-    </article>
+    </dialog>
   )
 }
 

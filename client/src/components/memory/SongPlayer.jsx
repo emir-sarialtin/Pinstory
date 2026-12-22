@@ -5,6 +5,7 @@ import SongRow from './SongRow.jsx'
 
 // the song of a memory. songs from the search play with our own small player,
 // pasted YouTube / Spotify links open in their own player.
+// autoPlay: start by itself (spotify does not allow it, there the user has to press play).
 // children: extra buttons next to the song
 function SongPlayer({ url, autoPlay, children }) {
   const apple = appleSong(url)
@@ -43,9 +44,9 @@ function SongPlayer({ url, autoPlay, children }) {
     return (
       <iframe
         className={'mc-music ' + (yt ? 'mc-music-yt' : 'mc-music-sp')}
-        src={yt ? 'https://www.youtube-nocookie.com/embed/' + yt : 'https://open.spotify.com/embed/' + sp}
+        src={yt ? 'https://www.youtube-nocookie.com/embed/' + yt + (autoPlay ? '?autoplay=1' : '') : 'https://open.spotify.com/embed/' + sp}
         title="Anının şarkısı"
-        allow="encrypted-media; picture-in-picture"
+        allow="autoplay; encrypted-media; picture-in-picture"
         loading="lazy"
       />
     )

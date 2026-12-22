@@ -1,9 +1,8 @@
-/* Memory card, form, timeline and emotion animations (issue #3).
+/* The "Yeni anı" form and small parts it shares with the card (issue #3).
    Colors and fonts come from the design system variables (issue #2) when they exist,
    otherwise the warm paper fallbacks are used. */
 
-.mc-scope,
-.mc-card {
+.mc-scope {
   --mc-paper: var(--color-paper, #f6ecd9);
   --mc-card: var(--color-card, #fffaf0);
   --mc-ink: var(--color-ink, #3b2a1e);
@@ -16,19 +15,7 @@
   --mc-display: var(--font-display, Georgia, serif);
 }
 
-/* ---------- card ---------- */
-.mc-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.9rem 0.9rem 1.1rem;
-  background: var(--mc-card);
-  color: var(--mc-ink);
-  box-shadow: 0 12px 28px #0005;
-  font-family: Georgia, 'Times New Roman', serif;
-  animation: mc-drop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
+/* the pin on a card */
 .mc-tack {
   position: absolute;
   top: -10px;
@@ -41,57 +28,6 @@
   box-shadow: 0 3px 4px #0006;
   z-index: 3;
 }
-.mc-close {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.4rem;
-  z-index: 3;
-  border: 0;
-  background: none;
-  font-size: 1rem;
-  color: var(--mc-muted);
-  cursor: pointer;
-}
-.mc-photo {
-  aspect-ratio: 4 / 3;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: linear-gradient(135deg, #e9d8b8, var(--pin-color));
-  font-size: 3rem;
-}
-.mc-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.mc-title {
-  margin-top: 0.4rem;
-  font-family: var(--mc-hand);
-  font-size: 1.9rem;
-  line-height: 1.1;
-}
-.mc-meta,
-.mc-hint {
-  font-size: 0.82rem;
-  color: var(--mc-muted);
-}
-.mc-note {
-  font-size: 0.95rem;
-  line-height: 1.45;
-  white-space: pre-line;
-}
-.mc-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-.mc-tags li {
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  background: var(--mc-note);
-  font-size: 0.8rem;
-}
 .mc-music {
   width: 100%;
   border: 0;
@@ -102,77 +38,6 @@
 }
 .mc-music-sp {
   height: 80px;
-}
-.mc-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-.mc-emotion {
-  border: 0;
-  background: none;
-  padding: 0;
-  font-family: var(--mc-hand);
-  font-size: 1.35rem;
-  color: var(--pin-color);
-  cursor: pointer;
-}
-.mc-privacy {
-  font-size: 0.78rem;
-  color: var(--mc-muted);
-}
-.mc-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  flex-wrap: wrap;
-  margin-top: 0.3rem;
-}
-.mc-confirm {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.9rem;
-}
-.mc-button,
-.mc-danger {
-  min-height: 40px;
-  padding: 0.4rem 1.1rem;
-  border: 0;
-  border-radius: 6px;
-  background: var(--mc-accent);
-  color: var(--mc-card);
-  font: 600 0.95rem/1.2 inherit;
-  font-family: inherit;
-  cursor: pointer;
-}
-.mc-button:hover,
-.mc-danger:hover {
-  background: var(--mc-accent-dark);
-}
-.mc-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.mc-danger {
-  background: #8b1e16;
-}
-.mc-link {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--mc-accent);
-  text-decoration: underline;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-  align-self: flex-start;
-}
-.mc-error {
-  color: #a32a22;
-  font-size: 0.88rem;
 }
 
 /* ---------- form ---------- */
@@ -299,18 +164,17 @@ body:has(.mp-dialog[open]) {
 }
 .mp-stage {
   position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 200px;
-  padding: 1.4rem 1rem 2.8rem;
   border-radius: 6px;
-  background: var(--color-shallow);
+  background: var(--color-deep);
+  color: var(--color-paper);
   overflow: hidden;
 }
-.mp-stage .em-layer {
-  /* the stage is much smaller than a real card */
-  --fall: 200px;
-  --burst: 85px;
+/* the stage is much smaller than the screen */
+.mp-stage .em {
+  --unit: 0.5;
+  height: 100%;
+  min-height: 240px;
+  padding: 1.4rem 1rem 2.8rem;
 }
 .mp-sample {
   position: relative;
@@ -319,6 +183,7 @@ body:has(.mp-dialog[open]) {
   width: 132px;
   padding: 1.1rem 0.7rem 0.7rem;
   background: var(--color-note);
+  color: var(--color-ink);
   box-shadow: 0 5px 12px #20323a40;
   transform: rotate(-2deg);
 }
@@ -424,234 +289,6 @@ body:has(.mp-dialog[open]) {
   font-size: 0.78rem;
   cursor: pointer;
 }
-/* ---------- pages ---------- */
-.mc-page {
-  min-height: 100vh;
-  background: var(--mc-paper);
-  color: var(--mc-ink);
-  font-family: Georgia, 'Times New Roman', serif;
-}
-.mc-topbar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.7rem 1rem;
-  border-bottom: 1px solid var(--mc-edge);
-  background: var(--mc-card);
-}
-.mc-topbar a {
-  color: var(--mc-ink);
-}
-.mc-brand {
-  font-family: var(--mc-hand);
-  font-size: 1.7rem;
-  color: var(--mc-accent) !important;
-  text-decoration: none;
-}
-.mc-main {
-  width: min(44rem, 100%);
-  margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
-}
-.mc-main-narrow {
-  width: min(28rem, 100%);
-}
-.mc-empty {
-  text-align: center;
-  color: var(--mc-muted);
-  padding: 2rem 1rem;
-}
-.mc-banner {
-  margin-bottom: 1rem;
-  padding: 0.6rem 0.9rem;
-  border-left: 4px solid var(--mc-accent);
-  background: var(--mc-card);
-  font-size: 0.9rem;
-}
-
-/* ---------- emotion animations ---------- */
-.em-layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 2;
-}
-.em-particle {
-  position: absolute;
-  left: var(--x);
-  animation-delay: var(--delay);
-  animation-fill-mode: both;
-  will-change: transform, opacity;
-}
-
-/* mutluluk: confetti falling and spinning */
-.em-mutluluk .em-particle {
-  top: -12px;
-  width: calc(8px * var(--size));
-  height: calc(13px * var(--size));
-  background: var(--color);
-  border-radius: 2px;
-  animation: em-confetti 2.2s cubic-bezier(0.3, 0.6, 0.6, 1) var(--delay) both;
-}
-@keyframes em-confetti {
-  0% {
-    transform: translate(0, 0) rotate(0);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--drift), var(--fall, 560px)) rotate(720deg);
-    opacity: 0;
-  }
-}
-
-/* huzun: thin rain lines and a short grey dim */
-.em-huzun {
-  background: linear-gradient(#45576b33, #45576b10);
-  animation: em-dim 3s ease-out both;
-}
-.em-huzun .em-particle {
-  top: -30px;
-  width: 1.5px;
-  height: calc(26px * var(--size));
-  background: linear-gradient(transparent, #7f9bbd);
-  animation: em-rain 0.9s linear var(--delay) 2 both;
-}
-@keyframes em-rain {
-  from {
-    transform: translateY(0);
-    opacity: 0.9;
-  }
-  to {
-    transform: translateY(var(--fall, 900px));
-    opacity: 0.2;
-  }
-}
-@keyframes em-dim {
-  0%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-/* ask: hearts floating up */
-.em-ask .em-particle {
-  bottom: -30px;
-  color: #d9546e;
-  font-size: calc(22px * var(--size));
-  animation: em-rise 2.4s ease-out var(--delay) both;
-}
-@keyframes em-rise {
-  0% {
-    transform: translate(0, 0) scale(0.4);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--drift), calc(-1 * var(--fall, 520px))) scale(1.1);
-    opacity: 0;
-  }
-}
-
-/* heyecan: sparkles bursting from the middle of the photo */
-.em-heyecan .em-particle {
-  left: 50%;
-  top: 30%;
-  color: #f2b134;
-  font-size: calc(20px * var(--size));
-  text-shadow: 0 0 8px #fff8;
-  animation: em-burst 1.3s cubic-bezier(0.1, 0.8, 0.3, 1) var(--delay) both;
-}
-@keyframes em-burst {
-  0% {
-    transform: rotate(var(--angle)) translateX(0) scale(0.2);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: rotate(var(--angle)) translateX(var(--burst, 150px)) scale(1);
-    opacity: 0;
-  }
-}
-
-/* huzur: leaves drifting slowly across */
-.em-huzur .em-particle {
-  top: -30px;
-  font-size: calc(22px * var(--size));
-  animation: em-leaf 3s ease-in-out var(--delay) both;
-}
-@keyframes em-leaf {
-  0% {
-    transform: translate(0, 0) rotate(0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(calc(var(--drift) + 30px), calc(var(--fall, 520px) * 0.46)) rotate(120deg);
-  }
-  100% {
-    transform: translate(var(--drift), var(--fall, 520px)) rotate(260deg);
-    opacity: 0;
-  }
-}
-
-/* nostalji: the photo starts as an old sepia print and slowly gets its colors back */
-.mc-photo-nostalji img,
-.mc-photo-nostalji span {
-  animation: em-sepia-photo 3s ease-out both;
-}
-@keyframes em-sepia-photo {
-  from {
-    filter: sepia(1) contrast(0.85) brightness(0.95) blur(1px);
-  }
-  to {
-    filter: none;
-  }
-}
-.em-sepia {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, transparent 45%, #5a3d1e66 100%);
-  animation: em-dim 3s ease-out both;
-}
-.em-nostalji .em-particle {
-  top: calc(var(--x) * 0.7);
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #fff6dd;
-  box-shadow: 0 0 4px #fff;
-  animation: em-dust 3s ease-in-out var(--delay) both;
-}
-@keyframes em-dust {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate(var(--drift), -60px);
-    opacity: 0;
-  }
-}
-
-@keyframes mc-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-24px) rotate(-6deg);
-  }
-}
 
 @media (max-width: 520px) {
   /* phones: the window sits at the bottom and uses the full width */
@@ -667,14 +304,7 @@ body:has(.mp-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mc-card,
-  .mp-dialog[open],
-  .em-layer,
-  .mc-photo-nostalji img,
-  .mc-photo-nostalji span {
-    animation: none !important;
-  }
-  .em-layer {
-    display: none;
+  .mp-dialog[open] {
+    animation: none;
   }
 }
