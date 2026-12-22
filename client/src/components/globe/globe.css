@@ -1,0 +1,116 @@
+/* globe and the notes pinned on it */
+.globe-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  transition: opacity 0.35s ease-in;
+}
+.globe-stage.is-leaving {
+  opacity: 0;
+}
+/* thin brass ring around the globe, like the frame of a real one */
+.globe-ring {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--color-brass);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.gn-spot {
+  pointer-events: none;
+}
+.gn-spot:hover,
+.gn-spot:focus-within {
+  z-index: 9999 !important; /* open note goes over the others */
+}
+.gn-pin {
+  position: absolute;
+  left: -13px;
+  top: -33px; /* tip of the needle is on the place */
+  width: 26px;
+  height: 34px;
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--color-ink);
+}
+.gn-pin:focus-visible {
+  outline: none;
+}
+.gn-pin:focus-visible .gn-paper {
+  outline: 3px solid var(--color-card);
+  outline-offset: 3px;
+}
+.gn-tack {
+  position: absolute;
+  inset: 0;
+  width: 26px;
+  height: 34px;
+}
+/* small when idle, full size on hover / tap / focus. grows from its pin */
+.gn-paper {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  width: 190px;
+  margin-left: -95px;
+  padding: 20px 16px 14px;
+  border-radius: 1px 1px 14px 1px;
+  text-align: left;
+  transform-origin: 50% 0;
+  transform: rotate(var(--tilt)) scale(0.42);
+  box-shadow: 0 2px 4px #20323a26, 0 8px 18px #20323a26;
+  transition: transform 0.18s ease-out;
+}
+.gn-pin:hover .gn-paper,
+.gn-pin.is-open .gn-paper {
+  transform: rotate(var(--tilt)) scale(1);
+  box-shadow: 0 4px 8px #0b1a1e33, 0 18px 40px #0b1a1e47;
+}
+.gn-polaroid {
+  padding: 10px 10px 14px;
+  border-radius: 2px;
+  background: #fbf6e9;
+}
+.gn-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin-bottom: 8px;
+}
+.gn-paper span {
+  display: block;
+}
+.gn-title {
+  font: 400 19px/1.35 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.gn-meta,
+.gn-more {
+  margin-top: 6px;
+  font: 500 14px/1.4 var(--font-sans);
+}
+.gn-more {
+  margin-top: 2px;
+  font-weight: 600;
+}
+.gn-count {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--color-card);
+  font: 700 12px/20px var(--font-sans);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gn-paper,
+  .globe-stage {
+    transition: none;
+  }
+}
