@@ -5,7 +5,7 @@ import EditMemory from './EditMemory.jsx'
 import EmotionAnimation from './EmotionAnimation.jsx'
 import OwnerActions from './OwnerActions.jsx'
 import SongPlayer from './SongPlayer.jsx'
-import { formatDate, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
+import { currentUserId, formatDate, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
 import './memory.css'
 import './memoryCard.css'
 
@@ -13,8 +13,9 @@ import './memoryCard.css'
 // its emotion animation plays around it and its song starts by itself.
 // onChanged(memory) after an edit, onDeleted(id) after a delete.
 // fromCapsule: it just came out of its envelope.
+// guest: we are on the map of someone else, so there is nothing to change.
 // children: extra buttons under the card (previous / next)
-function MemoryCard({ memory, fromCapsule, onClose, onChanged, onDeleted, children }) {
+function MemoryCard({ memory, fromCapsule, guest, onClose, onChanged, onDeleted, children }) {
   const dialog = useRef()
   const [playKey, setPlayKey] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -22,9 +23,11 @@ function MemoryCard({ memory, fromCapsule, onClose, onChanged, onDeleted, childr
   const place = placeOf(memory)
   const own = isOwnMemory(memory)
   // the sample memories have no owner, they can not be changed
-  const canChange = own && memory.ownerId != null
+  const canChange = own && memory.ownerId != null && !guest
   const friend = capsuleFriend(memory)
-  const received = !own && friend !== null
+  const received = !own && friend !== null && !guest
+  // on a shared memory everyone can leave their own note
+  const remembered = memory.contributions || []
 
   // showModal keeps the keyboard inside the card, close gives the focus back to the pin
   useLayoutEffect(() => {
@@ -67,9 +70,16 @@ function MemoryCard({ memory, fromCapsule, onClose, onChanged, onDeleted, childr
             {memory.people.length > 0 && <p className="oc-small">Birlikte: {memory.people.join(', ')}</p>}
             {memory.tags.length > 0 && <p className="oc-small">{memory.tags.map(tagLabel).join('  ')}</p>}
             {friend && <p className="oc-small">Zaman kapsülü. {friend}</p>}
-            {!own && !received && memory.ownerName && (
+            {!own && !received && !guest && memory.ownerName && (
               <p className="oc-small">{memory.ownerName} ile ortak anı</p>
             )}
+            {remembered.map((part) => (
+              <div key={part.userId} className="oc-small oc-remembered">
+                {part.userId === currentUserId() ? 'Senin hatırladığın' : part.name + ' hatırlıyor'}
+                {part.note && ': ' + part.note}
+                {part.photoUrl && <img src={part.photoUrl} alt="Ortak anı fotoğrafı" />}
+              </div>
+            ))}
 
             <div className="oc-foot">
               <span className="oc-place">{place}</span>

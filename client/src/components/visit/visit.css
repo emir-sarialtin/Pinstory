@@ -1,0 +1,139 @@
+/* visiting the map of someone else */
+.vs-banner {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(640px, calc(100% - 24px));
+  padding: 10px 12px 10px 14px;
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 8px 24px #0b1a1e59;
+  transform: translateX(-50%);
+  animation: vs-drop 0.5s ease-out;
+}
+.vs-title {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.vs-buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+@keyframes vs-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px);
+  }
+}
+
+/* "loading" line, and the note when the map is closed or empty */
+.vs-status {
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  z-index: 5;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--color-card);
+  transform: translateX(-50%);
+}
+.vs-note {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(380px, calc(100% - 32px));
+  padding: 24px;
+  border-radius: 6px;
+  background: var(--color-card);
+  text-align: center;
+  box-shadow: 0 12px 32px #0b1a1e59;
+  transform: translate(-50%, -30%);
+}
+
+/* the buttons under a friend's memory */
+.vs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.vs-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: var(--color-card);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vs-button:hover {
+  background: var(--color-shallow);
+}
+.vs-button:disabled {
+  opacity: 0.6;
+}
+.vs-button.vs-on {
+  background: var(--color-note);
+}
+.vs-hint {
+  flex-basis: 100%;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--color-card);
+  font-size: 14px;
+  text-align: center;
+}
+/* wide screens: the bar is a column in the corner, so these go under each other too */
+@media (min-width: 1000px) {
+  .vs-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .vs-hint {
+    flex-basis: auto;
+    max-width: 240px;
+    text-align: left;
+  }
+}
+/* smaller screens: more buttons under the card, so it can scroll further up */
+@media (max-width: 999px) {
+  .oc-dialog:has(.vs-actions) .em {
+    padding-bottom: 250px;
+  }
+}
+
+/* phones: the name on the first row, the buttons under it */
+@media (max-width: 639px) {
+  .vs-banner {
+    top: 64px;
+    flex-wrap: wrap;
+  }
+  .vs-status {
+    top: 68px;
+  }
+  .vs-title {
+    font-size: 1.2rem;
+  }
+  .vs-buttons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-banner {
+    animation: none;
+  }
+}
