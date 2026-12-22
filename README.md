@@ -62,7 +62,7 @@ Open http://localhost:5173. Register or log in to see your own globe.
 - **Not logged in:** logo, login / register buttons, slowly spinning globe with its lower half cut off.
 - **Logged in:** the globe stops at your memories. Nearby memories share one pin, the red thread follows them in time order.
   Zoom in (wheel, pinch or +) and the same globe goes down to street level, grouped pins separate on the way.
-  Click a note to open the memory over the globe, its song starts too. Click a grouped note to get closer first.
+  One click on a note opens the memory over the globe, its song starts too. A shared pin opens its newest memory, "Önceki" and "Sonraki" go through the rest.
   Click an empty place when you are close → "Buraya anı ekle" → the "Yeni anı" window with the pin already placed.
   "Filtrele" filters by year, emotion and person.
 
@@ -91,6 +91,15 @@ The close view of the globe, the small map in the form and the friends' maps all
 - An opened memory is `MemoryCard` (used on the globe and in the list), its emotion animations are in `EmotionAnimation` and `emotion.css`.
 - The owner can edit and delete a memory on its card. Editing uses the same window as "Anı ekle", deleting asks once more.
 - Emotion animations play once when a card opens, then only a light part keeps moving: mutluluk = sun and confetti, hüzün = rain on a window, aşk = a red thread draws a heart, nostalji = old film, heyecan = sparks, huzur = water rings. CSS only, off with reduced motion. The form shows the same animation in a small size.
+
+## Time capsules
+
+- "Zaman kapsülü yap" in the "Yeni anı" window: pick the opening day (today or later) and who it is for, yourself or a friend.
+- Closed capsules are not on the globe. The envelope "Kapsüller" at the bottom of the home screen opens them, each with a countdown, for the owner and the friend. Nobody can see inside or edit it, the server does not send the content. It can be deleted.
+- On the day the envelope glows and says so. "Mührü kır" breaks the seal, the letter comes out and the memory card opens with its song. The owner and the friend each open it for themselves.
+- After that it is a normal memory in the globe and the list. The friend can remove it for themselves, the owner keeps it.
+- Days change at midnight in Turkey (`TODAY` in `server/src/utils.js`). Code: `client/src/components/capsule/`.
+- To show it in a demo, choose today as the opening day.
 
 ## Friends, profile and shared memories
 
@@ -131,7 +140,8 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | GET /friends · POST /friends/:id · PATCH /friends/:id · DELETE /friends/:id | List with accepted/outgoing flags, request, accept incoming, remove or cancel. Use the other user's ID. |
 | GET /maps · PATCH /maps/:id | Own maps. Send privacy as private, friends or public. Default private. |
 | GET /memories · GET /memories?ownerId=2 · GET /memories/:id | Both map and memory must permit access. Public means visible to signed-in users. |
-| POST /memories · PATCH or PUT /memories/:id · DELETE /memories/:id | Required on creation: title, date (YYYY-MM-DD), lat, lng. Optional note, people and tags (arrays of strings), placeName, emotion, musicUrl, photoKey, hidePhoto, privacy, mapId, opensOn (YYYY-MM-DD). |
+| POST /memories · PATCH or PUT /memories/:id · DELETE /memories/:id | Required on creation: title, date (YYYY-MM-DD), lat, lng. Optional note, people and tags (arrays of strings), placeName, emotion, musicUrl, photoKey, hidePhoto, privacy, mapId, opensOn (YYYY-MM-DD, today or later). recipientId sends a new capsule to an accepted friend. |
+| POST /memories/:id/open | Break the seal of a capsule on or after opensOn. Returns the memory, 423 before that day. |
 | POST /photos | Multipart field photo, JPEG/PNG/WebP up to 5 MiB. Store returned photoKey, use photoUrl for preview only. URLs expire in five minutes. |
 | GET /memories/participation | Incoming and own requests, including approved entries. Filter by kind and approved. |
 | POST /memories/:id/participation/:kind | Friend requests there or shared. |
@@ -139,8 +149,8 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | PUT /memories/:id/participation/shared/me | Approved participant replaces own note and photoKey. |
 | GET /admin/users · DELETE /admin/users/:id | Admin only. Promote an authorized registered account manually in SQL. Open /admin in the client. |
 
-Capsules return only id, locked and opensOn to the owner until the database date reaches opensOn. They are omitted from maps and reviews until then. Deleting accounts and memories does not purge stored objects. Do not reuse a private photo as a public avatar.
+A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns this needs are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting accounts and memories does not purge stored objects. Do not reuse a private photo as a public avatar.
 
 ## Free deployment
 
-Use render.yaml with the backend branch on the Render Free plan. Supply DATABASE_URL (Supabase pooler connection, no sslmode override), CLIENT_URL (exact frontend origin), and SUPABASE_SERVICE_ROLE_KEY in Render secrets. JWT_SECRET is generated by Render. The first upload initializes a private photos bucket. Never commit keys. Set GEOCODE=off to disable sending pin coordinates to OpenStreetMap Nominatim. For Vercel use the client directory, Vite preset, VITE_API_URL set to the Render origin, and verify registration, login, and /api/health after deployment.
+Use render.yaml with the main branch on the Render Free plan. Supply DATABASE_URL (Supabase pooler connection, no sslmode override), CLIENT_URL (exact frontend origin), and SUPABASE_SERVICE_ROLE_KEY in Render secrets. JWT_SECRET is generated by Render. The first upload initializes a private photos bucket. Never commit keys. Set GEOCODE=off to disable sending pin coordinates to OpenStreetMap Nominatim. For Vercel use the client directory, Vite preset, VITE_API_URL set to the Render origin, and verify registration, login, and /api/health after deployment.

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { capsuleFriend } from '../capsule/capsuleText.js'
 import { emotionOf } from '../yearReview/emotions.js'
 import EditMemory from './EditMemory.jsx'
 import EmotionAnimation from './EmotionAnimation.jsx'
@@ -11,8 +12,9 @@ import './memoryCard.css'
 // an opened memory: a pinned polaroid in the middle of the screen (note paper if it has no photo).
 // its emotion animation plays around it and its song starts by itself.
 // onChanged(memory) after an edit, onDeleted(id) after a delete.
+// fromCapsule: it just came out of its envelope.
 // children: extra buttons under the card (previous / next)
-function MemoryCard({ memory, onClose, onChanged, onDeleted, children }) {
+function MemoryCard({ memory, fromCapsule, onClose, onChanged, onDeleted, children }) {
   const dialog = useRef()
   const [playKey, setPlayKey] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -21,6 +23,8 @@ function MemoryCard({ memory, onClose, onChanged, onDeleted, children }) {
   const own = isOwnMemory(memory)
   // the sample memories have no owner, they can not be changed
   const canChange = own && memory.ownerId != null
+  const friend = capsuleFriend(memory)
+  const received = !own && friend !== null
 
   // showModal keeps the keyboard inside the card, close gives the focus back to the pin
   useLayoutEffect(() => {
@@ -38,7 +42,7 @@ function MemoryCard({ memory, onClose, onChanged, onDeleted, children }) {
     <>
       <dialog
         ref={dialog}
-        className="oc-dialog"
+        className={'oc-dialog' + (fromCapsule ? ' oc-from-capsule' : '')}
         aria-labelledby="oc-title"
         onCancel={(e) => {
           e.preventDefault()
@@ -62,7 +66,8 @@ function MemoryCard({ memory, onClose, onChanged, onDeleted, children }) {
 
             {memory.people.length > 0 && <p className="oc-small">Birlikte: {memory.people.join(', ')}</p>}
             {memory.tags.length > 0 && <p className="oc-small">{memory.tags.map(tagLabel).join('  ')}</p>}
-            {!own && memory.ownerName && (
+            {friend && <p className="oc-small">Zaman kapsülü. {friend}</p>}
+            {!own && !received && memory.ownerName && (
               <p className="oc-small">{memory.ownerName} ile ortak anı</p>
             )}
 
@@ -79,7 +84,13 @@ function MemoryCard({ memory, onClose, onChanged, onDeleted, children }) {
                 <SongPlayer key={memory.id} url={memory.musicUrl} autoPlay />
               </div>
             )}
-            {canChange && <OwnerActions memory={memory} onEdit={() => setEditing(true)} onDeleted={onDeleted} />}
+            {(canChange || received) && (
+              <OwnerActions
+                memory={memory}
+                onEdit={canChange ? () => setEditing(true) : undefined}
+                onDeleted={onDeleted}
+              />
+            )}
           </article>
         </EmotionAnimation>
 

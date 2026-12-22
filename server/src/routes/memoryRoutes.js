@@ -6,32 +6,43 @@ const router = express.Router()
 router.get('/demo', getDemoMemories)
 
 const db = require('../config/db')
-const { check, id, str, privacy, found } = require('../utils')
+const { check, id, str, privacy, found, today, TODAY } = require('../utils')
 const { toMemoryJson } = require('../controllers/memoryController')
 const photos = require('../services/photos')
 const geo = require('../services/geocode')
 router.use(require('../middleware/auth'))
 
 // $1 is always the viewer. Sharing never overrides either privacy setting.
-const visible = `SELECT m.*, COALESCE(author.display_name,author.username) AS owner_name,f.accepted AS is_friend, (m.opens_on IS NOT NULL AND m.opens_on>CURRENT_DATE) AS locked,
+// locked: a time capsule that this viewer has not opened yet, also when its day has come.
+// A capsule sent to a friend (recipient_id) is visible to that friend, and to others only after the owner opened it.
+const visible = `SELECT m.*, COALESCE(author.display_name,author.username) AS owner_name,f.accepted AS is_friend,
+ (SELECT COALESCE(display_name,username) FROM users WHERE id=m.recipient_id) AS recipient_name,
+ (m.opens_on IS NOT NULL AND (m.opens_on>${TODAY} OR NOT CASE WHEN m.recipient_id=$1 THEN m.recipient_opened ELSE m.owner_opened END)) AS locked,
+ m.opens_on-${TODAY} AS days_left,
  ARRAY(SELECT name FROM people p JOIN memory_people mp ON mp.person_id=p.id WHERE mp.memory_id=m.id ORDER BY name) AS people
  FROM memories m JOIN users author ON author.id=m.owner_id JOIN maps a ON a.id=m.map_id AND a.owner_id=m.owner_id
  LEFT JOIN friendships f ON f.accepted AND ((f.sender=$1 AND f.recipient=m.owner_id) OR (f.recipient=$1 AND f.sender=m.owner_id))
- WHERE (m.owner_id=$1 OR (
- (m.opens_on IS NULL OR m.opens_on<=CURRENT_DATE)
+ WHERE (m.owner_id=$1 OR (m.recipient_id=$1 AND f.accepted) OR (
+ (m.opens_on IS NULL OR (m.opens_on<=${TODAY} AND m.owner_opened))
  AND (a.privacy='public' OR (a.privacy='friends' AND f.accepted))
  AND (m.privacy='public' OR (m.privacy='friends' AND f.accepted))))`
 async function present(m, viewer) {
-  if (m.locked) return { id: m.id, locked: true, opensOn: m.opens_on }
-  const own = m.owner_id === viewer
-  const photo = own || !m.hide_photo ? m.photo_url : null
-  return {
-    ...toMemoryJson(m),
+  const capsule = {
     ownerId: m.owner_id,
     ownerName: m.owner_name,
+    recipientId: m.recipient_id,
+    recipientName: m.recipient_name,
+    opensOn: m.opens_on,
+  }
+  // what is inside a closed capsule (and its place) never leaves the server
+  if (m.locked) return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left) }
+  const own = m.owner_id === viewer
+  const photo = own || m.recipient_id === viewer || !m.hide_photo ? m.photo_url : null
+  return {
+    ...toMemoryJson(m),
+    ...capsule,
     isFriend: !!m.is_friend,
     mapId: m.map_id,
-    opensOn: m.opens_on,
     locked: false,
     hidePhoto: m.hide_photo,
     photoUrl: await photos.sign(photo),
@@ -43,10 +54,12 @@ async function one(viewer, mid, extra = '', client = db) {
 }
 router.get('/', async (req, res) => {
   const uid = req.user.id
-  const { rows } = await db.query(visible + ' AND m.owner_id=$2 ORDER BY m.memory_date DESC,m.id DESC', [
-    uid,
-    id(req.query.ownerId ?? uid),
-  ])
+  // capsules from friends belong to the viewer's own map
+  const { rows } = await db.query(
+    visible +
+      ' AND CASE WHEN m.recipient_id=$1 THEN $1 ELSE m.owner_id END=$2 ORDER BY m.memory_date DESC,m.id DESC',
+    [uid, id(req.query.ownerId ?? uid)],
+  )
   res.json(await Promise.all(rows.map((m) => present(m, uid))))
 })
 function date(s) {
@@ -108,6 +121,22 @@ async function save(req, res) {
     hide_photo: hidePhoto,
     opens_on: opensOn == null ? null : date(opensOn),
   }
+  if (fields.opens_on && fields.opens_on !== old.opens_on) {
+    // a new capsule, or an opened memory that is closed again
+    check(fields.opens_on >= today())
+    fields.owner_opened = false
+    fields.recipient_opened = false
+  }
+  // only a new capsule can be sent to someone, and only to a friend
+  if (!mid && req.body?.recipientId != null) {
+    check(fields.opens_on)
+    fields.recipient_id = id(req.body.recipientId)
+    const friend = await db.query(
+      'SELECT 1 FROM friendships WHERE accepted AND ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))',
+      [uid, fields.recipient_id],
+    )
+    check(friend.rows[0], 403, 'Friends only')
+  }
   const location = lat === old.lat && lng === old.lng ? old : await geo.reverseGeocode(lat, lng)
   fields.district = location.district?.slice(0, 80) || null
   fields.city = location.city?.slice(0, 80) || null
@@ -123,7 +152,7 @@ async function save(req, res) {
     const keys = Object.keys(fields),
       params = keys.map((_, i) => '$' + (i + 2))
     const sql = mid
-      ? `UPDATE memories SET (${keys})=ROW(${params}) WHERE owner_id=$1 AND id=$${keys.length + 2} AND (opens_on IS NULL OR opens_on<=CURRENT_DATE) RETURNING id`
+      ? `UPDATE memories SET (${keys})=ROW(${params}) WHERE owner_id=$1 AND id=$${keys.length + 2} AND (opens_on IS NULL OR opens_on<=${TODAY}) RETURNING id`
       : `INSERT INTO memories(owner_id,${keys}) VALUES($1,${params}) RETURNING id`
     const savedId = found(
       (await c.query(sql, [uid, ...Object.values(fields), ...(mid ? [mid] : [])])).rows[0],
@@ -142,7 +171,25 @@ async function save(req, res) {
 router.post('/', save)
 router.put('/:id', save)
 router.patch('/:id', save)
+// the day has come: the owner or the friend breaks the seal, each for themselves
+router.post('/:id/open', async (req, res) => {
+  const uid = req.user.id,
+    mid = id(req.params.id)
+  const memory = await one(uid, mid)
+  if (memory.locked) {
+    check(memory.days_left <= 0, 423, 'Locked')
+    const side = memory.recipient_id === uid ? 'recipient_opened' : 'owner_opened'
+    await db.query(`UPDATE memories SET ${side}=true WHERE id=$1`, [mid])
+  }
+  res.json(await present(await one(uid, mid), uid))
+})
 router.delete('/:id', async (req, res) => {
+  // a friend who got this capsule only takes it off their own map
+  const gift = await db.query(
+    'UPDATE memories SET recipient_id=NULL WHERE id=$1 AND recipient_id=$2 RETURNING id',
+    [id(req.params.id), req.user.id],
+  )
+  if (gift.rows[0]) return res.sendStatus(204)
   found(
     (
       await db.query('DELETE FROM memories WHERE id=$1 AND owner_id=$2 RETURNING id', [
@@ -193,7 +240,8 @@ router.param('kind', (req, res, next, kind) => {
 router.post('/:id/participation/:kind', async (req, res) => {
   const uid = req.user.id,
     mid = id(req.params.id)
-  await one(uid, mid, 'AND f.accepted')
+  const memory = await one(uid, mid, 'AND f.accepted')
+  check(!memory.locked, 423, 'Locked')
   await db.query(
     `INSERT INTO participation(memory_id,user_id,kind,approved)
  SELECT $1,$2,kind,kind='there' FROM unnest($3::text[]) AS k(kind)
@@ -206,7 +254,7 @@ router.patch('/:id/participation/:kind/:userId', async (req, res) => {
   found(
     (
       await db.query(
-        `UPDATE participation p SET approved=true FROM memories m WHERE p.memory_id=m.id AND m.owner_id=$1 AND m.id=$2 AND p.kind=$3 AND p.user_id=$4 AND (m.opens_on IS NULL OR m.opens_on<=CURRENT_DATE) RETURNING p.user_id`,
+        `UPDATE participation p SET approved=true FROM memories m WHERE p.memory_id=m.id AND m.owner_id=$1 AND m.id=$2 AND p.kind=$3 AND p.user_id=$4 AND (m.opens_on IS NULL OR m.opens_on<=${TODAY}) RETURNING p.user_id`,
         [req.user.id, id(req.params.id), req.params.kind, id(req.params.userId)],
       )
     ).rows[0],

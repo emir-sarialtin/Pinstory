@@ -2,7 +2,7 @@
 import { api, getMemories, uploadPhoto } from './api.js'
 
 // own memories (and approved shared ones), newest first.
-// Time capsules that are still closed are left out here; issue #4 shows them.
+// Time capsules that are still closed are left out here, the globe shows them.
 export function newestFirst(memories) {
   return [...memories].sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
 }
@@ -31,6 +31,11 @@ export async function createMemory(fields, photo) {
 
 export async function updateMemory(id, fields, photo) {
   return api('memories/' + encodeURIComponent(id), 'PATCH', await withPhoto(fields, photo))
+}
+
+// break the seal of a time capsule whose day has come. gives the memory that was inside
+export function openCapsule(id) {
+  return api('memories/' + encodeURIComponent(id) + '/open', 'POST')
 }
 
 export function deleteMemory(id) {

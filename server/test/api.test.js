@@ -52,6 +52,16 @@ test('Pinstory API', async (t) => {
     people: ['Can', 'Can'],
     privacy: 'friends',
   }
+  await t.test('an older database gets the new columns when the server starts', async () => {
+    const updateSchema = require('../src/config/updateSchema')
+    await engine.exec(
+      'ALTER TABLE memories DROP COLUMN recipient_id, DROP COLUMN owner_opened, DROP COLUMN recipient_opened',
+    )
+    await call(a, 'GET', 'memories', 500)
+    await updateSchema()
+    await updateSchema() // every start runs it again
+    assert.deepEqual(await call(a, 'GET', 'memories'), [])
+  })
   await t.test('authentication and roles', async () => {
     assert.equal(account.role, 'user')
     await call(null, 'GET', 'memories', 401)
@@ -133,6 +143,65 @@ test('Pinstory API', async (t) => {
       ['Kordon'],
     )
     await call(a, 'DELETE', 'memories/1', 204)
+  })
+  await t.test('capsules for yourself and for a friend', async () => {
+    const titles = async (token) => (await call(token, 'GET', 'memories')).map((m) => m.title)
+    const today = require('../src/utils').today()
+    const secret = { ...pin, title: 'For you', note: 'Hidden', musicUrl: 'https://example.org/s' }
+    const gift = { ...secret, privacy: 'private', opensOn: '2099-01-01', recipientId: 2 }
+    await call(a, 'POST', 'memories', 400, { ...pin, opensOn: '2020-01-01' })
+    await call(a, 'POST', 'memories', 403, gift) // not friends any more
+    await call(b, 'POST', 'friends/1', 201)
+    await call(a, 'PATCH', 'friends/2', 204)
+    await call(a, 'POST', 'memories', 400, { ...gift, opensOn: null })
+
+    // closed: both see the envelope, nobody sees what is inside
+    const sent = await call(a, 'POST', 'memories', 201, gift)
+    const path = 'memories/' + sent.id
+    for (const token of [a, b]) {
+      const closed = await call(token, 'GET', path)
+      assert.deepEqual(Object.keys(closed).sort(), [
+        'daysLeft', 'id', 'locked', 'opensOn', 'ownerId', 'ownerName', 'recipientId', 'recipientName',
+      ])
+      assert.ok(closed.daysLeft > 1000)
+      assert.equal(closed.recipientName, 'burcu')
+      await call(token, 'POST', path + '/open', 423)
+    }
+    assert.deepEqual(await titles(b), [undefined])
+    // it is on the friend's own map, not a second time on the sender's
+    assert.deepEqual(await call(b, 'GET', 'memories?ownerId=1'), [])
+    await call(b, 'POST', path + '/participation/there', 423)
+
+    // the day has come: still closed until each of them breaks the seal
+    await db.query('UPDATE memories SET opens_on=$2 WHERE id=$1', [sent.id, today])
+    const waiting = await call(b, 'GET', path)
+    assert.equal(waiting.locked, true)
+    assert.equal(waiting.daysLeft, 0)
+    assert.equal(waiting.title, undefined)
+    const opened = await call(b, 'POST', path + '/open')
+    assert.equal(opened.note, 'Hidden')
+    assert.deepEqual(await titles(b), ['For you'])
+    assert.equal((await call(a, 'GET', path)).locked, true)
+    await call(b, 'PATCH', path, 404, { title: 'oops' })
+    const inReview = async () =>
+      (await call(a, 'GET', 'year-review/2026')).scenes.filter((s) => s.memory).length
+    assert.equal(await inReview(), 0)
+    assert.equal((await call(a, 'POST', path + '/open')).title, 'For you')
+    assert.equal(await inReview(), 1)
+    // an edit does not close it again
+    assert.equal((await call(a, 'PATCH', path, 200, { title: 'New' })).locked, false)
+
+    // the friend takes it off their map, the sender keeps it
+    await call(b, 'DELETE', path, 204)
+    await call(b, 'GET', path, 404)
+    assert.equal((await call(a, 'GET', path)).recipientId, null)
+
+    // nobody else can open a public capsule before its owner does
+    const own = await call(a, 'POST', 'memories', 201, { ...pin, privacy: 'public', opensOn: today })
+    assert.equal(own.daysLeft, 0)
+    await call(b, 'POST', 'memories/' + own.id + '/open', 404)
+    await call(a, 'POST', 'memories/' + own.id + '/open')
+    assert.equal((await call(b, 'GET', 'memories/' + own.id)).title, 'Kordon')
   })
   await t.test('admin removal invalidates login', async () => {
     await db.query("UPDATE users SET role='admin' WHERE id=1")

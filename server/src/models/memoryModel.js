@@ -1,5 +1,6 @@
 const photos = require('../services/photos')
 const db = require('../config/db')
+const { TODAY } = require('../utils')
 
 // all memories of one user in one year, with tagged people as an array of names
 function getMemoriesOfYear(userId, year) {
@@ -14,7 +15,7 @@ function getMemoriesOfYear(userId, year) {
     LEFT JOIN memory_people mp ON mp.memory_id = m.id
     LEFT JOIN people p ON p.id = mp.person_id
     WHERE m.owner_id = $1
-      AND (m.opens_on IS NULL OR m.opens_on <= CURRENT_DATE)
+      AND (m.opens_on IS NULL OR (m.opens_on <= ${TODAY} AND m.owner_opened))
       AND m.memory_date >= make_date($2, 1, 1)
       AND m.memory_date <  make_date($2 + 1, 1, 1)
     GROUP BY m.id

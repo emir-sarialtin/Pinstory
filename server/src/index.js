@@ -4,6 +4,7 @@ const cors = require('cors')
 const healthRoutes = require('./routes/healthRoutes')
 const yearReviewRoutes = require('./routes/yearReviewRoutes')
 const memoryRoutes = require('./routes/memoryRoutes')
+const updateSchema = require('./config/updateSchema')
 
 const app = express()
 if (process.env.RENDER) app.set('trust proxy', 1)
@@ -47,5 +48,12 @@ app.use((err, req, res, next) => {
                 : err.message,
     })
 })
-if (require.main === module) app.listen(PORT, () => console.log('server running on port ' + PORT))
+// only start with an up to date database. if that fails Render keeps the old version running
+if (require.main === module)
+  updateSchema()
+    .then(() => app.listen(PORT, () => console.log('server running on port ' + PORT)))
+    .catch((err) => {
+      console.error('could not update the database:', err.message)
+      process.exit(1)
+    })
 module.exports = app

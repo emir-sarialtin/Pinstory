@@ -7,7 +7,6 @@ import {
   CLOSE_ALTITUDE,
   MIN_ALTITUDE,
   altitudeFor,
-  altitudeForGroup,
   groupMemories,
   radiusAt,
   threadBetween,
@@ -339,14 +338,9 @@ function AtlasGlobe({ ref, width, height, spinning, start, memories = NOTHING, o
 
   function openGroup(group) {
     setDraft(null)
-    const near = altitudeForGroup(group)
-    // different places under one pin: go closer until they separate. otherwise open it
-    if (near > MIN_ALTITUDE && near < view.current.altitude * 0.9) {
-      moveTo({ lat: group.lat, lng: group.lng, altitude: near })
-    } else {
-      moveTo({ lat: group.lat, lng: group.lng, altitude: view.current.altitude })
-      onOpen(group.memories)
-    }
+    // turn to it without zooming. a shared pin opens too, the card has next / previous
+    moveTo({ lat: group.lat, lng: group.lng, altitude: view.current.altitude })
+    onOpen(group.memories)
   }
 
   const spots = useMemo(() => (draft ? [...groups, { ...draft, draft: true }] : groups), [groups, draft])

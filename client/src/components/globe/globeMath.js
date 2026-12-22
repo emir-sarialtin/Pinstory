@@ -9,12 +9,6 @@ export const CLOSE_ALTITUDE = 0.35
 // as close as we go, about street level
 export const MIN_ALTITUDE = 0.002
 
-// how close to look so that all of these memories fit on the screen
-export function altitudeForGroup(group) {
-  const spread = Math.max(...group.memories.map((m) => distance(group, m)))
-  return Math.min(CLOSE_ALTITUDE, Math.max(MIN_ALTITUDE, spread * 0.035))
-}
-
 // how big the globe looks (radius in px) from this altitude, and the other way around.
 // altitude is in globe radiuses, so 1 = as far as the globe's own radius
 export function radiusAt(altitude, height) {

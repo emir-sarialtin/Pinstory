@@ -4,6 +4,7 @@
   inset: 0;
   overflow: hidden;
   touch-action: none;
+  isolation: isolate; /* the notes have a high z-index, keep them under the buttons */
 }
 /* thin brass ring around the globe, like the frame of a real one */
 .globe-ring {

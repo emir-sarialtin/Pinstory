@@ -51,22 +51,13 @@ export function createNote(group, onOpen) {
   button.insertAdjacentHTML('beforeend', TACK)
   if (more > 0) add(button, 'span', 'gn-count', String(more + 1))
 
-  // mouse: hover makes it big, click opens the memory.
-  // touch: first tap makes it big, second tap opens the memory
-  let wasOpen = false
-  button.addEventListener('pointerdown', (e) => {
-    wasOpen = e.pointerType === 'mouse' || button.classList.contains('is-open')
-  })
+  // hover or keyboard focus makes it big, one click or tap opens the memory
   button.addEventListener('focus', () => button.classList.add('is-open'))
   button.addEventListener('blur', () => button.classList.remove('is-open'))
   button.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') button.blur()
   })
-  button.addEventListener('click', (e) => {
-    const keyboard = e.detail === 0
-    if (keyboard || wasOpen) onOpen(group)
-    else button.focus() // safari does not focus buttons on tap
-  })
+  button.addEventListener('click', () => onOpen(group))
   return outer
 }
 

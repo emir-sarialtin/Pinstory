@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Home from './pages/Home.jsx'
 import MemoriesList from './pages/MemoriesList.jsx'
+import { formatDate } from './components/memory/memoryUtils.js'
 
 // the year review pulls in three.js (big), so it is only downloaded when opened
 const YearReview = lazy(() => import('./pages/YearReview.jsx'))
@@ -19,7 +20,7 @@ function SignedIn() {
 function App() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [savedTitle, setSavedTitle] = useState('')
+  const [savedText, setSavedText] = useState('')
 
   // /add is a small window, so the page the user came from stays open behind it.
   // the links to /add send that page as state.behind
@@ -34,16 +35,20 @@ function App() {
   function memorySaved(memory) {
     // the page behind listens to this and shows the new pin
     window.dispatchEvent(new CustomEvent('memory-added', { detail: memory }))
-    setSavedTitle(memory.title)
+    setSavedText(
+      memory.locked
+        ? 'Kapsül mühürlendi. Açılış: ' + formatDate(memory.opensOn)
+        : '“' + memory.title + '” haritana iğnelendi.',
+    )
     closeAdd()
   }
 
   // the "saved" message goes away by itself
   useEffect(() => {
-    if (!savedTitle) return
-    const timer = setTimeout(() => setSavedTitle(''), 4000)
+    if (!savedText) return
+    const timer = setTimeout(() => setSavedText(''), 4000)
     return () => clearTimeout(timer)
-  }, [savedTitle])
+  }, [savedText])
 
   return (
     <Suspense fallback={null}>
@@ -71,10 +76,10 @@ function App() {
         role="status"
         className={
           'fixed inset-x-4 top-20 z-[1200] mx-auto w-fit max-w-[calc(100%-2rem)] rounded-md bg-ink px-4 py-3 font-sans text-paper shadow-lg' +
-          (savedTitle ? '' : ' sr-only')
+          (savedText ? '' : ' sr-only')
         }
       >
-        {savedTitle && '“' + savedTitle + '” haritana iğnelendi.'}
+        {savedText}
       </p>
     </Suspense>
   )
