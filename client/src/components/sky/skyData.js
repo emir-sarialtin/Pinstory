@@ -156,7 +156,7 @@ export function memoryStars(memories, sky) {
       // the first tries also keep away from the other stars
       const room = tries < 25 ? 14 : 0
       if (!inSky(x, y, sky, 10) || stars.some((s) => Math.hypot(s.x - x, s.y - y) < room)) continue
-      stars.push({ id: memory.id, x, y, size: 0.8 + random() * 0.7, wait: random() * 1.2, blink: 3 + random() * 4 })
+      stars.push({ id: memory.id, x, y, size: 0.55 + random() * 0.45, wait: random() * 1.2, blink: 3 + random() * 4 })
       break
     }
   })
