@@ -1,7 +1,7 @@
 // shared memories ("ortak anı"): a friend joins a memory, its owner approves.
-// same view = both see the same card. own view = the friend adds their own text, photo, song and emotion,
+// same view = both see the same card. own view = the friend adds their own text, photo or video, song and emotion,
 // and the card has two sides ("Ali'nin gözünden / Ayşe'nin gözünden")
-import { api, uploadPhoto } from './api.js'
+import { api, uploadPhoto, uploadVideo } from './api.js'
 
 const path = (memoryId) => 'memories/' + encodeURIComponent(memoryId) + '/share'
 
@@ -10,10 +10,15 @@ function changed() {
   window.dispatchEvent(new CustomEvent('shares-changed'))
 }
 
-// part: { note, musicUrl, emotion } from PartForm. photo: { file, removePhoto }.
-// oldKey: the photo the user already has on their side
-async function withPhoto(part, { file, removePhoto } = {}, oldKey = null) {
-  return { ...part, photoKey: file ? await uploadPhoto(file) : removePhoto ? null : oldKey }
+// part: { note, musicUrl, emotion } from PartForm. photo: { file, video, removePhoto },
+// video is a new video instead of a photo ({ file, poster }).
+// oldKey: the photo or video the user already has on their side
+async function withPhoto(part, { file, video, removePhoto } = {}, oldKey = null) {
+  let photoKey = oldKey
+  if (video) photoKey = await uploadVideo(video)
+  else if (file) photoKey = await uploadPhoto(file)
+  else if (removePhoto) photoKey = null
+  return { ...part, photoKey }
 }
 
 // "Ortak ol". part is null for the same view

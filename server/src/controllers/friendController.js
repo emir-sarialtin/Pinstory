@@ -1,5 +1,6 @@
 const friends = require('../models/friendModel')
 const shares = require('../models/shareModel')
+const videos = require('../services/videos')
 const { toUserJson } = require('./userController')
 const { check, id, found } = require('../utils')
 
@@ -27,7 +28,7 @@ async function acceptFriend(req, res) {
 async function removeFriend(req, res) {
   const otherId = id(req.params.id)
   // shared memories are only between friends, so they end with the friendship
-  await shares.endBetween(req.user.id, otherId)
+  await videos.removeUnused(await shares.endBetween(req.user.id, otherId))
   await friends.removeFriend(req.user.id, otherId)
   res.sendStatus(204)
 }

@@ -4,6 +4,13 @@ Pin your memories on a map. SE 3355 Web Programming final project.
 
 **Team:** Emir (design / UI), Burcu (map / interaction), Deniz (backend / DB / deploy)
 
+## Live
+
+- Site: https://pinstory.vercel.app
+- API: https://pinstory-natc.onrender.com (health check: https://pinstory-natc.onrender.com/api/health)
+
+The API runs on a free plan and sleeps when nobody uses it, so the first request can take about a minute.
+
 ## Tech stack
 
 - **client/**: React (Vite) + Tailwind CSS, deployed on Vercel

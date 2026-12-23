@@ -2,14 +2,15 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import EmotionPicker from '../memory/EmotionPicker.jsx'
 import SongPicker from '../memory/SongPicker.jsx'
-import { formatDate, fullLink, musicKind, placeOf } from '../memory/memoryUtils.js'
+import { NOTE_MAX, formatDate, fullLink, musicKind, placeOf } from '../memory/memoryUtils.js'
+import { VIDEO_HINT, isVideoFile, readVideo } from '../memory/videoFile.js'
 import '../memory/memory.css'
 
 const MAX_PHOTO = 5 * 1024 * 1024
 
 // the small window where a friend tells a shared memory in their own words:
-// their text, photo, song and emotion. title, place and date stay the same for both.
-// view: what they wrote before (or nothing). onSave(part, { file, removePhoto })
+// their text, photo or short video, song and emotion. title, place and date stay the same for both.
+// view: what they wrote before (or nothing). onSave(part, { file, video, removePhoto })
 function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
   const dialog = useRef()
   const uid = useId()
@@ -17,6 +18,8 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
   const [emotion, setEmotion] = useState(view?.emotion || '')
   const [musicUrl, setMusicUrl] = useState(view?.musicUrl || '')
   const [file, setFile] = useState(null)
+  const [video, setVideo] = useState(null) // a new video: { file, poster }
+  const [reading, setReading] = useState(false) // the chosen video is being checked
   const [preview, setPreview] = useState(null)
   const [removePhoto, setRemovePhoto] = useState(false)
   const [problems, setProblems] = useState({})
@@ -26,30 +29,47 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
     if (!dialog.current.open) dialog.current.showModal()
   }, [])
 
-  // show the chosen file before it is uploaded
+  // show the chosen file before it is uploaded (for a video: its still picture)
   useEffect(() => {
-    if (!file) {
+    const shown = video?.poster || file
+    if (!shown) {
       setPreview(null)
       return
     }
-    const url = URL.createObjectURL(file)
+    const url = URL.createObjectURL(shown)
     setPreview(url)
     return () => URL.revokeObjectURL(url)
-  }, [file])
+  }, [file, video])
 
   const music = musicKind(fullLink(musicUrl))
   const currentPhoto = preview || (!removePhoto && view?.photoUrl) || null
+  // what is on this side right now is a video
+  const isVideo = currentPhoto && (video ? true : !file && Boolean(view?.videoUrl))
 
   function pickFile(e) {
     const chosen = e.target.files[0]
     e.target.value = '' // so the same file can be chosen again
     if (!chosen) return
+    if (isVideoFile(chosen)) {
+      setReading(true)
+      readVideo(chosen)
+        .then((ready) => {
+          setProblems((old) => ({ ...old, photo: '' }))
+          setVideo(ready)
+          setFile(null)
+          setRemovePhoto(false)
+        })
+        .catch((err) => setProblems((old) => ({ ...old, photo: err.message })))
+        .finally(() => setReading(false))
+      return
+    }
     let problem = ''
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) problem = 'JPEG, PNG veya WebP seç.'
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) problem = 'JPEG, PNG, WebP fotoğraf ya da bir video seç.'
     else if (chosen.size > MAX_PHOTO) problem = 'Fotoğraf en fazla 5 MB olabilir.'
     setProblems((old) => ({ ...old, photo: problem }))
     if (problem) return
     setFile(chosen)
+    setVideo(null)
     setRemovePhoto(false)
   }
 
@@ -57,14 +77,16 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
     e.preventDefault()
     const found = {}
     // an empty side would be the same as the "same view"
-    if (!note.trim() && !currentPhoto) found.note = 'Bir şeyler yaz ya da bir fotoğraf ekle.'
+    if (!note.trim() && !currentPhoto) found.note = 'Bir şeyler yaz ya da bir fotoğraf ya da video ekle.'
+    else if (note.trim().length > NOTE_MAX && note !== view?.note)
+      found.note = 'Metin en fazla ' + NOTE_MAX + ' karakter olabilir.'
     if (music === 'invalid') found.music = 'Bul’a basıp listeden bir şarkı seç ya da kutuyu boşalt.'
     setProblems(found)
     if (found.note) return document.getElementById(uid + '-note').focus()
     if (found.music) return document.getElementById(uid + '-music').focus()
     onSave(
       { note: note.trim() || null, emotion: emotion || null, musicUrl: fullLink(musicUrl) || null },
-      { file, removePhoto: removePhoto && !file },
+      { file, video, removePhoto: removePhoto && !file && !video },
     )
   }
 
@@ -103,7 +125,7 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
             <b className="font-semibold">“{memory.title}”</b>
             <span className="block text-sm text-muted">
               {[formatDate(memory.date), placeOf(memory)].filter(Boolean).join(', ')}. Başlık, yer ve tarih ikinizde
-              aynı kalır. Yazı, fotoğraf, şarkı ve duygu senin.
+              aynı kalır. Yazı, fotoğraf ya da video, şarkı ve duygu senin.
             </span>
           </p>
 
@@ -120,7 +142,8 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
                 setProblems((old) => ({ ...old, note: '' }))
               }}
               rows={4}
-              maxLength={5000}
+              // the same limit as a memory. a longer text from before the limit can still be shortened
+              maxLength={Math.max(NOTE_MAX, view?.note?.length || 0)}
               autoFocus
               placeholder="O gün senin için nasıldı?"
               aria-invalid={Boolean(problems.note)}
@@ -129,13 +152,23 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
           </div>
 
           <div className="grid gap-1">
-            <span className="font-semibold">Fotoğraf</span>
+            <span className="font-semibold">Fotoğraf ya da video</span>
             <div className="flex items-center gap-4">
-              {currentPhoto && <img src={currentPhoto} alt="Seçtiğin fotoğraf" className="mp-photo" />}
+              {currentPhoto && (
+                <span className={'mp-media' + (isVideo ? ' is-video' : '')}>
+                  <img src={currentPhoto} alt={isVideo ? 'Seçtiğin videodan bir kare' : 'Seçtiğin fotoğraf'} className="mp-photo" />
+                </span>
+              )}
               <div className="grid justify-items-start gap-1">
                 <label className="btn btn-card btn-line mp-file">
-                  {currentPhoto ? 'Fotoğrafı değiştir' : 'Fotoğraf seç'}
-                  <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={pickFile} />
+                  {reading ? 'Video hazırlanıyor…' : currentPhoto ? 'Değiştir' : 'Fotoğraf ya da video seç'}
+                  <input
+                    type="file"
+                    className="sr-only"
+                    accept="image/jpeg,image/png,image/webp,video/*"
+                    disabled={reading}
+                    onChange={pickFile}
+                  />
                 </label>
                 {currentPhoto ? (
                   <button
@@ -143,13 +176,16 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
                     className="min-h-11 cursor-pointer text-sea underline underline-offset-4"
                     onClick={() => {
                       setFile(null)
+                      setVideo(null)
                       setRemovePhoto(true)
                     }}
                   >
-                    Fotoğrafı kaldır
+                    {isVideo ? 'Videoyu kaldır' : 'Fotoğrafı kaldır'}
                   </button>
                 ) : (
-                  <span className="text-sm text-muted">JPEG, PNG ya da WebP, en fazla 5 MB</span>
+                  <span className="text-sm text-muted">
+                    Fotoğraf en fazla 5 MB, video {VIDEO_HINT}. İkisinden biri eklenir.
+                  </span>
                 )}
               </div>
             </div>
@@ -192,8 +228,8 @@ function PartForm({ memory, view, saveText, saving, error, onSave, onClose }) {
               {error}
             </p>
           )}
-          <button disabled={saving} className="btn btn-pin" type="submit">
-            {saving ? 'Kaydediliyor…' : saveText}
+          <button disabled={saving || reading} className="btn btn-pin" type="submit">
+            {saving ? (video ? 'Video yükleniyor…' : 'Kaydediliyor…') : saveText}
           </button>
           <button type="button" className="btn btn-card btn-line" onClick={onClose} disabled={saving}>
             Vazgeç

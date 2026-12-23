@@ -40,7 +40,7 @@ function JoinChoice({ owner, busy, error, onPick, onClose }) {
         <button type="button" className="sh-option" disabled={busy} onClick={() => onPick(true)}>
           <b>Kendi gözümden</b>
           <span>
-            Kendi yazını, fotoğrafını, şarkını ve duygunu eklersin. Anı açılınca herkesin kendi kısmı olur:{' '}
+            Kendi yazını, fotoğrafını ya da videonu, şarkını ve duygunu eklersin. Anı açılınca herkesin kendi kısmı olur:{' '}
             {ownerForm(owner)} gözünden ve senin gözünden.
           </span>
         </button>

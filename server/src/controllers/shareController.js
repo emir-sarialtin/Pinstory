@@ -1,21 +1,24 @@
 const shares = require('../models/shareModel')
 const memories = require('../models/memoryModel')
 const photos = require('../services/photos')
-const { check, id, str, found } = require('../utils')
+const videos = require('../services/videos')
+const { NOTE_MAX, check, id, str, found } = require('../utils')
 
-// the partner's own side of a shared memory: text, photo, song and emotion.
+// the partner's own side of a shared memory: text, photo or short video, song and emotion.
 // place, date and title belong to the memory itself and stay the same for both
-function readPart(body, userId) {
+// oldNote: what they wrote before. a text from before the limit can stay as it is
+function readPart(body, userId, oldNote) {
   const { note, photoKey, musicUrl, emotion } = body || {}
   check(!musicUrl || /^https:\/\//i.test(musicUrl))
   const part = {
-    note: str(note, 5000),
-    photoKey: photos.key(photoKey, userId),
+    note: note === oldNote ? oldNote : str(note, NOTE_MAX),
+    // a video is kept like on a memory: its key is saved in the place of the photo (see videos.js)
+    photoKey: videos.isVideo(photoKey) ? videos.key(photoKey, userId) : photos.key(photoKey, userId),
     musicUrl: str(musicUrl, 2048),
     emotion: str(emotion, 20),
   }
   // an empty side would be the same as the "same view"
-  check(part.note || part.photoKey, 400, 'Write a note or add a photo')
+  check(part.note || part.photoKey, 400, 'Write a note, or add a photo or a video')
   return part
 }
 
@@ -43,7 +46,12 @@ async function requestShare(req, res) {
 // PUT /api/memories/:id/share { note, photoKey, musicUrl, emotion }
 // the partner tells the memory in their own words ("Kendi gözümden anlat"), or changes what they wrote
 async function saveMyView(req, res) {
-  found(await shares.savePart(id(req.params.id), req.user.id, readPart(req.body, req.user.id)))
+  const mid = id(req.params.id)
+  const share = found(await shares.getShare(mid, req.user.id))
+  const part = readPart(req.body, req.user.id, share.note)
+  found(await shares.savePart(mid, req.user.id, part))
+  // the old video is not on any side now
+  if (share.photo_url !== part.photoKey) await videos.remove(share.photo_url)
   res.sendStatus(204)
 }
 
@@ -60,7 +68,7 @@ async function endShare(req, res) {
   const userId = id(req.params.userId)
   const share = found(await shares.getShare(mid, userId))
   check(share.owner_id === req.user.id || userId === req.user.id, 404, 'Not found')
-  await shares.endOne(mid, userId)
+  await videos.removeUnused(await shares.endOne(mid, userId))
   res.sendStatus(204)
 }
 

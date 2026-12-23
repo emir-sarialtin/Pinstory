@@ -600,6 +600,28 @@ test('Pinstory API', async (t) => {
     )
     assert.equal(two.shared.myPhotoKey, undefined)
     assert.equal((await get(ayse)).shared.myPhotoKey, photoKey)
+    // a short video instead of the photo on the own side: the still picture is the photo, like on a memory
+    {
+      const videos = require('../src/services/videos')
+      const real = [videos.sign, videos.remove]
+      const removed = []
+      videos.sign = async (path) => (videos.isVideo(path) ? 'video:' + path : null)
+      videos.remove = async (path) => videos.isVideo(path) && removed.push(path)
+      try {
+        const videoKey = ayseId + '/' + require('node:crypto').randomUUID() + '.mp4'
+        await call(ayse, 'PUT', share, 400, { note: 'x', photoKey: aliId + videoKey.slice(String(ayseId).length) })
+        await call(ayse, 'PUT', share, 204, { note: 'Ayse remembers', emotion: 'huzur', musicUrl: 'https://example.org/song', photoKey: videoKey })
+        const side = (await get(ali)).shared.views[1]
+        assert.deepEqual([side.photoUrl, side.videoUrl], ['signed', 'video:' + videoKey])
+        assert.equal((await get(ayse)).shared.myPhotoKey, videoKey)
+        // back to the photo: the video file is not needed any more
+        await call(ayse, 'PUT', share, 204, { note: 'Ayse remembers', emotion: 'huzur', musicUrl: 'https://example.org/song', photoKey })
+        assert.deepEqual(removed, [videoKey])
+        assert.equal((await get(ali)).shared.views[1].videoUrl, null)
+      } finally {
+        ;[videos.sign, videos.remove] = real
+      }
+    }
     // the third person tells it too: three sides, in the order they joined. then she leaves and keeps her side
     assert.equal((await get(zeynep)).shared.myPhotoKey, undefined)
     await call(zeynep, 'PUT', share, 204, { note: 'Zeynep too', emotion: 'ask' })
@@ -665,14 +687,20 @@ test('Pinstory API', async (t) => {
     await call(ali, 'PATCH', share2 + '/' + crowd[4].id, 204)
     await call(ali, 'PATCH', share2 + '/' + zeynepId, 404)
     assert.equal((await call(ali, 'GET', 'memories/' + second.id)).shared.partners.length, 5)
-    await call(zeynep, 'DELETE', share2 + '/' + zeynepId, 204)
-    assert.equal((await call(zeynep, 'GET', 'memories/' + second.id)).canJoin, false)
+    // the request that still waited went away when the memory got full
+    assert.deepEqual((await box(ali)).shareRequests, [])
+    await call(zeynep, 'DELETE', share2 + '/' + zeynepId, 404)
+    const full = await call(zeynep, 'GET', 'memories/' + second.id)
+    assert.deepEqual([full.canJoin, full.joinStatus], [false, null])
     await call(zeynep, 'POST', share2, 403)
     await db.query('DELETE FROM users WHERE id = ANY($1)', [crowd.map((row) => row.id)])
 
     // deleting the owner's account keeps the partner's side too
     await call(zeynep, 'POST', share2, 201)
     await call(ali, 'PATCH', share2 + '/' + zeynepId, 204)
+    // the own side has the same text limit as a memory
+    await call(zeynep, 'PUT', share2, 400, { note: 'x'.repeat(501) })
+    await call(zeynep, 'PUT', share2, 204, { note: 'x'.repeat(500) })
     await call(zeynep, 'PUT', share2, 204, { note: 'Zeynep was there' })
     await call(ali, 'DELETE', 'profile', 204, { password: user.password })
     assert.deepEqual((await call(zeynep, 'GET', 'memories')).map((m) => [m.title, m.note, m.ownerId]).sort(), [['Kordon', 'Zeynep too', zeynepId], ['Second', 'Zeynep was there', zeynepId]])

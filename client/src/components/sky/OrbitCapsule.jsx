@@ -49,7 +49,8 @@ function OrbitCapsule({ centerX, centerY, globeRadius, orbitRadius, width, heigh
   // bigger on a big globe, never too small for a finger, and never so long that it touches the ring
   const room = orbitRadius - globeRadius
   const length = Math.min(Math.max(globeRadius * 0.1, 54), 84, Math.max(room * 2 - 14, 44))
-  const ids = capsules.map((c) => c.id).join()
+  // with an "r" for the ones that are ready, so a capsule whose time comes while the page is open falls too
+  const ids = capsules.map((c) => c.id + (isReady(c) ? 'r' : '')).join()
 
   useEffect(() => {
     const list = capsules
@@ -95,11 +96,12 @@ function OrbitCapsule({ centerX, centerY, globeRadius, orbitRadius, width, heigh
     }
 
     // the capsule leaves the circle and comes down on the part of the globe that we can see
-    function startFall(c, now) {
+    // byItself: nobody clicked it, it fell because its time has come
+    function startFall(c, now, byItself = false) {
       const from = point(angles.current.get(c.id))
       const x = centerX + (from.x - centerX) * 0.5
       const y = centerY - globeRadius * 0.74 + (x - centerX) ** 2 / (2 * globeRadius)
-      fall.current = { id: c.id, from, to: { x, y: Math.min(y, height - 70) }, start: now }
+      fall.current = { id: c.id, from, to: { x, y: Math.min(y, height - 70) }, start: now, byItself }
       spots.current.get(c.id)?.classList.add('is-falling')
     }
     // a capsule that is ready comes down first, the others show their countdown right away
@@ -141,7 +143,7 @@ function OrbitCapsule({ centerX, centerY, globeRadius, orbitRadius, width, heigh
         ) {
           auto = null
           sessionStorage.setItem(FELL, JSON.stringify([...fell, c.id]))
-          startFall(c, now)
+          startFall(c, now, true)
         }
       }
 
@@ -160,6 +162,8 @@ function OrbitCapsule({ centerX, centerY, globeRadius, orbitRadius, width, heigh
             fall.current = null
             setBurst(null)
             spots.current.get(falling.id)?.classList.remove('is-falling')
+            // the user opened something else while it fell by itself: it goes back to the circle and waits for a click
+            if (f.byItself && document.querySelector('dialog[open]')) return
             opened.current(falling)
           }, BURST_TIME)
         }
@@ -175,7 +179,7 @@ function OrbitCapsule({ centerX, centerY, globeRadius, orbitRadius, width, heigh
       fall.current = null
       setBurst(null)
     }
-    // ids instead of capsules: the list is a new array on every render, only a new or removed capsule matters
+    // ids instead of capsules: the list is a new array on every render, only a new, removed or newly ready capsule matters
   }, [centerX, centerY, globeRadius, orbitRadius, width, height, length, ids])
 
   return (

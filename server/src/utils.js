@@ -10,6 +10,8 @@ const DUE = `(${OPENS_AT} <= now() AT TIME ZONE '${ZONE}')`
 function today(days = 0) {
   return new Date(Date.now() + days * 86400000).toLocaleDateString('sv-SE', { timeZone: ZONE })
 }
+const NOTE_MAX = 500 // letters in the text of a memory, more does not fit on the card
+
 function check(ok, status = 400, message = 'Invalid input') {
   if (!ok) throw Object.assign(new Error(message), { status })
 }
@@ -48,4 +50,4 @@ function found(row) {
   check(row, 404, 'Not found')
   return row
 }
-module.exports = { today, TODAY, DUE, check, id, str, privacy, mapPrivacy, username, password, found }
+module.exports = { NOTE_MAX, today, TODAY, DUE, check, id, str, privacy, mapPrivacy, username, password, found }
