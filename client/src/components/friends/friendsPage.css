@@ -1,9 +1,11 @@
-/* the friends page: people are pinned polaroids on the paper */
+/* the friends page: people are pinned polaroids on the background colour the user picked
+   (--site-bg and --site-muted, see components/profile/colors.js). all of those colours are dark */
 .fp-page {
   min-height: 100dvh;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--site-bg);
+  color: var(--color-paper);
   font-family: var(--font-sans);
+  transition: background-color 0.3s;
 }
 .fp-main {
   display: flex;
@@ -20,19 +22,19 @@
 }
 .fp-lead {
   margin-top: 4px;
-  color: var(--color-muted);
+  color: var(--site-muted);
 }
 .fp-h2 {
   display: flex;
   align-items: baseline;
   gap: 10px;
   padding-bottom: 8px;
-  border-bottom: 1.5px solid #20323a26;
+  border-bottom: 1.5px solid #fffcf340;
   font-family: var(--font-display);
   font-size: 1.375rem;
 }
 .fp-count {
-  color: var(--color-muted);
+  color: var(--site-muted);
   font-family: var(--font-sans);
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
@@ -46,13 +48,19 @@
 }
 .fp-search .field {
   background: var(--color-card);
+  color: var(--color-ink);
   font-weight: 400;
 }
 .fp-empty {
   padding-top: 16px;
-  color: var(--color-muted);
+  color: var(--site-muted);
 }
+/* red text can not be read on the dark colours, so it sits on a small piece of paper */
 .fp-problem {
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--color-card);
   color: var(--color-pin-dark);
   font-weight: 600;
 }
@@ -112,9 +120,10 @@
   padding: 9px 9px 0;
   border-radius: 2px;
   background: #fbf6e9;
+  color: var(--color-ink);
   box-shadow:
-    0 2px 4px #20323a33,
-    0 8px 18px #20323a33;
+    0 2px 4px #0000004d,
+    0 8px 18px #0000004d;
   transform: rotate(var(--fp-tilt, -2deg));
   transition: transform 0.18s ease-out;
 }
@@ -167,6 +176,7 @@
   max-width: 96px;
   padding: 6px 8px;
   background: var(--color-note);
+  color: var(--color-ink);
   box-shadow: 0 2px 5px #20323a40;
   font-family: var(--font-hand);
   font-size: 0.9375rem;
@@ -178,7 +188,7 @@
   max-width: 100%;
   margin-top: 12px;
   overflow: hidden;
-  color: var(--color-muted);
+  color: var(--site-muted);
   font-size: 0.9375rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -193,7 +203,7 @@
 }
 .fp-hint {
   width: 100%;
-  color: var(--color-muted);
+  color: var(--site-muted);
   font-size: 0.9375rem;
 }
 .fp-button {
@@ -202,39 +212,43 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 14px;
-  border: 1.5px solid var(--color-sea);
+  border: 1.5px solid var(--color-paper);
   border-radius: 6px;
-  color: var(--color-deep);
+  color: var(--color-paper);
   font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
 .fp-button:hover {
-  background: var(--color-shallow);
+  background: #fffcf326;
 }
+/* the yellow of the logo, like the buttons on the home page */
 .fp-button.is-full {
-  background: var(--color-sea);
-  color: var(--color-card);
+  border-color: var(--color-note);
+  background: var(--color-note);
+  color: var(--color-ink);
 }
 .fp-button.is-full:hover {
-  background: var(--color-deep);
+  border-color: var(--color-note-dark);
+  background: var(--color-note-dark);
 }
 .fp-quiet {
   min-height: 44px;
   padding: 0 10px;
   border-radius: 6px;
-  color: var(--color-sea);
+  color: var(--site-muted);
   font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
 .fp-quiet:hover {
-  background: var(--color-card);
+  background: #fffcf326;
+  color: var(--color-paper);
 }
 .fp-quiet.is-danger {
-  color: var(--color-pin-dark);
+  color: #ffb4a8;
 }
 .fp-button:disabled,
 .fp-quiet:disabled {

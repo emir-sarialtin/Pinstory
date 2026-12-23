@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../../services/api.js'
+import { applySiteColor } from '../profile/colors.js'
 
 const ERRORS = {
   400: 'E-postanı ve şifreni kontrol et.',
@@ -21,6 +22,7 @@ function LoginForm({ onRegister, onForgot, onSignedIn, onClose }) {
     api('auth/login', 'POST', data)
       .then((result) => {
         localStorage.setItem('token', result.token)
+        applySiteColor() // the colour of this account, not of whoever used the browser before
         onSignedIn()
       })
       .catch((err) => {

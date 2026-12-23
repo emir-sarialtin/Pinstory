@@ -20,7 +20,9 @@ function AddMemory({ place, asCapsule, onClose, onSaved }) {
         setError(
           err.status === 409
             ? 'En fazla ' + CAPSULE_MAX + ' kapalı kapsülün olabilir. Biri açılınca ya da silinince yenisini mühürleyebilirsin.'
-            : err.message,
+            : err.status === 403 && fields.recipientId
+              ? 'Bu arkadaşın kapsül almıyor ya da artık arkadaş değilsiniz. Kapsül gönderilmedi.'
+              : err.message,
         )
         setSaving(false)
       })

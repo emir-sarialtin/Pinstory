@@ -28,12 +28,20 @@ async function getProfile(req, res) {
   res.json(await toUserJson({ ...req.user, ...profile, ...stats }))
 }
 
-// PATCH /api/profile { bio, avatarKey, name, username, color, allowSharing } -> what is not sent stays as it is
+// PATCH /api/profile { bio, avatarKey, name, username, color, allowSharing, allowCapsules }
+// -> what is not sent stays as it is. everything here changes only the account of the logged in user
 async function updateProfile(req, res) {
   const old = found(await users.getProfile(req.user.id))
-  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color, allowSharing } = req.body || {}
+  const { bio = old.bio, avatarKey = old.avatarKey, name, username, color = old.color, allowSharing, allowCapsules } =
+    req.body || {}
   check(color === null || COLORS.includes(color))
   check(allowSharing === undefined || typeof allowSharing === 'boolean')
+  check(allowCapsules === undefined || typeof allowCapsules === 'boolean')
+  if (allowCapsules !== undefined) {
+    // without the column the switch can not be kept, better to say so than to pretend
+    check(await users.hasCapsuleColumn(), 503, 'This setting can not be saved yet')
+    await users.setAllowCapsules(req.user.id, allowCapsules)
+  }
   const profile = await users
     .updateProfile(req.user.id, {
       bio: str(bio, 500),

@@ -111,13 +111,19 @@ function NavTools({ children }) {
     load().then((result) => {
       if (!result) return
       const seen = (list) => list.map((n) => ({ ...n, seen: true }))
-      const newest = result.memories[0]
-      const newMemory = newest && result.memories.some((n) => !n.seen)
+      // new memories and capsules from friends are numbered together, the highest number is the newest
+      const told = [...result.memories, ...(result.capsules || [])]
+      const newMemory = told.some((n) => !n.seen)
       const newAnswer = result.shareAnswers.some((n) => !n.seen)
       if (!newMemory && !newAnswer) return
       // the number goes away now, the marks in the open panel stay until it is closed
-      lastNews = { ...result, memories: seen(result.memories), shareAnswers: seen(result.shareAnswers) }
-      if (newMemory) markSeen(newest.id).catch(() => {})
+      lastNews = {
+        ...result,
+        memories: seen(result.memories),
+        capsules: seen(result.capsules || []),
+        shareAnswers: seen(result.shareAnswers),
+      }
+      if (newMemory) markSeen(Math.max(...told.map((n) => n.id))).catch(() => {})
       if (newAnswer) markSharesSeen().catch(() => {})
     })
   }

@@ -5,7 +5,8 @@ const friends = require('../models/friendModel')
 const shares = require('../models/shareModel')
 const photos = require('../services/photos')
 const geo = require('../services/geocode')
-const { tellFriends } = require('./notificationController')
+const users = require('../models/userModel')
+const { tellFriends, tellRecipient } = require('./notificationController')
 const { check, id, str, privacy, found, today } = require('../utils')
 
 const NOTE_MAX = 500 // letters in the text of a memory, more does not fit on the card
@@ -219,6 +220,8 @@ async function saveMemory(req, res) {
     check(fields.opens_on)
     fields.recipient_id = id(req.body.recipientId)
     check(await friends.areFriends(uid, fields.recipient_id), 403, 'Friends only')
+    // the friend can switch capsules from others off in the settings
+    check(await users.takesCapsules(fields.recipient_id), 403, 'This user does not take capsules')
   }
   // ask for the district and city only when the pin moved
   const location = lat === old.lat && lng === old.lng ? old : await geo.reverseGeocode(lat, lng)
@@ -229,6 +232,8 @@ async function saveMemory(req, res) {
   const saved = found(await memories.saveMemory(uid, mid, fields, persons))
   // new for the friends: a new memory, or one that was only for the owner until now
   if (!mid || old.privacy === 'private') await tellFriends(saved.id)
+  // the friend who gets a capsule hears about it right away, not what is inside
+  if (fields.recipient_id) await tellRecipient(saved.id)
   res.status(mid ? 200 : 201).json(await toViewerJson(saved, uid))
 }
 

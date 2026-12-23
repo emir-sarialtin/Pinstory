@@ -1,3 +1,5 @@
+import { currentUserId } from '../memory/memoryUtils.js'
+
 // background colours of the site. the user picks one in the settings, and the map,
 // the list and the profile take it. the server knows the same names (userController.js).
 // all of them are dark: the stars, the yellow logo and the light text can be read on each one.
@@ -23,22 +25,29 @@ export function colorOf(key) {
   return SITE_COLORS[colorName(key)]
 }
 
-// for one page of somebody else (their profile, their map): style={siteStyle(their colour)}
-export function siteStyle(key) {
+function siteStyle(key) {
   const color = colorOf(key)
   return { '--site-bg': color.bg, '--site-muted': color.muted }
 }
 
-// our own colour goes on the whole document. it is also kept in the browser,
-// so the next visit starts with the right colour before the profile has arrived
+// the colour is kept in the browser too, so the next visit starts with the right colour
+// before the profile has arrived. it is kept under the id of the account:
+// somebody else who signs in on the same computer never gets it
+function storageKey() {
+  const id = currentUserId()
+  return id == null ? null : 'site-color-' + id
+}
+
+// the colour of the signed-in account goes on the whole document. nobody else's colour is ever shown,
+// also not on the map or the profile of a friend.
+// without a key: what this browser remembers for the account, petrol if nobody is signed in
 export function applySiteColor(key) {
+  const place = storageKey()
+  if (key === undefined) key = place && localStorage.getItem(place)
+  else if (place) localStorage.setItem(place, key || '')
   const style = document.documentElement.style
-  if (key === undefined) key = localStorage.getItem('site-color')
-  else localStorage.setItem('site-color', key || '')
   Object.entries(siteStyle(key)).forEach(([name, value]) => style.setProperty(name, value))
 }
 
-// signing out: the page before login is always petrol
-export function forgetSiteColor() {
-  localStorage.removeItem('site-color')
-}
+// an older version kept one colour for the whole browser, whoever was signed in
+localStorage.removeItem('site-color')

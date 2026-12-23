@@ -1,6 +1,5 @@
 // the profile page and its settings
 import { api, uploadPhoto } from './api.js'
-import { forgetSiteColor } from '../components/profile/colors.js'
 
 // the signed-in user, with the numbers under the photo
 export function getMyProfile() {
@@ -12,7 +11,7 @@ export function getUserProfile(id) {
   return api('users/' + encodeURIComponent(id))
 }
 
-// changes: any of { name, username, bio, color, avatarKey, allowSharing }. what is not sent stays as it is
+// changes: any of { name, username, bio, color, avatarKey, allowSharing, allowCapsules }. what is not sent stays as it is
 export function saveProfile(changes) {
   return api('profile', 'PATCH', changes)
 }
@@ -40,6 +39,5 @@ export function deleteAccount(password) {
 
 export function signOut() {
   localStorage.removeItem('token')
-  forgetSiteColor()
   window.location.replace('/')
 }

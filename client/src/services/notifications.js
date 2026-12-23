@@ -3,6 +3,7 @@ import { api } from './api.js'
 const CHECK_EVERY = 60000 // one minute is enough, this is not a chat
 
 // { requests: people who want to be friends, memories: new memories of friends,
+//   capsules: time capsules that friends sent us,
 //   shareRequests: friends who want to join one of our memories, shareAnswers: our requests that were approved }
 export const getNotifications = () => api('notifications')
 
@@ -18,7 +19,8 @@ export function countWaiting({ requests, shareRequests }) {
 }
 
 export function countNew(news) {
-  return countWaiting(news) + [...news.memories, ...news.shareAnswers].filter((n) => !n.seen).length
+  const told = [...news.memories, ...(news.capsules || []), ...news.shareAnswers]
+  return countWaiting(news) + told.filter((n) => !n.seen).length
 }
 
 // calls check() every minute, but only while the user looks at the page.
