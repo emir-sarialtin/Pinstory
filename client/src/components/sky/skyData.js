@@ -49,7 +49,8 @@ const NARROW = [
   ['kralice', 0.7, 0.012, 0.25],
 ]
 
-// the question in the sky changes. {ad} is the first name, it is left out until we know it
+// the questions of the sky. one of them is asked on a visit, and the "i" button next to it
+// shows them all as examples. {ad} is the first name, it is left out until we know it
 export const QUESTIONS = [
   'Bugün neyi hatırlıyorsun{ad}?',
   'Aklına ilk gelen yer neresi{ad}?',
@@ -62,6 +63,17 @@ export const QUESTIONS = [
 ]
 export function questionFor(index, name) {
   return QUESTIONS[index % QUESTIONS.length].replace('{ad}', name ? ', ' + name : '')
+}
+
+// the question of this visit: picked once and kept until the tab is closed,
+// so it does not change when we come back from another page
+export function visitQuestion() {
+  let index = Number(sessionStorage.getItem('sky-question') ?? NaN)
+  if (!(index >= 0 && index < QUESTIONS.length)) {
+    index = Math.floor(Math.random() * QUESTIONS.length)
+    sessionStorage.setItem('sky-question', index)
+  }
+  return index
 }
 
 // the same seed always gives the same "random" numbers, so a star never jumps to a new place
@@ -88,16 +100,22 @@ function inSky(x, y, sky, room) {
   return !onText
 }
 
-// the small pale stars that are always there
-export function backgroundStars(sky) {
-  const random = randomFrom(11)
-  const count = Math.min(110, Math.round((sky.width * sky.height) / 15000))
+// the small pale stars that are always there. they drift to the left in two layers (NightSky),
+// so they fill the whole screen, also behind the globe: an empty spot would drift along
+// layer 0 = far and slow, layer 1 = a bit closer, bigger and faster
+export function backgroundStars(sky, layer) {
+  const random = randomFrom(11 + layer * 6)
+  const all = Math.min(190, Math.round((sky.width * sky.height) / 8500))
+  const count = Math.round(layer === 0 ? all * 0.65 : all * 0.35)
   const stars = []
-  for (let i = 0; i < count * 3 && stars.length < count; i++) {
-    const x = random() * sky.width
-    const y = random() * sky.height
-    const size = 0.6 + random() * 0.9
-    if (inSky(x, y, sky, 4)) stars.push({ x, y, size, blinks: i % 4 === 0, wait: random() * 6 })
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      x: random() * sky.width,
+      y: random() * sky.height,
+      size: (layer === 0 ? 0.35 : 0.6) + random() * 0.45,
+      blinks: i % 4 === 0,
+      wait: random() * 6,
+    })
   }
   return stars
 }
@@ -138,7 +156,7 @@ export function memoryStars(memories, sky) {
       // the first tries also keep away from the other stars
       const room = tries < 25 ? 14 : 0
       if (!inSky(x, y, sky, 10) || stars.some((s) => Math.hypot(s.x - x, s.y - y) < room)) continue
-      stars.push({ id: memory.id, x, y, size: 0.8 + random() * 0.7, wait: random() * 1.2, blink: 3 + random() * 4 })
+      stars.push({ id: memory.id, x, y, size: 0.55 + random() * 0.45, wait: random() * 1.2, blink: 3 + random() * 4 })
       break
     }
   })

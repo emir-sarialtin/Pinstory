@@ -26,6 +26,8 @@ import { VisitBanner, VisitNote } from '../components/visit/VisitBanner.jsx'
 import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
 import NightSky from '../components/sky/NightSky.jsx'
+import SkyQuestion from '../components/sky/SkyQuestion.jsx'
+import { applySiteColor, siteStyle } from '../components/profile/colors.js'
 import { firstName } from '../components/visit/turkish.js'
 import { arriveFromList, leaveGlobe } from '../components/memoryList/handoff.js'
 import ThreadReturn from '../components/memoryList/ThreadReturn.jsx'
@@ -226,13 +228,16 @@ function Home() {
     }
   }, [signedIn, demo, newUser, tries])
 
-  // the sky asks its question by name. without the name it still asks, so a failed request is fine
+  // the sky asks its question by name, and the site takes the colour of the profile.
+  // without them it still works, so a failed request is fine
   useEffect(() => {
     if (!signedIn) return
     let ignore = false
     getMyProfile()
       .then((me) => {
-        if (!ignore && me?.name) setMyName(firstName(me.name))
+        if (ignore || !me) return
+        if (me.name) setMyName(firstName(me.name))
+        applySiteColor(me.color) // the background colour picked in the settings
       })
       .catch(() => {})
     return () => {
@@ -413,10 +418,14 @@ function Home() {
   const quiet = !mine || status !== 'ready' || firstPin || newUser
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-deep font-sans">
+    // on the map of a friend the sky has the colour that friend picked
+    <div
+      className="fixed inset-0 overflow-hidden bg-site font-sans"
+      style={theirs?.user.color === undefined ? undefined : siteStyle(theirs.user.color)}
+    >
       <div className="absolute inset-x-0 bottom-0" style={{ top }}>
         {/* every memory of the map we look at is a star, also on the map of a friend */}
-        {signedIn && <NightSky width={width} height={height - top} memories={pins} name={myName} question={!quiet} />}
+        {signedIn && <NightSky width={width} height={height - top} memories={pins} />}
         <Suspense fallback={null}>
           <AtlasGlobe
             ref={globe}
@@ -426,6 +435,7 @@ function Home() {
             start={start}
             memories={visible}
             capsules={mine ? capsules : undefined}
+            sky={!quiet && <SkyQuestion width={width} height={height - top} name={myName} />}
             onCapsules={openCapsules}
             onOpen={setOpened}
             onAdd={mine ? addHere : undefined}
@@ -451,7 +461,7 @@ function Home() {
 
       {signedIn && (
         <>
-          <Navbar onList={openList} />
+          <Navbar />
           {mine && <h1 className="sr-only">Anı haritam</h1>}
 
           {theirs && <VisitBanner visit={theirs} />}
@@ -520,29 +530,38 @@ function Home() {
               )}
               {pins.length > 0 && (
                 <button
-                  className="btn btn-card"
+                  className="btn btn-note"
                   aria-expanded={filtersOpen}
                   onClick={() => setFiltersOpen(!filtersOpen)}
                 >
                   Filtrele{hasActiveFilter(filters) && ' (açık)'}
                 </button>
               )}
+              {/* the same memories as a list by date. the pins on the screen fly there (openList) */}
+              {mine && memories.length > 0 && (
+                <Link to="/memories" className="btn btn-note gap-2" onClick={openList}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+                  </svg>
+                  Liste
+                </Link>
+              )}
               {mine && demo && (
-                <button className="btn btn-card" onClick={() => setDemo(false)}>
+                <button className="btn btn-note" onClick={() => setDemo(false)}>
                   Örnekleri kapat
                 </button>
               )}
             </div>
             <div className="pointer-events-auto grid overflow-hidden rounded-md">
               <button
-                className="h-11 w-11 cursor-pointer bg-card text-2xl hover:bg-shallow"
+                className="h-11 w-11 cursor-pointer bg-note text-2xl hover:bg-note-dark"
                 aria-label="Yaklaş"
                 onClick={() => globe.current?.zoomIn()}
               >
                 +
               </button>
               <button
-                className="h-11 w-11 cursor-pointer border-t border-shallow bg-card text-2xl hover:bg-shallow"
+                className="h-11 w-11 cursor-pointer border-t border-brass bg-note text-2xl hover:bg-note-dark"
                 aria-label="Uzaklaş"
                 onClick={() => globe.current?.zoomOut()}
               >

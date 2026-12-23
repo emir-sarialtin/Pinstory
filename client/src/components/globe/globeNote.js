@@ -12,6 +12,23 @@ export const PAPER = {
   gurur: '#EBD9A6',
   korku: '#B9BFC4',
 }
+// a memory without an emotion is a plain white paper, so it does not look like "Mutluluk"
+const PLAIN_PAPER = '#FFFCF3'
+export function paperOf(emotion) {
+  return PAPER[emotion] || PLAIN_PAPER
+}
+
+// the thread between memories of the same emotion. darker than the papers, so it shows on land and sea
+export const THREAD = {
+  mutluluk: '#D9920A',
+  ask: '#C2352B',
+  huzur: '#3E8E5A',
+  nostalji: '#8A5A2B',
+  huzun: '#3F6FB0',
+  heyecan: '#E0601F',
+  gurur: '#7B4BA0',
+  korku: '#3D4A5C',
+}
 
 const TACK =
   '<svg class="gn-tack" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 19v14" stroke="#4b5a5f" stroke-width="2" stroke-linecap="round"/><ellipse cx="13" cy="18" rx="8" ry="3.5" fill="#8f231c"/><path d="M8 9h10l1.5 9h-13z" fill="#a92c23"/><ellipse cx="13" cy="8" rx="9" ry="6" fill="#c2352b"/><ellipse cx="10.5" cy="6" rx="3.5" ry="1.8" fill="#ec8a7c"/></svg>'
@@ -44,7 +61,7 @@ export function createNote(group, onOpen) {
   if (memory.photoUrl) {
     add(paper, 'img', 'gn-photo').src = memory.photoUrl
   } else {
-    paper.style.background = PAPER[memory.emotion] || PAPER.mutluluk
+    paper.style.background = paperOf(memory.emotion)
   }
   add(paper, 'span', 'gn-title', memory.title)
   const place = memory.city || memory.placeName

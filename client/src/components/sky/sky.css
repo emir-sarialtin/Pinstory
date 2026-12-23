@@ -7,7 +7,21 @@
   animation: sky-open 1.4s ease-out;
 }
 .sky svg {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
+}
+
+/* the small stars slide one screen to the left and start again (NightSky sets the time) */
+.sky-drift {
+  will-change: transform;
+  animation: sky-drift 240s linear infinite;
+}
+@keyframes sky-drift {
+  to {
+    transform: translateX(-50%);
+  }
 }
 @keyframes sky-open {
   from {
@@ -75,33 +89,87 @@
   }
 }
 
-/* the question in the empty part of the sky. one run of the animation = one question */
-.sky-question {
+/* the question in the empty part of the sky, over the globe so its "i" can be clicked.
+   only the button takes clicks, the globe can still be turned through the words */
+.sky-ask {
   position: absolute;
   left: 50%;
+  z-index: 5;
   width: min(92%, 680px);
-  color: var(--color-paper);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.sky-question {
+  color: color-mix(in srgb, var(--color-paper) 66%, transparent);
   font: 400 clamp(1.375rem, 2.3vw, 2.125rem) / 1.25 var(--font-hand);
   text-align: center;
   text-wrap: balance;
-  opacity: 0;
-  transform: translate(-50%, -50%);
-  animation: sky-say 13s ease-in-out;
+  animation: sky-say 1.6s ease-out;
 }
 @keyframes sky-say {
-  0% {
+  from {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 6px));
+    transform: translateY(6px);
   }
-  12%,
-  88% {
-    opacity: 0.66;
-    transform: translate(-50%, -50%);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%);
-  }
+}
+.sky-info {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: italic 400 16px/1 var(--font-display);
+  vertical-align: 0.2em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* a bigger place to tap than the small circle */
+.sky-info::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.sky-info:hover,
+.sky-info[aria-expanded='true'] {
+  background: var(--color-note);
+  border-color: var(--color-note);
+  color: var(--color-ink);
+}
+.sky-info:focus-visible {
+  outline: 3px solid var(--color-note);
+  outline-offset: 3px;
+}
+
+/* the note with the examples */
+.sky-examples {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  /* hangs under the question, so the question does not move when it opens */
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  width: min(100%, 420px);
+  translate: -50% 0;
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 12px 30px #0b1a1e66;
+  pointer-events: auto;
+  animation: sky-say 0.2s ease-out;
+}
+.sky-examples ul {
+  display: grid;
+  gap: 4px;
+  font: 400 1.125rem/1.35 var(--font-hand);
+}
+.sky-examples li {
+  padding-left: 18px;
+  background: radial-gradient(circle at 5px 0.7em, var(--color-pin) 3px, transparent 3.5px) no-repeat;
 }
 
 /* the capsule in orbit. the script moves .ob-spot and turns .ob-capsule */
@@ -216,14 +284,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sky,
+  .sky-drift,
+  .sky-question,
+  .sky-examples,
   .sky-blink,
   .sky-star,
   .is-ready .ob-drawing {
-    animation: none;
-  }
-  /* one question per visit, it does not change */
-  .sky-question {
-    opacity: 0.66;
     animation: none;
   }
   .is-ready .ob-glow {

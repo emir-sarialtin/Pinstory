@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { changePassword, deleteAccount, saveProfile, savePhoto, setPublic } from '../../services/profile.js'
 import Box from './Box.jsx'
-import { PROFILE_COLORS } from './colors.js'
+import { SITE_COLORS, applySiteColor, colorName } from './colors.js'
 
 // one part of the settings window, with its own title
 function Part({ title, children }) {
@@ -127,25 +127,28 @@ function PhotoPart({ profile, onChanged, onPickPhoto }) {
   )
 }
 
-// the colour is saved as soon as it is picked, the page behind shows it at once
+// the colour is saved as soon as it is picked, the page behind shows it at once.
+// the map and the list take the same colour
 function ColorPart({ profile, onChanged }) {
   const [problem, setProblem] = useState('')
-  const current = profile.color || 'kagit'
+  const current = colorName(profile.color)
 
   function pick(color) {
     const old = profile.color
     setProblem('')
     onChanged({ color })
+    applySiteColor(color)
     saveProfile({ color }).catch((err) => {
       onChanged({ color: old })
+      applySiteColor(old)
       setProblem(err.message)
     })
   }
 
   return (
-    <Part title="Profilinin arka plan rengi">
+    <Part title="Sitenin arka plan rengi">
       <div className="pf-swatches" role="radiogroup" aria-label="Arka plan rengi">
-        {Object.entries(PROFILE_COLORS).map(([key, color]) => (
+        {Object.entries(SITE_COLORS).map(([key, color]) => (
           <label key={key} className="pf-swatch">
             <input
               type="radio"
@@ -159,6 +162,7 @@ function ColorPart({ profile, onChanged }) {
           </label>
         ))}
       </div>
+      <p className="text-sm text-muted">Haritan, listen ve profilin bu renge döner. Üstteki menü hep aynı kalır.</p>
       {problem && (
         <p role="alert" className="pf-problem">
           {problem}

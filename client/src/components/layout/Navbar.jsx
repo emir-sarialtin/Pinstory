@@ -5,7 +5,6 @@ import Logo from './Logo.jsx'
 // small line icons, only shown on the phone bar
 const ICONS = {
   map: 'M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13',
-  list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   friends:
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.5c2.2.8 3.5 2.8 3.5 5.5',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5',
@@ -29,12 +28,11 @@ function Icon({ name }) {
   )
 }
 
-function Item({ to, icon, onClick, children }) {
+function Item({ to, icon, children }) {
   return (
     <NavLink
       to={to}
       end
-      onClick={onClick}
       className={({ isActive }) =>
         'flex flex-1 flex-col items-center justify-center gap-0.5 border-b-2 text-xs font-medium sm:flex-none sm:py-2.5 sm:text-base ' +
         // the phone bar is light, the top bar is dark, so the colors change at sm
@@ -51,8 +49,8 @@ function Item({ to, icon, onClick, children }) {
 
 // thin dark bar on top, the logo is made for this color. on phones the links move to the bottom, where the thumb is.
 // the friend search stands at the very left of the links, the bell at the very right
-// onList: called right before the list page opens
-function Navbar({ onList }) {
+// the list of memories is not here, it opens with the "Liste" button on the map
+function Navbar() {
   const location = useLocation()
   const signedIn = Boolean(localStorage.getItem('token'))
 
@@ -70,9 +68,6 @@ function Navbar({ onList }) {
           >
             <Item to="/" icon="map">
               Harita
-            </Item>
-            <Item to="/memories" icon="list" onClick={onList}>
-              Liste
             </Item>
             <Link
               to="/add"

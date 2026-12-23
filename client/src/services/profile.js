@@ -1,5 +1,6 @@
 // the profile page and its settings
 import { api, uploadPhoto } from './api.js'
+import { forgetSiteColor } from '../components/profile/colors.js'
 
 // the signed-in user, with the numbers under the photo
 export function getMyProfile() {
@@ -39,5 +40,6 @@ export function deleteAccount(password) {
 
 export function signOut() {
   localStorage.removeItem('token')
+  forgetSiteColor()
   window.location.replace('/')
 }
