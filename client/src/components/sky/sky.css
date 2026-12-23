@@ -172,7 +172,7 @@
   background: radial-gradient(circle at 5px 0.7em, var(--color-pin) 3px, transparent 3.5px) no-repeat;
 }
 
-/* the capsule in orbit. the script moves .ob-spot and turns .ob-capsule */
+/* the capsules in orbit. the script moves .ob-spot and turns .ob-capsule */
 .ob-spot {
   position: absolute;
   top: 0;
@@ -180,16 +180,26 @@
   width: 0;
   height: 0;
 }
+.ob-spot:hover,
+.ob-spot:focus-within {
+  z-index: 1; /* its paper is over the capsules next to it */
+}
 .ob-capsule {
   position: absolute;
   top: 0;
   left: 0;
   /* the middle of the capsule is on the path */
   translate: -50% -50%;
-  min-width: 44px;
+  min-width: 28px;
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: 12px;
   filter: drop-shadow(0 5px 8px #0b1a1e73);
+}
+/* a finger needs more room than the drawing has */
+.ob-capsule::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
 }
 .ob-drawing {
   display: block;
@@ -206,11 +216,8 @@
   outline: 3px solid var(--color-note);
   outline-offset: 4px;
 }
-.ob-glow {
-  opacity: 0;
-}
 
-/* the small paper under it: only on hover, or always when a capsule can be opened */
+/* the small paper under it: only on hover, or always when the capsule can be opened */
 .ob-note {
   position: absolute;
   left: 0;
@@ -230,17 +237,13 @@
 .ob-note-ready {
   opacity: 1;
 }
-/* behind the globe the paper would be cut in half */
-.is-behind .ob-note {
-  opacity: 0;
-}
 .ob-note-ready {
   background: var(--color-note);
 }
 
-/* its day has come: light behind the glass, and it shakes as if it will burst.
+/* its time has come: light inside, and it shakes as if it will burst.
    it shakes for a moment, rests, and shakes again */
-.is-ready .ob-glow {
+.ob-spot.is-ready .cs-glow {
   animation: ob-glow 1.1s ease-in-out infinite alternate;
 }
 .is-ready .ob-capsule {
@@ -248,6 +251,86 @@
 }
 .is-ready .ob-drawing {
   animation: ob-shake 2.4s linear infinite;
+}
+/* on its way down to the globe: nothing to click or read any more */
+.ob-spot.is-falling {
+  pointer-events: none;
+}
+.is-falling .ob-note,
+.ob-spot.is-gone {
+  opacity: 0;
+}
+/* where it hit the globe: a flash, a ring that grows, and sparks to all sides.
+   red and sea green next to the yellow, because yellow alone is lost on the pale land */
+.ob-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #20323a80);
+}
+.ob-burst::before,
+.ob-burst::after {
+  content: '';
+  position: absolute;
+  top: -50px;
+  left: -50px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+}
+.ob-burst::before {
+  background: radial-gradient(#fffcf3 20%, #f6d56b 45%, #ee7a6900 72%);
+  animation: ob-flash 0.55s ease-out both;
+}
+.ob-burst::after {
+  border: 5px solid var(--color-pin);
+  animation: ob-ring 0.8s ease-out both;
+}
+.ob-burst span {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--color-pin);
+  transform: rotate(var(--turn));
+  animation: ob-spark 0.8s cubic-bezier(0.1, 0.6, 0.3, 1) both;
+}
+.ob-burst span:nth-child(3n) {
+  background: var(--color-note);
+}
+.ob-burst span:nth-child(3n + 1) {
+  background: var(--color-sea);
+}
+@keyframes ob-flash {
+  from {
+    scale: 0.3;
+  }
+  to {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+@keyframes ob-ring {
+  from {
+    scale: 0.2;
+  }
+  to {
+    scale: 2.8;
+    opacity: 0;
+  }
+}
+/* each spark flies the way it points */
+@keyframes ob-spark {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--turn)) translateY(calc(var(--far) * -1)) scale(0.8);
+    opacity: 0;
+  }
 }
 @keyframes ob-glow {
   from {
@@ -292,7 +375,7 @@
   .is-ready .ob-drawing {
     animation: none;
   }
-  .is-ready .ob-glow {
+  .ob-spot.is-ready .cs-glow {
     opacity: 0.8;
     animation: none;
   }

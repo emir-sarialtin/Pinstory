@@ -1,11 +1,21 @@
 import { useEffect, useId, useState } from 'react'
-import CapsuleFields from '../capsule/CapsuleFields.jsx'
+import CapsuleFields, { CapsuleShortcuts } from '../capsule/CapsuleFields.jsx'
 import '../capsule/capsule.css'
 import ChipInput from './ChipInput.jsx'
 import EmotionPicker from './EmotionPicker.jsx'
 import LocationPicker from './LocationPicker.jsx'
 import SongPicker from './SongPicker.jsx'
-import { PRIVACY, SUGGESTED_TAGS, fullLink, musicKind, normalizeTag, tagLabel, today } from './memoryUtils.js'
+import {
+  NOTE_MAX,
+  PRIVACY,
+  SUGGESTED_TAGS,
+  fullLink,
+  musicKind,
+  normalizeTag,
+  oldestDay,
+  tagLabel,
+  today,
+} from './memoryUtils.js'
 
 const MAX_PHOTO = 5 * 1024 * 1024
 
@@ -40,13 +50,18 @@ const PRIVACY_HINTS_CAPSULE = {
 }
 
 // create / edit form for one memory (issue #3). title, date and place are required.
+// the same form makes a time capsule: then the date is the day it opens (never in the past,
+// a memory is never in the future), and it can go to a friend. everything else is the same.
 // memory: the memory to edit, or null for a new one.
+// capsule: the form is making a time capsule, onCapsule(true / false) switches (only for a new one).
 // location: where the user clicked on the map, so the pin is already there.
 // onSave(fields, { file, removePhoto }) gets the API fields (see README "Backend contract").
-function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, onCancel }) {
+function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error, onSave, onDirty, onCancel }) {
   const uid = useId()
   const [title, setTitle] = useState(memory?.title || '')
+  // a memory: the day it happened. a capsule: the day it opens
   const [date, setDate] = useState(memory?.date || '')
+  const [time, setTime] = useState(memory?.time || '') // optional hour, for both
   const [note, setNote] = useState(memory?.note || '')
   const [emotion, setEmotion] = useState(memory?.emotion || '')
   const [people, setPeople] = useState(memory?.people || [])
@@ -56,7 +71,7 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
   const [privacy, setPrivacy] = useState(memory?.privacy || 'private')
   const [hidePhoto, setHidePhoto] = useState(Boolean(memory?.hidePhoto))
   const [place, setPlace] = useState(location || (memory ? { lat: memory.lat, lng: memory.lng } : null))
-  const [capsule, setCapsule] = useState(null) // null or { opensOn, recipientId }
+  const [recipientId, setRecipientId] = useState(null) // the friend a capsule goes to
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
   const [removePhoto, setRemovePhoto] = useState(false)
@@ -88,6 +103,15 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
     onDirty?.()
   }
 
+  // the two kinds have opposite rules for the date, so it starts empty again
+  function switchKind(toCapsule) {
+    if (toCapsule === capsule) return
+    setDate('')
+    setTime('')
+    clear('date')
+    onCapsule(toCapsule)
+  }
+
   function pickFile(e) {
     const chosen = e.target.files[0]
     e.target.value = '' // so the same file can be chosen again
@@ -107,15 +131,21 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
     e.preventDefault()
     const found = {}
     if (!title.trim()) found.title = 'Anına bir başlık ver.'
-    if (!date) found.date = 'Anının tarihini seç.'
-    else if (date > today()) found.date = 'Anı tarihi gelecekte olamaz.'
+    if (capsule) {
+      if (!date) found.date = 'Kapsülün açılacağı tarihi seç.'
+      else if (date < today()) found.date = 'Açılış tarihi geçmişte olamaz.'
+    } else if (date !== memory?.date) {
+      if (!date) found.date = 'Anının tarihini seç.'
+      else if (date > today()) found.date = 'Anı tarihi gelecekte olamaz.'
+      else if (date < oldestDay()) found.date = 'Anı en fazla 100 yıl öncesine ait olabilir.'
+    }
+    if (note.trim().length > NOTE_MAX && note !== memory?.note)
+      found.note = 'Metin en fazla ' + NOTE_MAX + ' karakter olabilir.'
     if (!place) found.place = 'Haritada anının yerini seç.'
     if (music === 'invalid') found.music = 'Bul’a basıp listeden bir şarkı seç ya da kutuyu boşalt.'
-    if (capsule && !capsule.opensOn) found.capsule = 'Kapsülün açılacağı tarihi seç.'
-    else if (capsule && capsule.opensOn < today()) found.capsule = 'Açılış tarihi geçmişte olamaz.'
     setProblems(found)
 
-    const first = ['title', 'date', 'place', 'music', 'capsule'].find((name) => found[name])
+    const first = ['title', 'date', 'place', 'note', 'music'].find((name) => found[name])
     if (first) {
       document.getElementById(field(first)).focus()
       return
@@ -124,7 +154,10 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
     onSave(
       {
         title: title.trim(),
-        date,
+        // a capsule is written today and opens on the chosen day
+        ...(capsule
+          ? { date: today(), time: null, opensOn: date, opensTime: time || null, recipientId }
+          : { date, time: time || null }),
         note: note.trim() || null,
         emotion: emotion || null,
         people,
@@ -132,9 +165,8 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
         placeName: placeName.trim() || null,
         musicUrl: fullLink(musicUrl) || null,
         // a capsule for a friend is only between the two
-        privacy: capsule?.recipientId ? 'private' : privacy,
+        privacy: capsule && recipientId ? 'private' : privacy,
         hidePhoto: currentPhoto ? hidePhoto : false,
-        ...capsule,
         lat: place.lat,
         lng: place.lng,
       },
@@ -145,37 +177,63 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-col font-sans text-ink">
       <div className="grid min-h-0 gap-6 overflow-y-auto px-5 py-5">
-        <div className="grid gap-4 sm:grid-cols-[1fr_190px]">
-          <div className="grid content-start gap-1">
-            <Label htmlFor={field('title')} required>
-              Başlık
-            </Label>
-            <input
-              id={field('title')}
-              className="field"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value)
-                clear('title')
-              }}
-              autoFocus
-              maxLength={120}
-              aria-required="true"
-              aria-invalid={Boolean(problems.title)}
-              aria-describedby={field('title-problem')}
-            />
-            <Problem id={field('title-problem')}>{problems.title}</Problem>
+        {/* only when it is new: a memory that is already on the map can not be sealed */}
+        {!memory && !demo && (
+          <div className="mp-privacy mp-kind" role="radiogroup" aria-label="Ne ekliyorsun?">
+            {[
+              [false, 'Anı'],
+              [true, 'Zaman kapsülü'],
+            ].map(([value, label]) => (
+              <label key={label}>
+                <input
+                  type="radio"
+                  name={field('kind')}
+                  checked={capsule === value}
+                  onChange={() => switchKind(value)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
           </div>
-          <div className="grid content-start gap-1">
+        )}
+
+        <div className="grid content-start gap-1">
+          <Label htmlFor={field('title')} required>
+            Başlık
+          </Label>
+          <input
+            id={field('title')}
+            className="field"
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value)
+              clear('title')
+            }}
+            autoFocus
+            maxLength={120}
+            aria-required="true"
+            aria-invalid={Boolean(problems.title)}
+            aria-describedby={field('title-problem')}
+          />
+          <Problem id={field('title-problem')}>{problems.title}</Problem>
+        </div>
+
+        <div className="grid gap-1">
+          <div className="grid grid-cols-[1fr_130px] gap-x-4 gap-y-1">
             <Label htmlFor={field('date')} required>
-              Tarih
+              {capsule ? 'Ne zaman açılsın?' : 'Tarih'}
             </Label>
+            <label htmlFor={field('time')} className="font-semibold">
+              Saat
+            </label>
             <input
               id={field('date')}
               className="field"
               type="date"
               value={date}
-              max={today()}
+              // a memory is never in the future, a capsule never opens in the past
+              min={capsule ? today() : oldestDay()}
+              max={capsule ? undefined : today()}
               onChange={(e) => {
                 setDate(e.target.value)
                 clear('date')
@@ -184,9 +242,42 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
               aria-invalid={Boolean(problems.date)}
               aria-describedby={field('date-problem')}
             />
-            <Problem id={field('date-problem')}>{problems.date}</Problem>
+            <input
+              id={field('time')}
+              className="field"
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              aria-describedby={field('time-hint')}
+            />
           </div>
+          <Problem id={field('date-problem')}>{problems.date}</Problem>
+          {capsule && (
+            <CapsuleShortcuts
+              onPick={(day) => {
+                setDate(day)
+                clear('date')
+                onDirty?.()
+              }}
+            />
+          )}
+          <p id={field('time-hint')} className="text-sm text-muted">
+            {capsule
+              ? 'Saat isteğe bağlı. Boş bırakırsan kapsül o gün gece yarısı açılır.'
+              : 'Saat isteğe bağlı, hatırlıyorsan yaz.'}
+          </p>
         </div>
+
+        {capsule && (
+          <CapsuleFields
+            id={field('to')}
+            recipientId={recipientId}
+            onRecipient={(value) => {
+              setRecipientId(value)
+              onDirty?.()
+            }}
+          />
+        )}
 
         <div className="grid gap-1">
           <Label htmlFor={field('place')} required>
@@ -210,11 +301,21 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
             id={field('note')}
             className="field"
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => {
+              setNote(e.target.value)
+              clear('note')
+            }}
             rows={4}
-            maxLength={5000}
-            placeholder="O gün neler oldu?"
+            // a longer text from before the limit can still be shortened
+            maxLength={Math.max(NOTE_MAX, memory?.note?.length || 0)}
+            placeholder={capsule ? 'Açıldığı gün ne okumak istersin?' : 'O gün neler oldu?'}
+            aria-invalid={Boolean(problems.note)}
+            aria-describedby={field('note-count')}
           />
+          <p id={field('note-count')} className={'text-right text-sm ' + (note.length > NOTE_MAX ? 'text-pin' : 'text-muted')}>
+            {note.length} / {NOTE_MAX}
+          </p>
+          <Problem>{problems.note}</Problem>
         </div>
 
         <div className="grid gap-1">
@@ -282,22 +383,8 @@ function MemoryForm({ memory, location, demo, saving, error, onSave, onDirty, on
           />
         </fieldset>
 
-        {/* only when it is new: a memory that is already on the map stays open */}
-        {!memory && !demo && (
-          <CapsuleFields
-            id={field('capsule')}
-            value={capsule}
-            onChange={(value) => {
-              setCapsule(value)
-              clear('capsule')
-              onDirty?.()
-            }}
-            problem={problems.capsule}
-          />
-        )}
-
         {/* a capsule for a friend is only between the two, so there is nothing to choose */}
-        {!demo && !capsule?.recipientId && (
+        {!demo && !(capsule && recipientId) && (
           <fieldset className="grid gap-1">
             <legend className="mb-1 font-semibold">Kimler görebilir?</legend>
             <div className="mp-privacy">

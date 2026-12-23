@@ -5,7 +5,7 @@ import MemoriesList from './pages/MemoriesList.jsx'
 import ErrorPage from './pages/ErrorPage.jsx'
 import ErrorNote from './components/errors/ErrorNote.jsx'
 import { useOnline } from './components/errors/useOnline.js'
-import { formatDate } from './components/memory/memoryUtils.js'
+import { formatDay } from './components/memory/memoryUtils.js'
 import { usePageTurn } from './components/transitions/usePageTurn.js'
 
 // the year review pulls in three.js (big), so it is only downloaded when opened
@@ -61,7 +61,7 @@ function App() {
     window.dispatchEvent(new CustomEvent('memory-added', { detail: memory }))
     setSavedText(
       memory.locked
-        ? 'Kapsül mühürlendi. Açılış: ' + formatDate(memory.opensOn)
+        ? 'Kapsül mühürlendi. Açılış: ' + formatDay(memory.opensOn, memory.opensTime)
         : '“' + memory.title + '” haritana iğnelendi.',
     )
     closeAdd()
@@ -104,7 +104,7 @@ function App() {
 
       {adding && (
         <Suspense fallback={null}>
-          <AddMemory place={location.state?.place} onClose={closeAdd} onSaved={memorySaved} />
+          <AddMemory place={location.state?.place} asCapsule={location.state?.capsule} onClose={closeAdd} onSaved={memorySaved} />
         </Suspense>
       )}
       {/* without internet nothing on the site works, so the note covers it. it leaves by itself when the internet is back */}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { openCapsule } from '../../services/memories.js'
 import OwnerActions from '../memory/OwnerActions.jsx'
-import { formatDate } from '../memory/memoryUtils.js'
+import { formatDay } from '../memory/memoryUtils.js'
 import { capsuleFriend, isReady } from './capsuleText.js'
 import Envelope from './Envelope.jsx'
 import '../memory/memoryCard.css'
@@ -12,7 +12,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // a closed time capsule in the middle of the screen, with its countdown.
 // when its day has come, a click breaks the seal and the letter comes out.
 // fresh: it was sealed just now. onOpened(memory) gets what was inside, onDeleted(id) after a delete.
-// children: extra buttons (previous / next)
+// children: the previous / next buttons, they sit right under the card
 function CapsuleWindow({ capsule, fresh, onClose, onOpened, onDeleted, children }) {
   const dialog = useRef()
   const [memory, setMemory] = useState(null) // what the server gave us after opening
@@ -63,7 +63,7 @@ function CapsuleWindow({ capsule, fresh, onClose, onOpened, onDeleted, children 
         e.preventDefault()
         close()
       }}
-      onClick={(e) => !e.target.closest('.cp-box, .oc-bar') && close()}
+      onClick={(e) => !e.target.closest('.cp-box') && close()}
     >
       <button type="button" className="oc-close" onClick={close} aria-label="Kapat">
         ✕
@@ -82,7 +82,9 @@ function CapsuleWindow({ capsule, fresh, onClose, onOpened, onDeleted, children 
           <div className="cp-info">
             <h2 id="cp-title" className="cp-title">
               {ready ? (
-                'Kapsülün açılma günü geldi'
+                'Kapsülün açılma zamanı geldi'
+              ) : capsule.daysLeft === 0 ? (
+                'Bugün ' + capsule.opensTime + '’de açılıyor'
               ) : (
                 <>
                   <span className="cp-days">{capsule.daysLeft}</span> gün kaldı
@@ -91,8 +93,9 @@ function CapsuleWindow({ capsule, fresh, onClose, onOpened, onDeleted, children 
             </h2>
             <p>
               {fresh && !ready && 'Kapsül mühürlendi. '}
-              Açılış: {formatDate(capsule.opensOn)}
+              Açılış: {formatDay(capsule.opensOn, capsule.opensTime)}
             </p>
+            {!ready && <p className="cp-sealed">Mühürlü: o zamana kadar açılamaz ve değiştirilemez.</p>}
             {friend && <p>{friend}</p>}
             {ready && (
               <button type="button" className="btn btn-pin cp-break" onClick={breakSeal} disabled={busy}>
@@ -108,10 +111,9 @@ function CapsuleWindow({ capsule, fresh, onClose, onOpened, onDeleted, children 
               <OwnerActions memory={capsule} onDeleted={onDeleted} />
             </div>
           </div>
+          {children && !busy && <div className="cp-pager">{children}</div>}
         </div>
       </div>
-
-      {children && !busy && <div className="oc-bar">{children}</div>}
     </dialog>
   )
 }

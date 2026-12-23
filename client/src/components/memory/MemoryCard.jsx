@@ -10,7 +10,7 @@ import EmotionAnimation from './EmotionAnimation.jsx'
 import OwnerActions from './OwnerActions.jsx'
 import SongPlayer from './SongPlayer.jsx'
 import { useCrumple } from '../transitions/useCrumple.js'
-import { currentUserId, formatDate, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
+import { currentUserId, formatDay, isOwnMemory, placeOf, tagLabel } from './memoryUtils.js'
 import './memory.css'
 import './memoryCard.css'
 
@@ -40,7 +40,7 @@ function Paper({ memory, view, shown, second, children }) {
       <div className="oc-foot">
         <span className="oc-place">{place}</span>
         <time className="oc-date" dateTime={memory.date}>
-          {formatDate(memory.date)}
+          {formatDay(memory.date, memory.time)}
         </time>
       </div>
       {children}

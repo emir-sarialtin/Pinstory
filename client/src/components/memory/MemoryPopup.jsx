@@ -3,12 +3,14 @@ import MemoryForm from './MemoryForm.jsx'
 import './memory.css'
 
 // the small window over the current screen where a memory is written.
-// takes the same props as MemoryForm; onCancel closes it
-function MemoryPopup({ onCancel, saving, ...form }) {
+// takes the same props as MemoryForm; onCancel closes it.
+// asCapsule: it opens as a time capsule (the "Yeni kapsül" button of the profile)
+function MemoryPopup({ onCancel, saving, asCapsule = false, ...form }) {
   const dialog = useRef()
   const [dirty, setDirty] = useState(false)
   const [shown, setShown] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [capsule, setCapsule] = useState(asCapsule && !form.memory)
 
   const question = form.memory ? 'Değişikliklerin silinsin mi?' : 'Yazdıkların silinsin mi?'
 
@@ -41,7 +43,7 @@ function MemoryPopup({ onCancel, saving, ...form }) {
       <div className="mp-box" onInput={() => setDirty(true)}>
         <header className="flex items-center justify-between border-b border-shallow py-2 pr-2 pl-5">
           <h2 id="mp-title" className="font-display text-2xl">
-            {form.memory ? 'Anıyı düzenle' : 'Yeni anı'}
+            {form.memory ? 'Anıyı düzenle' : capsule ? 'Yeni zaman kapsülü' : 'Yeni anı'}
           </h2>
           <button
             type="button"
@@ -54,7 +56,15 @@ function MemoryPopup({ onCancel, saving, ...form }) {
         </header>
 
         {/* only after the window is visible, otherwise leaflet measures the map as 0 px wide */}
-        {shown && <MemoryForm {...form} saving={saving} onDirty={() => setDirty(true)} />}
+        {shown && (
+          <MemoryForm
+            {...form}
+            capsule={capsule}
+            onCapsule={setCapsule}
+            saving={saving}
+            onDirty={() => setDirty(true)}
+          />
+        )}
 
         {asking && (
           <div role="alertdialog" aria-label={question} className="mp-ask">

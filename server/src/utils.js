@@ -1,9 +1,14 @@
 // time capsules open at midnight in Turkey, the servers run on UTC
 const ZONE = 'Europe/Istanbul'
 const TODAY = `(now() AT TIME ZONE '${ZONE}')::date`
-// same day as TODAY, as YYYY-MM-DD
-function today() {
-  return new Date().toLocaleDateString('sv-SE', { timeZone: ZONE })
+// the moment a capsule opens: its day, and its hour if it has one (otherwise midnight). needs the memories table as "m".
+// to_jsonb: the hour column was added later, so the queries also work on a database that does not have it yet
+const OPENS_AT = `(m.opens_on + COALESCE((to_jsonb(m)->>'opens_time')::time, time '00:00'))`
+// that moment has come
+const DUE = `(${OPENS_AT} <= now() AT TIME ZONE '${ZONE}')`
+// same day as TODAY, as YYYY-MM-DD. days: that many days later
+function today(days = 0) {
+  return new Date(Date.now() + days * 86400000).toLocaleDateString('sv-SE', { timeZone: ZONE })
 }
 function check(ok, status = 400, message = 'Invalid input') {
   if (!ok) throw Object.assign(new Error(message), { status })
@@ -43,4 +48,4 @@ function found(row) {
   check(row, 404, 'Not found')
   return row
 }
-module.exports = { today, TODAY, check, id, str, privacy, mapPrivacy, username, password, found }
+module.exports = { today, TODAY, DUE, check, id, str, privacy, mapPrivacy, username, password, found }

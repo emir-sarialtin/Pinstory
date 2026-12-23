@@ -33,7 +33,26 @@ const UPDATES = [
   "UPDATE participation SET own_view = true WHERE kind = 'shared' AND NOT own_view AND (note IS NOT NULL OR photo_url IS NOT NULL)",
 ]
 
+// the optional hour of a memory and of a capsule. the server also runs without these two columns
+// (the hour is not saved then), so a database user that may not change tables does not stop the start
+const TIME_COLUMNS = [
+  'ALTER TABLE memories ADD COLUMN IF NOT EXISTS memory_time time',
+  'ALTER TABLE memories ADD COLUMN IF NOT EXISTS opens_time time',
+]
+async function addTimeColumns() {
+  try {
+    for (const sql of TIME_COLUMNS) await db.query(sql)
+  } catch (err) {
+    console.error('could not add the hour columns, hours will not be saved:', err.message)
+  }
+}
+
 async function updateSchema() {
+  await updateTables()
+  await addTimeColumns()
+}
+
+async function updateTables() {
   // Production runs with DML privileges only. Check required fields without reading rows.
   try {
     await db.query(`SELECT m.recipient_id,m.owner_opened,m.recipient_opened,

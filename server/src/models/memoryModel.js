@@ -1,9 +1,9 @@
 const photos = require('../services/photos')
 const db = require('../config/db')
-const { TODAY } = require('../utils')
+const { TODAY, DUE } = require('../utils')
 
 // time capsules that are still closed must not show up anywhere in the review
-const NOT_SEALED = `(m.opens_on IS NULL OR (m.opens_on <= ${TODAY} AND m.owner_opened))`
+const NOT_SEALED = `(m.opens_on IS NULL OR (${DUE} AND m.owner_opened))`
 
 // shared memories of a friend that this user ($1) joined are part of their year too.
 // if they told it in their own words, the review uses their text, photo, song and emotion
@@ -55,7 +55,7 @@ function getYears(userId) {
 
 // every memory the viewer is allowed to see. $1 is always the viewer.
 // Sharing never overrides either privacy setting.
-// locked: a time capsule that this viewer has not opened yet, also when its day has come.
+// locked: a time capsule that this viewer has not opened yet, also when its day has come (due).
 // A capsule sent to a friend (recipient_id) is visible to that friend, and to others only after the owner opened it.
 // s is the partner of a shared memory (one at most). The partner always sees the memory,
 // everyone else only if the owner's own settings let them.
@@ -65,15 +65,15 @@ const VISIBLE = `SELECT m.*, COALESCE(author.display_name,author.username) AS ow
  s.note AS partner_note,s.photo_url AS partner_photo,s.music_url AS partner_music,s.emotion AS partner_emotion,
  (SELECT approved FROM participation WHERE memory_id=m.id AND kind='shared' AND user_id=$1 AND user_id<>m.owner_id) AS my_share,
  (SELECT COALESCE(display_name,username) FROM users WHERE id=m.recipient_id) AS recipient_name,
- (m.opens_on IS NOT NULL AND (m.opens_on>${TODAY} OR NOT CASE WHEN m.recipient_id=$1 THEN m.recipient_opened ELSE m.owner_opened END)) AS locked,
- m.opens_on-${TODAY} AS days_left,
+ (m.opens_on IS NOT NULL AND (NOT ${DUE} OR NOT CASE WHEN m.recipient_id=$1 THEN m.recipient_opened ELSE m.owner_opened END)) AS locked,
+ m.opens_on-${TODAY} AS days_left, ${DUE} AS due,
  ARRAY(SELECT name FROM people p JOIN memory_people mp ON mp.person_id=p.id WHERE mp.memory_id=m.id ORDER BY name) AS people
  FROM memories m JOIN users author ON author.id=m.owner_id JOIN maps a ON a.id=m.map_id AND a.owner_id=m.owner_id
  LEFT JOIN friendships f ON f.accepted AND ((f.sender=$1 AND f.recipient=m.owner_id) OR (f.recipient=$1 AND f.sender=m.owner_id))
  LEFT JOIN LATERAL (SELECT p.*,COALESCE(u.display_name,u.username) AS partner_name FROM participation p JOIN users u ON u.id=p.user_id
   WHERE p.memory_id=m.id AND p.kind='shared' AND p.approved AND p.user_id<>m.owner_id ORDER BY p.user_id LIMIT 1) s ON true
  WHERE (m.owner_id=$1 OR (m.recipient_id=$1 AND f.accepted) OR s.user_id=$1 OR (
- (m.opens_on IS NULL OR (m.opens_on<=${TODAY} AND m.owner_opened))
+ (m.opens_on IS NULL OR (${DUE} AND m.owner_opened))
  AND (a.privacy='public' OR (a.privacy='friends' AND f.accepted))
  AND (m.privacy='public' OR (m.privacy='friends' AND f.accepted))))`
 
@@ -116,7 +116,7 @@ function saveMemory(userId, memoryId, fields, people) {
     const params = keys.map((_, i) => '$' + (i + 2))
     // a closed capsule can not be changed
     const sql = memoryId
-      ? `UPDATE memories SET (${keys})=ROW(${params}) WHERE owner_id=$1 AND id=$${keys.length + 2} AND (opens_on IS NULL OR opens_on<=${TODAY}) RETURNING id`
+      ? `UPDATE memories m SET (${keys})=ROW(${params}) WHERE owner_id=$1 AND id=$${keys.length + 2} AND (opens_on IS NULL OR ${DUE}) RETURNING id`
       : `INSERT INTO memories(owner_id,${keys}) VALUES($1,${params}) RETURNING id`
     const values = [userId, ...Object.values(fields)]
     if (memoryId) values.push(memoryId)
@@ -132,6 +132,25 @@ function saveMemory(userId, memoryId, fields, people) {
       )
     return getMemory(userId, saved.id, 'anyone', client)
   })
+}
+
+// the hour of a memory and of a capsule is kept in two columns that were added later.
+// on a database that does not have them yet the hour is just not saved
+let timeColumns = false
+async function hasTimeColumns() {
+  if (!timeColumns)
+    timeColumns = await db.query('SELECT memory_time, opens_time FROM memories WHERE false').then(
+      () => true,
+      () => false,
+    )
+  return timeColumns
+}
+
+// closed capsules this user made, the ones in orbit
+function countCapsules(ownerId) {
+  return db
+    .query('SELECT count(*)::int AS count FROM memories WHERE owner_id=$1 AND opens_on IS NOT NULL AND NOT owner_opened', [ownerId])
+    .then((result) => result.rows[0].count)
 }
 
 // a capsule has two seals: one for the owner and one for the friend who got it
@@ -163,6 +182,8 @@ module.exports = {
   getMemoriesOfMap,
   getMemory,
   saveMemory,
+  hasTimeColumns,
+  countCapsules,
   openCapsule,
   removeGift,
   deleteMemory,

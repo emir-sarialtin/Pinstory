@@ -21,6 +21,20 @@ export function today() {
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
 }
 
+// the text of a memory: more letters do not fit on the card (the server checks the same number)
+export const NOTE_MAX = 500
+
+// the oldest day a memory can have: 100 years ago
+export function oldestDay() {
+  const day = today()
+  return Number(day.slice(0, 4)) - 100 + day.slice(4)
+}
+
+// "24 Aralık 2026", and with an hour "24 Aralık 2026, 18:30"
+export function formatDay(isoDate, time) {
+  return formatDate(isoDate) + (time ? ', ' + time : '')
+}
+
 // "Malatya, Battalgazi, Malatya" -> "Malatya, Battalgazi"
 export function placeOf(memory) {
   return [...new Set([memory.placeName, memory.district, memory.city].filter(Boolean))].join(', ')

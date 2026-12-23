@@ -26,9 +26,9 @@ export function restingGlobe(width, height) {
   const radius = Math.min(Math.max(width * 0.485, height * 0.6), height * 0.76)
   const centerY = height * 0.96
   const skyHeight = centerY - radius
-  // the capsule flies this far above the ground, and the question sits above its path
-  const orbitGap = Math.min(Math.max(skyHeight * 0.34, 44), 100)
-  const textY = Math.min(skyHeight * 0.42, skyHeight - orbitGap - 50)
+  // the capsules fly this far above the brass ring, and the question sits above their path
+  const orbitGap = Math.min(Math.max(skyHeight * 0.3, 44), 84)
+  const textY = Math.min(skyHeight * 0.42, skyHeight - orbitGap - 70)
   return { radius, centerX: width / 2, centerY, skyHeight, orbitGap, textY }
 }
 

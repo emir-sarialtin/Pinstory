@@ -110,4 +110,7 @@ ALTER TABLE participation ADD COLUMN IF NOT EXISTS music_url text;
 ALTER TABLE participation ADD COLUMN IF NOT EXISTS emotion varchar(20);
 ALTER TABLE participation ADD COLUMN IF NOT EXISTS answer_seen boolean NOT NULL DEFAULT true;
 ALTER TABLE participation ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+-- optional hour of the memory, and the hour a time capsule opens (without it: midnight in Turkey)
+ALTER TABLE memories ADD COLUMN IF NOT EXISTS memory_time time;
+ALTER TABLE memories ADD COLUMN IF NOT EXISTS opens_time time;
 COMMIT;

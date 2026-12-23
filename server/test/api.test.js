@@ -207,8 +207,9 @@ test('Pinstory API', async (t) => {
     for (const token of [a, b]) {
       const closed = await call(token, 'GET', path)
       assert.deepEqual(Object.keys(closed).sort(), [
-        'daysLeft', 'id', 'locked', 'opensOn', 'ownerId', 'ownerName', 'recipientId', 'recipientName',
+        'daysLeft', 'id', 'locked', 'opensOn', 'opensTime', 'ownerId', 'ownerName', 'ready', 'recipientId', 'recipientName',
       ])
+      assert.equal(closed.ready, false)
       assert.ok(closed.daysLeft > 1000)
       assert.equal(closed.recipientName, 'burcu')
       await call(token, 'POST', path + '/open', 423)
@@ -248,6 +249,45 @@ test('Pinstory API', async (t) => {
     await call(b, 'POST', 'memories/' + own.id + '/open', 404)
     await call(a, 'POST', 'memories/' + own.id + '/open')
     assert.equal((await call(b, 'GET', 'memories/' + own.id)).title, 'Kordon')
+  })
+  await t.test('hours, text length, date range and the capsule limit', async () => {
+    const { today } = require('../src/utils')
+    const add = (extra, status = 201) => call(a, 'POST', 'memories', status, { ...pin, privacy: 'private', ...extra })
+    // a memory can have an hour, it does not need one
+    const timed = await add({ time: '18:30' })
+    assert.equal(timed.time, '18:30')
+    assert.equal((await call(a, 'PATCH', 'memories/' + timed.id, 200, { title: 'Later' })).time, '18:30')
+    assert.equal((await call(a, 'PATCH', 'memories/' + timed.id, 200, { time: null })).time, null)
+    await add({ time: '25:00' }, 400)
+    // not in the future, not older than 100 years
+    await add({ date: today(3) }, 400)
+    await add({ date: '1001-08-01' }, 400)
+    // 500 letters at most, but a longer text from before can stay when something else changes
+    await add({ note: 'a'.repeat(501) }, 400)
+    await db.query('UPDATE memories SET note=$2 WHERE id=$1', [timed.id, 'a'.repeat(900)])
+    await call(a, 'PATCH', 'memories/' + timed.id, 200, { title: 'Old text', note: 'a'.repeat(900) })
+    await call(a, 'PATCH', 'memories/' + timed.id, 400, { note: 'a'.repeat(901) })
+    await call(a, 'DELETE', 'memories/' + timed.id, 204)
+
+    // a capsule that opens today at 23:59 is still closed, at 00:00 it can be opened
+    const late = await add({ opensOn: today(), opensTime: '23:59' })
+    assert.deepEqual([late.daysLeft, late.ready, late.opensTime], [0, false, '23:59'])
+    await call(a, 'POST', 'memories/' + late.id + '/open', 423)
+    await db.query("UPDATE memories SET opens_time='00:00' WHERE id=$1", [late.id])
+    assert.equal((await call(a, 'GET', 'memories/' + late.id)).ready, true)
+    await call(a, 'POST', 'memories/' + late.id + '/open')
+    await call(a, 'DELETE', 'memories/' + late.id, 204)
+
+    // 20 closed capsules at most. deleting one makes room again
+    const before = (await call(a, 'GET', 'memories')).filter((m) => m.locked && m.ownerId === 1).length
+    let last
+    for (let i = before; i < 20; i++) last = await add({ opensOn: '2099-01-01' })
+    await add({ opensOn: '2099-01-01' }, 409)
+    await add({}) // a normal memory is still fine
+    await call(a, 'DELETE', 'memories/' + last.id, 204)
+    last = await add({ opensOn: '2099-01-01' })
+    for (const m of await call(a, 'GET', 'memories'))
+      if (m.locked || m.title === 'Kordon') await call(a, 'DELETE', 'memories/' + m.id, 204)
   })
   await t.test('user search ignores case and Turkish letters', async () => {
     await call(a, 'PATCH', 'profile', 200, { name: 'Işıl İnci' })

@@ -1,5 +1,5 @@
 const db = require('../config/db')
-const { TODAY } = require('../utils')
+const { DUE } = require('../utils')
 
 // a shared memory ("ortak anı") is a row in the participation table with kind 'shared':
 // user_id is the friend who joined, the owner of the memory has to approve it first.
@@ -29,7 +29,7 @@ function approve(ownerId, memoryId, userId) {
     const result = await client.query(
       `UPDATE participation p SET approved=true, answer_seen=false FROM memories m
        WHERE p.memory_id=m.id AND m.owner_id=$1 AND m.id=$2 AND p.user_id=$3 AND p.kind='shared' AND NOT p.approved
-         AND p.user_id<>m.owner_id AND (m.opens_on IS NULL OR m.opens_on<=${TODAY})
+         AND p.user_id<>m.owner_id AND (m.opens_on IS NULL OR ${DUE})
          AND NOT EXISTS (SELECT 1 FROM participation o WHERE o.memory_id=m.id AND o.kind='shared' AND o.approved AND o.user_id<>m.owner_id)
        RETURNING p.user_id`,
       [ownerId, memoryId, userId],
