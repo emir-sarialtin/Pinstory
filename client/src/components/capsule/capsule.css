@@ -239,7 +239,7 @@
 .cp-button-name {
   padding: 2px 9px;
   border-radius: 4px;
-  background: var(--color-card);
+  background: var(--color-note); /* the same yellow as the buttons next to it */
   color: var(--color-ink);
   font: 600 14px/20px var(--font-sans);
 }

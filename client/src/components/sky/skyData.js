@@ -112,7 +112,7 @@ export function backgroundStars(sky, layer) {
     stars.push({
       x: random() * sky.width,
       y: random() * sky.height,
-      size: (layer === 0 ? 0.5 : 0.9) + random() * 0.7,
+      size: (layer === 0 ? 0.35 : 0.6) + random() * 0.45,
       blinks: i % 4 === 0,
       wait: random() * 6,
     })
