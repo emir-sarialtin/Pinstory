@@ -1,5 +1,5 @@
 const db = require('../config/db')
-const { TODAY } = require('../utils')
+const { DUE } = require('../utils')
 const shares = require('./shareModel')
 
 // the columns of a user that other people may see
@@ -74,7 +74,7 @@ function getProfile(userId) {
 // the numbers under the profile photo. time capsules that are still closed do not count.
 // topEmotions: the most felt emotion, more than one when they are tied
 function getStats(userId) {
-  const mine = `FROM memories WHERE owner_id=$1 AND (opens_on IS NULL OR (opens_on<=${TODAY} AND owner_opened))`
+  const mine = `FROM memories m WHERE owner_id=$1 AND (opens_on IS NULL OR (${DUE} AND owner_opened))`
   return db
     .query(
       `SELECT

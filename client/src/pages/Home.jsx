@@ -157,7 +157,7 @@ function Home() {
   const [tries, setTries] = useState(0) // bump to load the memories again
   const [start, setStart] = useState(null) // where the globe looks first
   const [opened, setOpened] = useState([]) // memories of the clicked pin, the first one is shown
-  const [openedCapsules, setOpenedCapsules] = useState([]) // same for the capsules, they fly around the globe
+  const [openedCapsules, setOpenedCapsules] = useState([]) // same for the capsules, the clicked one first
   const [myName, setMyName] = useState('') // first name, for the question in the sky
   const [sealedId, setSealedId] = useState(null) // the capsule that was made just now
   const [unsealedId, setUnsealedId] = useState(null) // the memory that just came out of its envelope
@@ -408,7 +408,11 @@ function Home() {
   const fresh = theirs ? theirs.memories : memories
   const openedNow = opened.map((o) => fresh.find((m) => m.id === o.id) || o)
   const mine = !visitId // everything that belongs to our own map only
-  const openCapsules = useCallback(() => setOpenedCapsules(capsules), [capsules])
+  // the clicked capsule comes first, "Sonraki" goes on to the others
+  const openCapsules = useCallback(
+    (first) => setOpenedCapsules([first, ...capsules.filter((c) => c.id !== first.id)]),
+    [capsules],
+  )
   // the question waits while something else has to be read in the sky
   const quiet = !mine || status !== 'ready' || firstPin || newUser
 

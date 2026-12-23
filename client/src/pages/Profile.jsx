@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar.jsx'
 import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { currentUserId } from '../components/memory/memoryUtils.js'
 import FriendsBox from '../components/profile/FriendsBox.jsx'
-import GlassCapsule from '../components/profile/GlassCapsule.jsx'
+import CapsuleShelf from '../components/profile/CapsuleShelf.jsx'
 import ProfileCard from '../components/profile/ProfileCard.jsx'
 import ProfileStats from '../components/profile/ProfileStats.jsx'
 import Settings from '../components/profile/Settings.jsx'
@@ -29,21 +29,7 @@ function Page({ color, children }) {
   )
 }
 
-function Pager({ text, onStep }) {
-  return (
-    <div className="oc-pager">
-      <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => onStep(-1)}>
-        Önceki
-      </button>
-      <span className="text-sm text-muted">{text}</span>
-      <button className="h-11 cursor-pointer px-4 font-semibold" onClick={() => onStep(1)}>
-        Sonraki
-      </button>
-    </div>
-  )
-}
-
-// the signed-in user's own profile, with the time capsule and the settings
+// the signed-in user's own profile, with the time capsules and the settings
 function MyProfile() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -51,10 +37,9 @@ function MyProfile() {
   const [window_, setWindow] = useState(null) // null | 'settings' | 'friends'
   const [cropFile, setCropFile] = useState(null) // the photo that is being placed
   const [photoState, setPhotoState] = useState({ busy: false, error: '' })
-  const [openedCapsules, setOpenedCapsules] = useState([])
+  const [openedCapsule, setOpenedCapsule] = useState(null) // the capsule whose window is open
   const [memory, setMemory] = useState(null) // what came out of a capsule
   const fileInput = useRef()
-  const location = useLocation()
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -108,7 +93,7 @@ function MyProfile() {
   }
 
   function closeCapsule() {
-    setOpenedCapsules([])
+    setOpenedCapsule(null)
   }
   function capsuleGone(id) {
     setData((old) => ({ ...old, capsules: old.capsules.filter((c) => c.id !== id) }))
@@ -186,12 +171,7 @@ function MyProfile() {
           </div>
 
           <div className="pf-capsule-side">
-            <GlassCapsule capsules={capsules} onOpen={() => setOpenedCapsules(capsules)} />
-            {capsules.length === 0 && (
-              <Link to="/add" state={{ behind: location }} className="pf-link mx-auto">
-                İlk kapsülünü mühürle
-              </Link>
-            )}
+            <CapsuleShelf capsules={capsules} onOpen={setOpenedCapsule} />
           </div>
 
           <SharedList memories={data.shared} />
@@ -235,27 +215,14 @@ function MyProfile() {
         </Suspense>
       )}
 
-      {openedCapsules.length > 0 && (
+      {openedCapsule && (
         <CapsuleWindow
-          key={openedCapsules[0].id}
-          capsule={openedCapsules[0]}
+          key={openedCapsule.id}
+          capsule={openedCapsule}
           onClose={closeCapsule}
           onOpened={capsuleOpened}
           onDeleted={capsuleGone}
-        >
-          {openedCapsules.length > 1 && (
-            <Pager
-              text={openedCapsules.length + ' kapsül'}
-              onStep={(step) =>
-                setOpenedCapsules(([...list]) => {
-                  if (step > 0) list.push(list.shift())
-                  else list.unshift(list.pop())
-                  return list
-                })
-              }
-            />
-          )}
-        </CapsuleWindow>
+        />
       )}
       {memory && (
         <MemoryCard

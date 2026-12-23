@@ -1,5 +1,5 @@
 const db = require('../config/db')
-const { TODAY } = require('../utils')
+const { DUE } = require('../utils')
 
 const USER = 'u.id, u.username, COALESCE(u.display_name, u.username) AS name, u.avatar_url AS "avatarKey"'
 
@@ -7,7 +7,7 @@ const USER = 'u.id, u.username, COALESCE(u.display_name, u.username) AS name, u.
 // used for writing AND for reading, so a memory that is hidden later also leaves the box.
 // closed time capsules never count
 const FRIENDS_CAN_SEE = `f.accepted AND a.privacy <> 'private' AND m.privacy <> 'private'
-  AND (m.opens_on IS NULL OR (m.opens_on <= ${TODAY} AND m.owner_opened))`
+  AND (m.opens_on IS NULL OR (${DUE} AND m.owner_opened))`
 
 // one notification for every friend of the owner. the same memory is never announced twice
 function addForFriends(memoryId) {

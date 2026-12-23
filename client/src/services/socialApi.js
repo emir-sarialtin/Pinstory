@@ -1,3 +1,4 @@
+import { soonestFirst } from '../components/capsule/capsuleText.js'
 import { api, uploadPhoto } from './api.js'
 
 function relation(friend) {
@@ -39,7 +40,7 @@ export async function profileData() {
   return {
     profile: { ...profile, mapPrivacy: map.privacy },
     // closed time capsules, the ones that open first come first
-    capsules: own.filter((m) => m.locked).sort((a, b) => a.daysLeft - b.daysLeft),
+    capsules: soonestFirst(own.filter((m) => m.locked)),
     // shared memories from both sides: our own that a friend joined, and the ones we joined
     shared: own.filter((m) => !m.locked && m.shared),
   }

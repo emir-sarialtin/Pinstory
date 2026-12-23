@@ -153,6 +153,16 @@
 .cp-hidden {
   visibility: hidden; /* keeps its place, so the envelope does not jump */
 }
+.cp-sealed {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+/* previous / next, close to the card so the mouse does not travel */
+.cp-pager {
+  margin-top: -14px;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
 .cp-info .oc-actions {
   justify-content: center;
 }
@@ -244,16 +254,22 @@
   font: 600 14px/20px var(--font-sans);
 }
 
-/* the part in the "Yeni anı" form */
+/* what only a time capsule has in the form */
 .cp-fields {
-  padding: 4px 14px;
-  border: 1.5px solid var(--color-shallow);
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1.5px solid var(--color-brass);
   border-radius: 6px;
-}
-.cp-fields.is-on {
-  padding-bottom: 14px;
-  border-color: var(--color-brass);
   background: #f6d56b2e;
+}
+.cp-rule {
+  font-size: 0.9375rem;
+}
+
+/* the light inside a capsule drawing, only on when it can be opened */
+.cs-glow {
+  opacity: 0;
 }
 
 @media (max-width: 480px) {

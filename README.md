@@ -98,11 +98,13 @@ The close view of the globe, the small map in the form and the friends' maps all
 
 ## Time capsules
 
-- "Zaman kapsülü yap" in the "Yeni anı" window: pick the opening day (today or later) and who it is for, yourself or a friend.
-- Closed capsules are not on the globe. The envelope "Kapsüller" at the bottom of the home screen opens them, each with a countdown, for the owner and the friend. Nobody can see inside or edit it, the server does not send the content. It can be deleted.
-- On the day the envelope glows and says so. "Mührü kır" breaks the seal, the letter comes out and the memory card opens with its song. The owner and the friend each open it for themselves.
-- After that it is a normal memory in the globe and the list. The friend can remove it for themselves, the owner keeps it.
-- Days change at midnight in Turkey (`TODAY` in `server/src/utils.js`). Code: `client/src/components/capsule/`.
+- The "Yeni anı" window has two kinds at the top: "Anı" and "Zaman kapsülü". It is one form (`MemoryForm.jsx`), only the date rule changes: a memory is never in the future (and at most 100 years old), a capsule never opens in the past. A capsule can go to a friend. Both can have an optional hour.
+- Every capsule is one letter and one satellite. Closed capsules fly around the globe on the home screen, a little outside the brass ring, each with its own speed. There are five designs (`CapsuleShape.jsx`), which one a capsule gets comes from its id.
+- Once sealed it can not be changed or opened before its time, only deleted. The server does not send the content. A user can have 20 closed capsules at most.
+- When its time has come the capsule falls onto the globe and bursts (once per visit by itself, or on a click), then the envelope opens. "Mührü kır" breaks the seal, the letter comes out and the memory card opens with its song. The owner and the friend each open it for themselves.
+- After that it is a normal memory in the globe and the list, dated the day it was written. The friend can remove it for themselves, the owner keeps it.
+- The profile shows one capsule at a time with arrows to the next, and the "Yeni kapsül mühürle" button.
+- Without an hour a capsule opens at midnight in Turkey (`DUE` in `server/src/utils.js`). Code: `client/src/components/capsule/`, `client/src/components/sky/OrbitCapsule.jsx`.
 - To show it in a demo, choose today as the opening day.
 
 ## Friends, profile and shared memories
@@ -110,8 +112,8 @@ The close view of the globe, the small map in the form and the friends' maps all
 Pages: `/friends`, `/profile` (own profile), `/profile/:userId` (someone's profile, read only), `/u/:userId` (someone's map). They need a login and use the real API.
 
 - Friends: search people, send, accept, decline or cancel requests. Friendship is mutual.
-- Profile: pinned photo, name, bio, numbers (memories, cities, most felt emotion, friends) and the glass time
-  capsule. It shows the closed capsules as letters and shakes when one can be opened. The friend count opens the
+- Profile: pinned photo, name, bio, numbers (memories, cities, most felt emotion, friends) and the time
+  capsules, one at a time with arrows. A capsule shakes when it can be opened. The friend count opens the
   list of friends, where a friend can be removed. Below: the shared memories as small pinned papers.
 - Settings ("Ayarlar" on the profile): name, username, bio, photo (cut to a square in the browser before the
   upload), background colour, public or private, whether friends may join the own memories, password (asks
@@ -208,8 +210,8 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | PATCH /notifications/seen | Send lastId, the newest notification id that was shown. Marks it and the older ones as seen. |
 | GET /maps · PATCH /maps/:id | Own maps. Send privacy as friends (private profile and map) or public. A new map is friends. |
 | GET /memories · GET /memories?ownerId=2 · GET /memories/:id | Both map and memory must permit access. Public means visible to signed-in users. Each memory has `shared` (null or `{ partnerId, partnerName, ownView, views }`, views = the two sides when ownView is true), `canJoin` and `joinStatus` (`pending` while the viewer's request waits). |
-| POST /memories · PATCH or PUT /memories/:id · DELETE /memories/:id | Required on creation: title, date (YYYY-MM-DD), lat, lng. Optional note, people and tags (arrays of strings), placeName, emotion, musicUrl, photoKey, hidePhoto, privacy, mapId, opensOn (YYYY-MM-DD, today or later). recipientId sends a new capsule to an accepted friend. |
-| POST /memories/:id/open | Break the seal of a capsule on or after opensOn. Returns the memory, 423 before that day. |
+| POST /memories · PATCH or PUT /memories/:id · DELETE /memories/:id | Required on creation: title, date (YYYY-MM-DD, not in the future, at most 100 years ago), lat, lng. Optional time (HH:MM), note (500 characters at most), people and tags (arrays of strings), placeName, emotion, musicUrl, photoKey, hidePhoto, privacy, mapId, opensOn (YYYY-MM-DD, today or later) with opensTime (HH:MM). recipientId sends a new capsule to an accepted friend. 409 when the user already has 20 closed capsules. |
+| POST /memories/:id/open | Break the seal of a capsule on or after opensOn (and opensTime). Returns the memory, 423 before that. |
 | POST /photos | Multipart field photo, JPEG/PNG/WebP up to 5 MiB. Store returned photoKey, use photoUrl for preview only. URLs expire in five minutes. |
 | POST /memories/:id/share | A friend asks to join. Send ownView false, or ownView true with note, photoKey, musicUrl and emotion (a note or a photo is required). 403 if the owner switched sharing off or the memory already has a partner. |
 | PUT /memories/:id/share | The partner writes or replaces the own view: note, photoKey, musicUrl, emotion. |
@@ -217,7 +219,7 @@ Prefix each route with `/api`. Send JSON and `Authorization: Bearer <token>` exc
 | DELETE /memories/:id/share/:userId | The owner declines or ends it, the partner takes the request back or leaves. |
 | GET /admin/stats · GET /admin/users · DELETE /admin/users/:id | Admin only, 403 for everyone else. Stats returns userCount, newUserCount (last 7 days), memoryCount and friendshipCount. Users returns each account with memoryCount, never the content of a memory. To make an admin, register the account and run `UPDATE users SET role='admin' WHERE email='...';` in the Supabase SQL editor. Open /admin in the client, or use the Yönetim link at the bottom of the profile page. |
 
-A capsule that the viewer has not opened yet returns only id, locked, opensOn, daysLeft, owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns and the notifications table are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. Deleting a memory does not purge its stored photo. Do not reuse a private photo as a public avatar.
+A capsule that the viewer has not opened yet returns only id, locked, opensOn, opensTime, daysLeft, ready (its time has come), owner and recipient. Its owner and recipient see it in GET /memories. Other people's maps and the year review leave it out until the owner has opened it. DELETE by the recipient only removes it from their map. The columns and the notifications table are added when the server starts (`server/src/config/updateSchema.js`), so an existing database needs no manual step. The two hour columns (`memory_time`, `opens_time`) are optional: if the database user may not add columns, the server still starts and hours are not saved until someone runs the two `ALTER TABLE` lines at the end of `server/db/schema.sql`. Deleting a memory does not purge its stored photo. Do not reuse a private photo as a public avatar.
 
 ## Free deployment
 

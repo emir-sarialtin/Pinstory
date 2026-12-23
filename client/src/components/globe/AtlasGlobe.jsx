@@ -78,7 +78,7 @@ function takePicture(globe, stage) {
 // otherwise: the user's memory network. zooming in goes down to the streets on the same globe.
 // start: where to look first, onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
 // (without onAdd nothing can be added, that is the map of a friend)
-// capsules: the closed time capsules, they fly around the globe as one satellite. onCapsules: it was clicked
+// capsules: the closed time capsules, each one flies around the globe as a satellite. onCapsules(capsule): one was clicked or came down
 function AtlasGlobe({
   ref,
   width,
@@ -458,7 +458,7 @@ function AtlasGlobe({
         arcDashGap={0.025}
         arcsTransitionDuration={0}
       />
-      {/* the time capsule in orbit, it leaves when we go down to the map */}
+      {/* the time capsules in orbit, they leave when we go down to the map */}
       {!spinning && capsules.length > 0 && altitude > CLOSE_ALTITUDE && (
         <OrbitCapsule
           centerX={width / 2}

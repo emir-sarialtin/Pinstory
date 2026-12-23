@@ -8,6 +8,10 @@ const geo = require('../services/geocode')
 const { tellFriends } = require('./notificationController')
 const { check, id, str, privacy, found, today } = require('../utils')
 
+const NOTE_MAX = 500 // letters in the text of a memory, more does not fit on the card
+const CAPSULE_MAX = 20 // closed capsules one user can have in orbit
+const OLDEST_YEARS = 100 // a memory can not be older than this
+
 // database row -> what the frontend gets (same shape for demo and real data)
 function toMemoryJson(row) {
   return {
@@ -15,6 +19,7 @@ function toMemoryJson(row) {
     title: row.title,
     note: row.note,
     date: row.memory_date,
+    time: hour(row.memory_time),
     lat: row.lat,
     lng: row.lng,
     placeName: row.place_name,
@@ -42,9 +47,11 @@ async function toViewerJson(m, viewerId) {
     recipientId: m.recipient_id,
     recipientName: m.recipient_name,
     opensOn: m.opens_on,
+    opensTime: hour(m.opens_time),
   }
-  // what is inside a closed capsule (and its place) never leaves the server
-  if (m.locked) return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left) }
+  // what is inside a closed capsule (and its place) never leaves the server.
+  // ready: its day (and hour) has come, the seal can be broken
+  if (m.locked) return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left), ready: m.due }
   const own = m.owner_id === viewerId
   const partner = m.partner_id === viewerId
   const photo = own || partner || m.recipient_id === viewerId || !m.hide_photo ? m.photo_url : null
@@ -107,6 +114,18 @@ function date(s) {
   return s
 }
 
+// "18:30:00" from the database -> "18:30"
+function hour(value) {
+  return value ? value.slice(0, 5) : null
+}
+
+// an hour of the day as HH:MM, or nothing
+function time(s) {
+  if (s == null || s === '') return null
+  check(typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s))
+  return s
+}
+
 // tags or people: a list of short texts, each one only once
 function names(arr) {
   check(Array.isArray(arr) && arr.length <= 50)
@@ -146,7 +165,9 @@ async function saveMemory(req, res) {
     musicUrl = old.music_url,
     privacy: access = old.privacy || 'private',
     hidePhoto = old.hide_photo ?? false,
+    time: clock = hour(old.memory_time),
     opensOn = old.opens_on,
+    opensTime = hour(old.opens_time),
     mapId = old.map_id,
   } = req.body || {}
   check(
@@ -161,7 +182,8 @@ async function saveMemory(req, res) {
   // the keys are the column names of the memories table
   const fields = {
     title: str(title, 120, true),
-    note: str(note, 5000),
+    // an older, longer text can stay as it is
+    note: note === old.note ? old.note : str(note, NOTE_MAX),
     memory_date: date(day),
     lat,
     lng,
@@ -174,9 +196,19 @@ async function saveMemory(req, res) {
     hide_photo: hidePhoto,
     opens_on: opensOn == null ? null : date(opensOn),
   }
+  // not in the future and not too long ago. one day of room, the user can be in another time zone
+  if (fields.memory_date !== old.memory_date) {
+    const oldest = Number(today().slice(0, 4)) - OLDEST_YEARS + today().slice(4)
+    check(fields.memory_date <= today(1) && fields.memory_date >= oldest)
+  }
+  if (await memories.hasTimeColumns()) {
+    fields.memory_time = time(clock)
+    fields.opens_time = fields.opens_on ? time(opensTime) : null
+  }
   if (fields.opens_on && fields.opens_on !== old.opens_on) {
     // a new capsule, or an opened memory that is closed again
     check(fields.opens_on >= today())
+    check((await memories.countCapsules(uid)) < CAPSULE_MAX, 409, 'Capsule limit reached')
     // a shared memory belongs to two people, its owner can not lock it away
     check(!old.partner_id, 400, 'A shared memory can not be sealed')
     fields.owner_opened = false
@@ -207,7 +239,7 @@ async function openMemory(req, res) {
   const mid = id(req.params.id)
   const memory = found(await memories.getMemory(uid, mid))
   if (memory.locked) {
-    check(memory.days_left <= 0, 423, 'Locked')
+    check(memory.due, 423, 'Locked')
     const forRecipient = memory.recipient_id === uid
     await memories.openCapsule(mid, forRecipient)
     // an opened capsule is a normal memory now, friends hear about it if it is shared with them
