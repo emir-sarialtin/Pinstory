@@ -430,3 +430,14 @@ select.nl-select {
     display: none;
   }
 }
+
+/* the photo of a memory, with a play mark if it is a video (the mark itself is in memory.css) */
+.nl-media {
+  position: relative;
+  display: block;
+  margin-bottom: 12px;
+}
+.nl-media .nl-photo {
+  display: block;
+  margin-bottom: 0;
+}

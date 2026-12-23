@@ -4,6 +4,7 @@ const maps = require('../models/mapModel')
 const friends = require('../models/friendModel')
 const shares = require('../models/shareModel')
 const photos = require('../services/photos')
+const videos = require('../services/videos')
 const geo = require('../services/geocode')
 const users = require('../models/userModel')
 const { tellFriends, tellRecipient } = require('./notificationController')
@@ -69,7 +70,9 @@ async function toViewerJson(m, viewerId) {
     mapId: m.map_id,
     locked: false,
     hidePhoto: m.hide_photo,
+    // a memory with a video: photoUrl is a still picture of it, videoUrl the video itself
     photoUrl: await photos.sign(photo),
+    videoUrl: await videos.sign(photo),
     ...(own ? { photoKey: photo } : {}),
   }
 }
@@ -86,6 +89,7 @@ async function toSharedJson(m, ownerPhoto, isPartner) {
         name: m.owner_name,
         note: m.note,
         photoUrl: await photos.sign(ownerPhoto),
+        videoUrl: await videos.sign(ownerPhoto),
         musicUrl: m.music_url || null,
         emotion: m.emotion,
       },
@@ -191,7 +195,7 @@ async function saveMemory(req, res) {
     place_name: str(placeName, 120),
     emotion: str(emotion, 20),
     tags: names(tags),
-    photo_url: photos.key(photoKey, uid),
+    photo_url: videos.isVideo(photoKey) ? videos.key(photoKey, uid) : photos.key(photoKey, uid),
     music_url: str(musicUrl, 2048),
     privacy: privacy(access),
     hide_photo: hidePhoto,
@@ -230,6 +234,8 @@ async function saveMemory(req, res) {
   fields.map_id = found(await maps.getMapId(uid, mapId == null ? null : id(mapId)))
 
   const saved = found(await memories.saveMemory(uid, mid, fields, persons))
+  // the old video is not on any memory now
+  if (old.photo_url !== fields.photo_url) await videos.remove(old.photo_url)
   // new for the friends: a new memory, or one that was only for the owner until now
   if (!mid || old.privacy === 'private') await tellFriends(saved.id)
   // the friend who gets a capsule hears about it right away, not what is inside
@@ -253,6 +259,13 @@ async function openMemory(req, res) {
   res.json(await toViewerJson(found(await memories.getMemory(uid, mid)), uid))
 }
 
+// runs before a video is uploaded (POST /api/videos): the free storage is small,
+// so a user can have a video on only a few memories
+async function videoLimit(req, res, next) {
+  check((await memories.countVideos(req.user.id)) < videos.MAX_PER_USER, 409, 'Video limit reached')
+  next()
+}
+
 // DELETE /api/memories/:id
 async function deleteMemory(req, res) {
   const mid = id(req.params.id)
@@ -261,7 +274,8 @@ async function deleteMemory(req, res) {
   if (!gift) {
     // a partner who wrote their own side keeps it as a memory of their own
     await shares.endOfMemory(mid, req.user.id)
-    found(await memories.deleteMemory(mid, req.user.id))
+    const gone = found(await memories.deleteMemory(mid, req.user.id))
+    await videos.remove(gone.photo_url)
   }
   res.sendStatus(204)
 }
@@ -275,4 +289,5 @@ module.exports = {
   saveMemory,
   openMemory,
   deleteMemory,
+  videoLimit,
 }

@@ -255,3 +255,49 @@ body:has(.oc-dialog[open]) {
     display: none;
   }
 }
+
+/* a video in the place of the photo (MemoryVideo.jsx) */
+.oc-video {
+  position: relative;
+  margin-bottom: 16px;
+}
+/* the whole video is shown, also one that was filmed upright */
+.oc-video .oc-photo {
+  margin-bottom: 0;
+  object-fit: contain;
+  background: #20323a;
+  cursor: pointer;
+}
+.oc-video-play,
+.oc-video-sound {
+  position: absolute;
+  border: 0;
+  color: #20323a;
+  background: #fffcf3e6;
+  cursor: pointer;
+}
+.oc-video-play {
+  inset: 0;
+  width: 56px;
+  height: 56px;
+  margin: auto;
+  border-radius: 50%;
+}
+.oc-video-play svg {
+  width: 24px;
+  height: 24px;
+  margin: auto;
+}
+.oc-video-sound {
+  right: 8px;
+  bottom: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font: 600 14px/1 var(--font-sans);
+}
+.oc-video-play:focus-visible,
+.oc-video-sound:focus-visible {
+  outline: 3px solid var(--color-pin);
+  outline-offset: 2px;
+}

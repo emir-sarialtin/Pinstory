@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs')
 const users = require('../models/userModel')
 const photos = require('../services/photos')
+const videos = require('../services/videos')
 const { check, id, str, username: validName, password: validPassword, found } = require('../utils')
 
 // the background colours of the site. the frontend has the same names (components/profile/colors.js).
@@ -80,6 +81,7 @@ async function deleteAccount(req, res) {
   await checkPassword(req.user.id, req.body?.password)
   await users.deleteAccount(req.user.id)
   await photos.removeAll(req.user.id)
+  await videos.removeAll(req.user.id)
   res.sendStatus(204)
 }
 
@@ -111,6 +113,7 @@ async function deleteUser(req, res) {
   const userId = id(req.params.id)
   found(await users.deleteUser(userId))
   await photos.removeAll(userId)
+  await videos.removeAll(userId)
   res.sendStatus(204)
 }
 
