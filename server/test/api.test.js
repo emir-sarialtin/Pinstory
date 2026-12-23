@@ -159,6 +159,38 @@ test('Pinstory API', async (t) => {
       photos.sign = sign
     }
   })
+  await t.test('a video instead of a photo', async () => {
+    const photos = require('../src/services/photos')
+    const videos = require('../src/services/videos')
+    const real = [photos.sign, videos.sign, videos.remove]
+    const removed = []
+    photos.sign = async (path) => (path ? 'photo:' + path.replace(/\.(mp4|webm)$/, '.jpg') : null)
+    videos.sign = async (path) => (videos.isVideo(path) ? 'video:' + path : null)
+    videos.remove = async (path) => videos.isVideo(path) && removed.push(path)
+    try {
+      const uuid = require('node:crypto').randomUUID()
+      const photoKey = '1/' + uuid + '.mp4'
+      // only the user's own video, and no other kind of file
+      await call(a, 'PATCH', 'memories/1', 400, { photoKey: '2/' + uuid + '.mp4' })
+      await call(a, 'PATCH', 'memories/1', 400, { photoKey: '1/' + uuid + '.exe' })
+      const saved = await call(a, 'PATCH', 'memories/1', 200, { photoKey, hidePhoto: true })
+      // the photo is a still picture with the same name
+      assert.equal(saved.photoUrl, 'photo:1/' + uuid + '.jpg')
+      assert.equal(saved.videoUrl, 'video:' + photoKey)
+      // "only me" hides the video from a friend, like a photo
+      const other = await call(b, 'GET', 'memories/1')
+      assert.deepEqual([other.photoUrl, other.videoUrl], [null, null])
+      await call(a, 'PATCH', 'memories/1', 200, { hidePhoto: false })
+      assert.equal((await call(b, 'GET', 'memories/1')).videoUrl, 'video:' + photoKey)
+      // changing something else keeps the file, taking the video off deletes it
+      assert.deepEqual(removed, [])
+      const empty = await call(a, 'PATCH', 'memories/1', 200, { photoKey: null })
+      assert.deepEqual([empty.photoUrl, empty.videoUrl], [null, null])
+      assert.deepEqual(removed, [photoKey])
+    } finally {
+      ;[photos.sign, videos.sign, videos.remove] = real
+    }
+  })
   await t.test('a shared memory ends with the friendship', async () => {
     await call(b, 'POST', 'memories/1/share', 201)
     await call(a, 'PATCH', 'memories/1/share/2', 204)

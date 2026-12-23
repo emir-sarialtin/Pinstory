@@ -3,10 +3,12 @@ const multer = require('multer')
 const { rateLimit } = require('express-rate-limit')
 const requireAuth = require('../middleware/auth')
 const photos = require('../services/photos')
+const videos = require('../services/videos')
 const { register, login, forgotPassword, resetPassword } = require('../controllers/authController')
 const users = require('../controllers/userController')
 const friends = require('../controllers/friendController')
 const maps = require('../controllers/mapController')
+const { videoLimit } = require('../controllers/memoryController')
 
 const router = express.Router()
 
@@ -24,6 +26,12 @@ router.use(requireAuth)
 // one photo, 5 MB at most
 const onePhoto = multer({ limits: { fileSize: 5242880, files: 1, parts: 3 } }).single('photo')
 router.post('/photos', onePhoto, photos.upload)
+// one short video and a still picture of it
+const oneVideo = multer({ limits: { fileSize: videos.MAX_BYTES, files: 2, parts: 4 } }).fields([
+  { name: 'video', maxCount: 1 },
+  { name: 'poster', maxCount: 1 },
+])
+router.post('/videos', videoLimit, oneVideo, videos.upload)
 
 router.get('/profile', users.getProfile)
 router.patch('/profile', users.updateProfile)

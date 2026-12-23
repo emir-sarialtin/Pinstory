@@ -16,6 +16,7 @@ import {
   tagLabel,
   today,
 } from './memoryUtils.js'
+import { VIDEO_HINT, isVideoFile, readVideo } from './videoFile.js'
 
 const MAX_PHOTO = 5 * 1024 * 1024
 
@@ -55,7 +56,8 @@ const PRIVACY_HINTS_CAPSULE = {
 // memory: the memory to edit, or null for a new one.
 // capsule: the form is making a time capsule, onCapsule(true / false) switches (only for a new one).
 // location: where the user clicked on the map, so the pin is already there.
-// onSave(fields, { file, removePhoto }) gets the API fields (see README "Backend contract").
+// a memory has a photo or a short video, both are chosen with the same button.
+// onSave(fields, { file, video, removePhoto }) gets the API fields (see README "Backend contract").
 function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error, onSave, onDirty, onCancel }) {
   const uid = useId()
   const [title, setTitle] = useState(memory?.title || '')
@@ -73,23 +75,29 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
   const [place, setPlace] = useState(location || (memory ? { lat: memory.lat, lng: memory.lng } : null))
   const [recipientId, setRecipientId] = useState(null) // the friend a capsule goes to
   const [file, setFile] = useState(null)
+  const [video, setVideo] = useState(null) // a new video: { file, poster }
+  const [reading, setReading] = useState(false) // the chosen video is being checked
   const [preview, setPreview] = useState(null)
   const [removePhoto, setRemovePhoto] = useState(false)
   const [problems, setProblems] = useState({}) // field name -> what is wrong
 
   // show the chosen file before it is uploaded
+  // (for a video: its still picture)
   useEffect(() => {
-    if (!file) {
+    const shown = video?.poster || file
+    if (!shown) {
       setPreview(null)
       return
     }
-    const url = URL.createObjectURL(file)
+    const url = URL.createObjectURL(shown)
     setPreview(url)
     return () => URL.revokeObjectURL(url)
-  }, [file])
+  }, [file, video])
 
   const music = musicKind(fullLink(musicUrl))
   const currentPhoto = preview || (!removePhoto && memory?.photoUrl) || null
+  // what is on the memory right now is a video
+  const isVideo = currentPhoto && (video ? true : !file && Boolean(memory?.videoUrl))
   const field = (name) => uid + '-' + name
 
   // the message under a field goes away as soon as the user fixes it
@@ -116,14 +124,28 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
     const chosen = e.target.files[0]
     e.target.value = '' // so the same file can be chosen again
     if (!chosen) return
+    if (isVideoFile(chosen)) {
+      setReading(true)
+      readVideo(chosen)
+        .then((ready) => {
+          clear('photo')
+          setVideo(ready)
+          setFile(null)
+          setRemovePhoto(false)
+        })
+        .catch((err) => setProblems((old) => ({ ...old, photo: err.message })))
+        .finally(() => setReading(false))
+      return
+    }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) {
-      return setProblems((old) => ({ ...old, photo: 'JPEG, PNG veya WebP seç.' }))
+      return setProblems((old) => ({ ...old, photo: 'JPEG, PNG, WebP fotoğraf ya da bir video seç.' }))
     }
     if (chosen.size > MAX_PHOTO) {
       return setProblems((old) => ({ ...old, photo: 'Fotoğraf en fazla 5 MB olabilir.' }))
     }
     clear('photo')
     setFile(chosen)
+    setVideo(null)
     setRemovePhoto(false)
   }
 
@@ -170,7 +192,7 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
         lat: place.lat,
         lng: place.lng,
       },
-      { file, removePhoto: removePhoto && !file },
+      { file, video, removePhoto: removePhoto && !file && !video },
     )
   }
 
@@ -319,19 +341,24 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
         </div>
 
         <div className="grid gap-1">
-          <span className="font-semibold">Fotoğraf</span>
+          <span className="font-semibold">Fotoğraf ya da video</span>
           {demo ? (
-            <p className="text-sm text-muted">Fotoğraf eklemek için giriş yapmalısın.</p>
+            <p className="text-sm text-muted">Fotoğraf ya da video eklemek için giriş yapmalısın.</p>
           ) : (
             <div className="flex items-center gap-4">
-              {currentPhoto && <img src={currentPhoto} alt="Seçtiğin fotoğraf" className="mp-photo" />}
+              {currentPhoto && (
+                <span className={'mp-media' + (isVideo ? ' is-video' : '')}>
+                  <img src={currentPhoto} alt={isVideo ? 'Seçtiğin videodan bir kare' : 'Seçtiğin fotoğraf'} className="mp-photo" />
+                </span>
+              )}
               <div className="grid justify-items-start gap-1">
                 <label className="btn btn-card btn-line mp-file">
-                  {currentPhoto ? 'Fotoğrafı değiştir' : 'Fotoğraf seç'}
+                  {reading ? 'Video hazırlanıyor…' : currentPhoto ? 'Değiştir' : 'Fotoğraf ya da video seç'}
                   <input
                     type="file"
                     className="sr-only"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,video/*"
+                    disabled={reading}
                     onChange={pickFile}
                   />
                 </label>
@@ -341,13 +368,16 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
                     className="min-h-11 cursor-pointer text-sea underline underline-offset-4"
                     onClick={() => {
                       setFile(null)
+                      setVideo(null)
                       setRemovePhoto(true)
                     }}
                   >
-                    Fotoğrafı kaldır
+                    {isVideo ? 'Videoyu kaldır' : 'Fotoğrafı kaldır'}
                   </button>
                 ) : (
-                  <span className="text-sm text-muted">JPEG, PNG ya da WebP, en fazla 5 MB</span>
+                  <span className="text-sm text-muted">
+                    Fotoğraf en fazla 5 MB, video {VIDEO_HINT}. İkisinden biri eklenir.
+                  </span>
                 )}
               </div>
             </div>
@@ -405,7 +435,7 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
             {currentPhoto && privacy !== 'private' && (
               <label className="flex min-h-11 items-center gap-2">
                 <input type="checkbox" checked={hidePhoto} onChange={(e) => setHidePhoto(e.target.checked)} />
-                Fotoğrafı sadece ben göreyim
+                {isVideo ? 'Videoyu' : 'Fotoğrafı'} sadece ben göreyim
               </label>
             )}
           </fieldset>
@@ -448,8 +478,8 @@ function MemoryForm({ memory, capsule, onCapsule, location, demo, saving, error,
             {error}
           </p>
         )}
-        <button disabled={saving} className="btn btn-pin" type="submit">
-          {saving ? 'Kaydediliyor…' : memory ? 'Kaydet' : capsule ? 'Kapsülü mühürle' : 'Haritaya iğnele'}
+        <button disabled={saving || reading} className="btn btn-pin" type="submit">
+          {saving ? (video ? 'Video yükleniyor…' : 'Kaydediliyor…') : memory ? 'Kaydet' : capsule ? 'Kapsülü mühürle' : 'Haritaya iğnele'}
         </button>
         {onCancel && (
           <button type="button" className="btn btn-card btn-line" onClick={onCancel}>
