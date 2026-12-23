@@ -35,13 +35,13 @@ function JoinChoice({ owner, busy, error, onPick, onClose }) {
         </h2>
         <button type="button" className="sh-option" disabled={busy} onClick={() => onPick(false)}>
           <b>Aynı görünüm</b>
-          <span>Anı ikinizin haritasında da aynı kartla durur, altında ikinizin adı yazar.</span>
+          <span>Anı senin haritanda da aynı kartla durur, altında ortakların adı yazar.</span>
         </button>
         <button type="button" className="sh-option" disabled={busy} onClick={() => onPick(true)}>
           <b>Kendi gözümden</b>
           <span>
-            Kendi yazını, fotoğrafını, şarkını ve duygunu eklersin. Anı açılınca ikiye ayrılır: {ownerForm(owner)}{' '}
-            gözünden ve senin gözünden.
+            Kendi yazını, fotoğrafını, şarkını ve duygunu eklersin. Anı açılınca herkesin kendi kısmı olur:{' '}
+            {ownerForm(owner)} gözünden ve senin gözünden.
           </span>
         </button>
         <p className="text-sm text-muted">{owner} onaylayınca anı senin haritanda da görünür.</p>

@@ -16,7 +16,7 @@ function Choice({ label, all, value, onChange, children }) {
   )
 }
 
-// search by name + tag, emotion and date. on phones the menus open with a button
+// search by name + tag, emotion, date and shared or not. on phones the menus open with a button
 function ListFilters({ options, filters, onChange, shown, total }) {
   const [open, setOpen] = useState(false)
   const active = hasActiveFilter(filters)
@@ -72,6 +72,10 @@ function ListFilters({ options, filters, onChange, shown, total }) {
               {name}
             </option>
           ))}
+        </Choice>
+        <Choice label="Ortaklık" all="Ortak ve ortak olmayan" value={filters.shared} onChange={set('shared')}>
+          <option value="yes">Ortak anılar</option>
+          <option value="no">Ortak olmayanlar</option>
         </Choice>
       </div>
       <p role="status" className={'text-sm text-muted' + (active ? ' flex items-center gap-3' : ' sr-only')}>

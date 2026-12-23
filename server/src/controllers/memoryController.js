@@ -55,15 +55,20 @@ async function toViewerJson(m, viewerId) {
   // ready: its day (and hour) has come, the seal can be broken
   if (m.locked) return { id: m.id, locked: true, ...capsule, daysLeft: Math.max(0, m.days_left), ready: m.due }
   const own = m.owner_id === viewerId
-  const partner = m.partner_id === viewerId
+  const partner = m.partners.some((p) => p.id === viewerId)
   const photo = own || partner || m.recipient_id === viewerId || !m.hide_photo ? m.photo_url : null
   return {
     ...toMemoryJson(m),
     ...capsule,
-    shared: await toSharedJson(m, photo, partner),
-    // "Ortak ol" is shown to a friend, if the owner allows it and nobody joined yet
+    shared: await toSharedJson(m, photo, viewerId),
+    // "Ortak ol" is shown to a friend, if the owner allows it and there is still room
     canJoin: Boolean(
-      !own && m.is_friend && m.owner_allows && !m.partner_id && m.recipient_id == null && m.my_share == null,
+      !own &&
+        m.is_friend &&
+        m.owner_allows &&
+        m.partners.length < shares.MAX_PARTNERS &&
+        m.recipient_id == null &&
+        m.my_share == null,
     ),
     joinStatus: !partner && m.my_share === false ? 'pending' : null,
     isFriend: !!m.is_friend,
@@ -78,11 +83,21 @@ async function toViewerJson(m, viewerId) {
 }
 
 // the shared part of a memory, or null if nobody joined it.
-// ownView: the partner told it in their own words, then views has both sides (the owner's first)
-async function toSharedJson(m, ownerPhoto, isPartner) {
-  if (!m.partner_id) return null
-  const shared = { partnerId: m.partner_id, partnerName: m.partner_name, ownView: m.own_view, views: null }
-  if (m.own_view) {
+// partners: the friends who joined, in the order they joined.
+// views: the owner's side first, then one side for every partner who told it in their own words.
+// null if nobody did, then everyone sees the same card
+async function toSharedJson(m, ownerPhoto, viewerId) {
+  if (m.partners.length === 0) return null
+  const tellers = m.partners.filter((p) => p.ownView)
+  const shared = {
+    partners: m.partners.map((p) => ({ id: p.id, name: p.name, ownView: p.ownView })),
+    // the first partner, for a page that was loaded before more people could join
+    partnerId: m.partners[0].id,
+    partnerName: m.partners[0].name,
+    ownView: tellers.length > 0,
+    views: null,
+  }
+  if (tellers.length > 0) {
     shared.views = [
       {
         userId: m.owner_id,
@@ -93,17 +108,19 @@ async function toSharedJson(m, ownerPhoto, isPartner) {
         musicUrl: m.music_url || null,
         emotion: m.emotion,
       },
-      {
-        userId: m.partner_id,
-        name: m.partner_name,
-        note: m.partner_note,
-        photoUrl: await photos.sign(m.partner_photo),
-        musicUrl: m.partner_music || null,
-        emotion: m.partner_emotion,
-      },
     ]
-    // the partner needs the key of their photo to keep it when they edit their side
-    if (isPartner) shared.myPhotoKey = m.partner_photo
+    for (const p of tellers)
+      shared.views.push({
+        userId: p.id,
+        name: p.name,
+        note: p.note,
+        photoUrl: await photos.sign(p.photo),
+        musicUrl: p.music || null,
+        emotion: p.emotion,
+      })
+    // a partner needs the key of their photo to keep it when they edit their side
+    const mine = tellers.find((p) => p.id === viewerId)
+    if (mine) shared.myPhotoKey = mine.photo
   }
   return shared
 }
@@ -214,8 +231,8 @@ async function saveMemory(req, res) {
     // a new capsule, or an opened memory that is closed again
     check(fields.opens_on >= today())
     check((await memories.countCapsules(uid)) < CAPSULE_MAX, 409, 'Capsule limit reached')
-    // a shared memory belongs to two people, its owner can not lock it away
-    check(!old.partner_id, 400, 'A shared memory can not be sealed')
+    // a shared memory belongs to more than one person, its owner can not lock it away
+    check(!old.partners?.length, 400, 'A shared memory can not be sealed')
     fields.owner_opened = false
     fields.recipient_opened = false
   }

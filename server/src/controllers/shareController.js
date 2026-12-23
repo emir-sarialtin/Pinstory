@@ -26,8 +26,16 @@ async function requestShare(req, res) {
   const mid = id(req.params.id)
   const memory = found(await memories.getMemory(uid, mid, 'friend'))
   check(!memory.locked, 423, 'Locked')
-  // the owner closed sharing, the memory has a partner already, or it is a capsule for someone
-  check(memory.owner_allows && !memory.partner_id && memory.recipient_id == null, 403, 'Not open for sharing')
+  // the owner closed sharing, the memory is full, this friend is in it already, or it is a capsule for someone
+  const partners = memory.partners
+  check(
+    memory.owner_allows &&
+      partners.length < shares.MAX_PARTNERS &&
+      !partners.some((p) => p.id === uid) &&
+      memory.recipient_id == null,
+    403,
+    'Not open for sharing',
+  )
   await shares.request(mid, uid, req.body?.ownView === true ? readPart(req.body, uid) : null)
   res.sendStatus(201)
 }

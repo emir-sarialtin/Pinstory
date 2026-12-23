@@ -114,7 +114,8 @@ Pages: `/friends`, `/profile` (own profile), `/profile/:userId` (someone's profi
 - Friends: search people, send, accept, decline or cancel requests. Friendship is mutual.
 - Profile: pinned photo, name, bio, numbers (memories, cities, most felt emotion, friends) and the time
   capsules, one at a time with arrows. A capsule shakes when it can be opened. The friend count opens the
-  list of friends, where a friend can be removed. Below: the shared memories as small pinned papers.
+  list of friends, where a friend can be removed. Below: the shared memories as small pinned papers. The profile
+  of someone else shows the shared memories the viewer has together with that person, if there are any.
 - Settings ("Ayarlar" on the profile): name, username, bio, photo (cut to a square in the browser before the
   upload), background colour, public or private, whether friends may join the own memories, password (asks
   for the old one) and deleting the account (asks for the password).
@@ -125,19 +126,21 @@ Pages: `/friends`, `/profile` (own profile), `/profile/:userId` (someone's profi
 
 ### Shared memories ("ortak anı")
 
-A friend opens a memory and presses "Ortak ol". The owner approves or declines in the notification box. A memory
-has two people at most: its owner and one partner.
+A friend opens a memory and presses "Ortak ol". The owner approves or declines in the notification box. Up to
+five friends can join one memory, so with its owner a memory has six people at most.
 
-- Same view ("Aynı görünüm"): one card on both maps, with "Ali ve Ayşe'nin ortak anısı" on it. Only the owner
-  can edit it.
-- Own view ("Kendi gözümden"): the partner adds their own text, photo, song and emotion. The opened card has two
-  sides, "Ali'nin gözünden" and "Ayşe'nin gözünden". A red thread with a pin stands next to the card: pulling it
-  across shows the other side, the names above the card and the arrow keys do the same. Title, place and date
-  stay the same for both. A partner who started with the same view can switch later ("Kendi gözümden anlat").
+- Same view ("Aynı görünüm"): one card on every partner's map, with "Ali, Ayşe ve Can'ın ortak anısı" on it. Only
+  the owner can edit it.
+- Own view ("Kendi gözümden"): the partner adds their own text, photo, song and emotion. The opened card has one
+  side for the owner and one for every partner who did this. A red thread with a pin stands next to the card:
+  pulling it across to the other edge shows the next person's side, and after the last person the first one
+  comes again. The names above the card and the arrow keys do the same. Title, place and date stay the same
+  for everyone. A partner who started with the same view can switch later ("Kendi gözümden anlat").
+- The map filters and the list filters have "Ortak anılar" and "Ortak olmayanlar".
 - Each map and list shows the side of the person it belongs to.
 - The owner's privacy decides who else sees the memory. On the partner's map it is shown only to people who may
-  see that map and the memory itself, so joining never opens a memory to more people. The partner always sees it.
-- The partner can leave and the owner can end it at any time. Unfriending ends it too. If the memory, the
+  see that map and the memory itself, so joining never opens a memory to more people. Every partner always sees it, with all its sides.
+- A partner can leave and the owner can take any partner out at any time. Unfriending ends it too. If the memory, the
   sharing or the owner's account goes away, a partner with an own view keeps that side as a normal memory on
   their own map ("Sadece ben").
 - "Arkadaşlarım anılarıma ortak olabilsin" in the settings: when it is off, nobody sees "Ortak ol". Existing

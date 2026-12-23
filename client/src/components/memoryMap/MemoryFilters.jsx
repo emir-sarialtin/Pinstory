@@ -1,7 +1,7 @@
 import { emotionOf } from '../yearReview/emotions.js'
 import { EMPTY_FILTERS, hasActiveFilter } from './memoryFilters.js'
 
-// year / emotion / person dropdowns on top of the map
+// year / emotion / person / shared dropdowns on top of the map
 function MemoryFilters({ options, filters, onChange, shown, total }) {
   function set(name, value) {
     onChange({ ...filters, [name]: value })
@@ -42,6 +42,15 @@ function MemoryFilters({ options, filters, onChange, shown, total }) {
               {p}
             </option>
           ))}
+        </select>
+      </label>
+
+      <label>
+        <span>Ortaklık</span>
+        <select value={filters.shared} onChange={(e) => set('shared', e.target.value)}>
+          <option value="">Tüm anılar</option>
+          <option value="yes">Ortak anılar</option>
+          <option value="no">Ortak olmayanlar</option>
         </select>
       </label>
 

@@ -62,12 +62,14 @@ function getYears(userId) {
 // Sharing never overrides either privacy setting.
 // locked: a time capsule that this viewer has not opened yet, also when its day has come (due).
 // A capsule sent to a friend (recipient_id) is visible to that friend, and to others only after the owner opened it.
-// s is the partner of a shared memory (one at most). The partner always sees the memory,
-// everyone else only if the owner's own settings let them.
+// s holds the partners of a shared memory: the friends who joined it and were approved, in the order they joined.
+// each one has { id, name, ownView, note, photo, music, emotion }, the last four are their own side.
+// A partner always sees the memory, everyone else only if the owner's own settings let them.
 // my_share: the viewer asked to join this memory (false = waits for the owner, true = approved)
+const IS_PARTNER = (user) =>
+  `EXISTS (SELECT 1 FROM participation WHERE memory_id=m.id AND kind='shared' AND approved AND user_id=${user} AND user_id<>m.owner_id)`
 const VISIBLE = `SELECT m.*, COALESCE(author.display_name,author.username) AS owner_name,f.accepted AS is_friend,
- author.allow_sharing AS owner_allows,s.user_id AS partner_id,s.partner_name,s.own_view,
- s.note AS partner_note,s.photo_url AS partner_photo,s.music_url AS partner_music,s.emotion AS partner_emotion,
+ author.allow_sharing AS owner_allows,COALESCE(s.partners,'[]') AS partners,
  (SELECT approved FROM participation WHERE memory_id=m.id AND kind='shared' AND user_id=$1 AND user_id<>m.owner_id) AS my_share,
  (SELECT COALESCE(display_name,username) FROM users WHERE id=m.recipient_id) AS recipient_name,
  (m.opens_on IS NOT NULL AND (NOT ${DUE} OR NOT CASE WHEN m.recipient_id=$1 THEN m.recipient_opened ELSE m.owner_opened END)) AS locked,
@@ -75,15 +77,17 @@ const VISIBLE = `SELECT m.*, COALESCE(author.display_name,author.username) AS ow
  ARRAY(SELECT name FROM people p JOIN memory_people mp ON mp.person_id=p.id WHERE mp.memory_id=m.id ORDER BY name) AS people
  FROM memories m JOIN users author ON author.id=m.owner_id JOIN maps a ON a.id=m.map_id AND a.owner_id=m.owner_id
  LEFT JOIN friendships f ON f.accepted AND ((f.sender=$1 AND f.recipient=m.owner_id) OR (f.recipient=$1 AND f.sender=m.owner_id))
- LEFT JOIN LATERAL (SELECT p.*,COALESCE(u.display_name,u.username) AS partner_name FROM participation p JOIN users u ON u.id=p.user_id
-  WHERE p.memory_id=m.id AND p.kind='shared' AND p.approved AND p.user_id<>m.owner_id ORDER BY p.user_id LIMIT 1) s ON true
- WHERE (m.owner_id=$1 OR (m.recipient_id=$1 AND f.accepted) OR s.user_id=$1 OR (
+ LEFT JOIN LATERAL (SELECT json_agg(json_build_object('id',p.user_id,'name',COALESCE(u.display_name,u.username),'ownView',p.own_view,
+   'note',p.note,'photo',p.photo_url,'music',p.music_url,'emotion',p.emotion) ORDER BY p.created_at,p.user_id) AS partners
+  FROM participation p JOIN users u ON u.id=p.user_id
+  WHERE p.memory_id=m.id AND p.kind='shared' AND p.approved AND p.user_id<>m.owner_id) s ON true
+ WHERE (m.owner_id=$1 OR (m.recipient_id=$1 AND f.accepted) OR ${IS_PARTNER('$1')} OR (
  (m.opens_on IS NULL OR (${DUE} AND m.owner_opened))
  AND (a.privacy='public' OR (a.privacy='friends' AND f.accepted))
  AND (m.privacy='public' OR (m.privacy='friends' AND f.accepted))))`
 
 // the map of one user, as far as the viewer may see it
-// a shared memory is on the map of the partner too. there it is shown to the people who may see
+// a shared memory is on the map of every partner too. there it is shown to the people who may see
 // that map AND the memory itself (VISIBLE), so joining never opens a memory to more people
 const MAY_SEE_MAP = `($1=$2 OR EXISTS (SELECT 1 FROM maps WHERE owner_id=$2 AND privacy='public')
  OR (EXISTS (SELECT 1 FROM maps WHERE owner_id=$2 AND privacy='friends') AND EXISTS (SELECT 1 FROM friendships WHERE accepted AND ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1)))))`
@@ -92,7 +96,7 @@ function getMemoriesOfMap(viewerId, ownerId) {
   return db
     .query(
       VISIBLE +
-        ` AND (CASE WHEN m.recipient_id=$1 THEN $1 ELSE m.owner_id END=$2 OR (s.user_id=$2 AND ${MAY_SEE_MAP}))
+        ` AND (CASE WHEN m.recipient_id=$1 THEN $1 ELSE m.owner_id END=$2 OR (${IS_PARTNER('$2')} AND ${MAY_SEE_MAP}))
  ORDER BY m.memory_date DESC,m.id DESC`,
       [viewerId, ownerId],
     )

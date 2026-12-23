@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { capsuleFriend } from '../capsule/capsuleText.js'
 import ShareActions from '../shared/ShareActions.jsx'
-import TwoViews from '../shared/TwoViews.jsx'
-import { sharedTitle, viewsOf } from '../shared/sharedUtils.js'
+import ViewThread from '../shared/ViewThread.jsx'
+import { partnersOf, sharedTitle, viewsOf } from '../shared/sharedUtils.js'
 import { emotionOf } from '../yearReview/emotions.js'
 import Atmosphere from './Atmosphere.jsx'
 import EditMemory from './EditMemory.jsx'
@@ -17,14 +17,15 @@ import './memoryCard.css'
 
 // one side of the card: the polaroid (or the note paper) with the text of one person.
 // a normal memory has one side. title, place and date are the same on every side.
+// order: 0 for the owner's side, 1, 2, ... for the partners, each one writes on a paper of another colour.
 // children: the song and the buttons, only the side that is shown gets them.
 // sound, onSound: the sound of the video, if this side has one instead of a photo
-function Paper({ memory, view, shown, second, sound, onSound, children }) {
+function Paper({ memory, view, shown, order, sound, onSound, children }) {
   const place = placeOf(memory)
   const friend = capsuleFriend(memory)
   const ownerSide = view.userId === memory.ownerId
   return (
-    <article className={'oc-paper' + (view.photoUrl ? ' oc-polaroid' : ' oc-note') + (second ? ' oc-second' : '')}>
+    <article className={'oc-paper' + (view.photoUrl ? ' oc-polaroid' : ' oc-note') + (order ? ' oc-second oc-side-' + (((order - 1) % 5) + 1) : '')}>
       <span className="mc-tack" style={{ '--pin-color': emotionOf(view.emotion).color }} aria-hidden="true" />
       {view.videoUrl ? (
         <MemoryVideo
@@ -82,20 +83,20 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
   const canChange = own && memory.ownerId != null && !guest
   const friend = capsuleFriend(memory)
   const received = !own && friend !== null && !guest
-  // a shared memory where the partner wrote their own side has two views
+  // a shared memory has one more view for every partner who wrote their own side
   const views = viewsOf(memory)
   const [wanted, setWanted] = useState(() => Math.max(0, views.findIndex((v) => v.userId === (firstView ?? me))))
   const side = Math.min(wanted, views.length - 1)
   const view = views[side]
   const emotion = emotionOf(view.emotion)
-  // the owner and the partner can end the sharing, each from their own map
-  const canShare = memory.shared && (memory.shared.partnerId === me || canChange)
+  // the owner and the partners can end the sharing, each from their own map
+  const canShare = memory.shared && (partnersOf(memory).some((p) => p.id === me) || canChange)
 
-  // the partner wrote their own side while the card was open: show it
-  const two = views.length === 2
+  // a partner wrote their own side (or left) while the card was open: show it
+  const many = views.length > 1
   useEffect(() => {
-    if (two) setWanted(Math.max(0, views.findIndex((v) => v.userId === (firstView ?? me))))
-  }, [two])
+    if (many) setWanted(Math.max(0, views.findIndex((v) => v.userId === (firstView ?? me))))
+  }, [views.length])
 
   // turning the card over plays the animation of that side from the beginning
   const turned = useRef(false)
@@ -124,7 +125,7 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
         memory={memory}
         view={sideView}
         shown={shown}
-        second={index === 1}
+        order={index}
         sound={videoSound}
         onSound={setVideoSound}
       >
@@ -167,8 +168,9 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
         </button>
 
         <EmotionAnimation emotion={view.emotion} playKey={playKey}>
-          {two ? (
-            <TwoViews views={views} side={side} onSide={setWanted} me={me} renderSide={renderSide} />
+          {many ? (
+            // the key starts the thread again when someone joins or leaves
+            <ViewThread key={views.length} views={views} side={side} onSide={setWanted} me={me} renderSide={renderSide} />
           ) : (
             renderSide(view, 0)
           )}
