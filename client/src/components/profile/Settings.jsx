@@ -69,6 +69,12 @@ function InfoPart({ profile, onChanged }) {
   return (
     <Part title="Bilgilerin">
       <form onSubmit={submit} className="pf-form">
+        {/* the e-mail is how the account signs in, it can only be read here */}
+        <p className="pf-field">
+          <span className="font-semibold">E-posta</span>
+          <span className="pf-readonly">{profile.email}</span>
+          <span className="text-sm text-muted">Bu adresle giriş yaparsın. Sadece sen görürsün.</span>
+        </p>
         <Field label="Adın" name="name" value={form.name} onChange={change} maxLength={40} pattern=".*\S.*" required />
         <Field
           label="Kullanıcı adı"
@@ -162,7 +168,10 @@ function ColorPart({ profile, onChanged }) {
           </label>
         ))}
       </div>
-      <p className="text-sm text-muted">Haritan, listen ve profilin bu renge döner. Üstteki menü hep aynı kalır.</p>
+      <p className="text-sm text-muted">
+        Haritan, listen, profilin ve arkadaşlar sayfan bu renge döner. Renk sadece senin hesabında değişir,
+        başkaları kendi seçtikleri rengi görür.
+      </p>
       {problem && (
         <p role="alert" className="pf-problem">
           {problem}
@@ -176,12 +185,15 @@ function ColorPart({ profile, onChanged }) {
 function PrivacyPart({ profile, onChanged }) {
   const [problem, setProblem] = useState('')
   const isPublic = profile.mapPrivacy === 'public'
+  // an account from the first days can still have a fully closed map. it stays so until one of the two is picked
+  const closed = profile.mapPrivacy === 'private'
 
   function pick(value) {
     setProblem('')
+    const old = profile.mapPrivacy
     onChanged({ mapPrivacy: value ? 'public' : 'friends' })
     setPublic(value).catch((err) => {
-      onChanged({ mapPrivacy: value ? 'friends' : 'public' })
+      onChanged({ mapPrivacy: old })
       setProblem(err.message)
     })
   }
@@ -196,7 +208,7 @@ function PrivacyPart({ profile, onChanged }) {
       <div className="pf-choices" role="radiogroup" aria-label="Profil ve harita gizliliği">
         {options.map(([value, name, text]) => (
           <label key={name} className="pf-choice">
-            <input type="radio" name="privacy" checked={isPublic === value} onChange={() => pick(value)} />
+            <input type="radio" name="privacy" checked={!closed && isPublic === value} onChange={() => pick(value)} />
             <span>
               <b>{name}</b>
               <span className="block text-sm text-muted">{text}</span>
@@ -204,6 +216,11 @@ function PrivacyPart({ profile, onChanged }) {
           </label>
         ))}
       </div>
+      {closed && (
+        <p role="status" className="pf-problem">
+          Haritan şu an herkese kapalı, arkadaşların da göremiyor. Bu eski bir ayar, yukarıdan birini seçince değişir.
+        </p>
+      )}
       <p className="text-sm text-muted">
         “Sadece ben” dediğin anıları kimse görmez, “Arkadaşlar” dediklerini de yabancılar görmez. Aramada adın ve
         fotoğrafın her zaman çıkar.
@@ -245,6 +262,45 @@ function SharingPart({ profile, onChanged }) {
         </span>
       </label>
       <p className="text-sm text-muted">Kapatsan da şimdiye kadarki ortak anıların bozulmaz.</p>
+      {problem && (
+        <p role="alert" className="pf-problem">
+          {problem}
+        </p>
+      )}
+    </Part>
+  )
+}
+
+// may friends send time capsules to this user? saved as soon as it is switched
+function CapsulePart({ profile, onChanged }) {
+  const [problem, setProblem] = useState('')
+  const allowed = profile.allowCapsules !== false
+
+  function pick(value) {
+    setProblem('')
+    onChanged({ allowCapsules: value })
+    saveProfile({ allowCapsules: value }).catch((err) => {
+      onChanged({ allowCapsules: !value })
+      setProblem(err.status === 503 ? 'Bu ayar şu an kaydedilemiyor. Biraz sonra tekrar dene.' : err.message)
+    })
+  }
+
+  return (
+    <Part title="Zaman kapsülleri">
+      <label className="pf-choice">
+        <input type="checkbox" checked={allowed} onChange={(e) => pick(e.target.checked)} />
+        <span>
+          <b>Arkadaşlarım bana kapsül gönderebilsin</b>
+          <span className="block text-sm text-muted">
+            {allowed
+              ? 'Bir arkadaşın sana kapsül gönderince bildirim alırsın, kapsül senin yörüngende de döner.'
+              : 'Kapalı: kimse sana kapsül gönderemez. Arkadaşların kapsül yaparken seni seçemez.'}
+          </span>
+        </span>
+      </label>
+      <p className="text-sm text-muted">
+        Kapatsan da şimdiye kadar gelen kapsüller yerinde kalır, sen de göndermeye devam edebilirsin.
+      </p>
       {problem && (
         <p role="alert" className="pf-problem">
           {problem}
@@ -354,6 +410,7 @@ function Settings({ profile, onChanged, onPickPhoto, onClose }) {
       <ColorPart profile={profile} onChanged={onChanged} />
       <PrivacyPart profile={profile} onChanged={onChanged} />
       <SharingPart profile={profile} onChanged={onChanged} />
+      <CapsulePart profile={profile} onChanged={onChanged} />
       <PasswordPart />
       <DeletePart />
     </Box>

@@ -23,7 +23,36 @@ function addForFriends(memoryId) {
   )
 }
 
-// newest first, only the last 20
+// a time capsule was sent to a friend: that friend gets one notification about it
+function addForRecipient(memoryId) {
+  return db.query(
+    `INSERT INTO notifications (user_id, memory_id)
+     SELECT recipient_id, id FROM memories WHERE id = $1 AND recipient_id IS NOT NULL
+     ON CONFLICT DO NOTHING`,
+    [memoryId],
+  )
+}
+
+// capsules that friends sent to this user, newest first. only who sent it and when it opens,
+// never what is inside. it leaves the box when the friendship ends or the user takes the capsule off their map
+function getCapsuleNews(userId) {
+  return db
+    .query(
+      `SELECT n.id AS "newsId", n.seen, n.created_at AS "createdAt", m.id AS "memoryId", m.opens_on AS "opensOn", ${USER}
+       FROM notifications n
+       JOIN memories m ON m.id = n.memory_id AND m.recipient_id = n.user_id
+       JOIN users u ON u.id = m.owner_id
+       JOIN friendships f ON f.accepted AND ((f.sender = n.user_id AND f.recipient = m.owner_id)
+                                          OR (f.recipient = n.user_id AND f.sender = m.owner_id))
+       WHERE n.user_id = $1
+       ORDER BY n.id DESC
+       LIMIT 20`,
+      [userId],
+    )
+    .then((result) => result.rows)
+}
+
+// newest first, only the last 20. a capsule that was sent to the user has its own list above
 function getMemoryNews(userId) {
   return db
     .query(
@@ -34,7 +63,7 @@ function getMemoryNews(userId) {
        JOIN users u ON u.id = m.owner_id
        JOIN friendships f ON (f.sender = n.user_id AND f.recipient = m.owner_id)
                           OR (f.recipient = n.user_id AND f.sender = m.owner_id)
-       WHERE n.user_id = $1 AND ${FRIENDS_CAN_SEE}
+       WHERE n.user_id = $1 AND m.recipient_id IS DISTINCT FROM n.user_id AND ${FRIENDS_CAN_SEE}
        ORDER BY n.id DESC
        LIMIT 20`,
       [userId],
@@ -58,4 +87,4 @@ function markSeen(userId, lastId) {
   return db.query('UPDATE notifications SET seen = true WHERE user_id = $1 AND id <= $2', [userId, lastId])
 }
 
-module.exports = { addForFriends, getMemoryNews, getFriendRequests, markSeen }
+module.exports = { addForFriends, addForRecipient, getCapsuleNews, getMemoryNews, getFriendRequests, markSeen }

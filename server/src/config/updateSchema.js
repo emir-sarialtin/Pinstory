@@ -33,23 +33,27 @@ const UPDATES = [
   "UPDATE participation SET own_view = true WHERE kind = 'shared' AND NOT own_view AND (note IS NOT NULL OR photo_url IS NOT NULL)",
 ]
 
-// the optional hour of a memory and of a capsule. the server also runs without these two columns
-// (the hour is not saved then), so a database user that may not change tables does not stop the start
-const TIME_COLUMNS = [
+// the optional hour of a memory and of a capsule, and the "no capsules from others" switch.
+// the server also runs without these columns (the hour and the switch are not saved then),
+// so a database user that may not change tables does not stop the start
+const LATE_COLUMNS = [
   'ALTER TABLE memories ADD COLUMN IF NOT EXISTS memory_time time',
   'ALTER TABLE memories ADD COLUMN IF NOT EXISTS opens_time time',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_capsules boolean NOT NULL DEFAULT true',
 ]
-async function addTimeColumns() {
-  try {
-    for (const sql of TIME_COLUMNS) await db.query(sql)
-  } catch (err) {
-    console.error('could not add the hour columns, hours will not be saved:', err.message)
+async function addLateColumns() {
+  for (const sql of LATE_COLUMNS) {
+    try {
+      await db.query(sql)
+    } catch (err) {
+      console.error('could not run "' + sql + '":', err.message)
+    }
   }
 }
 
 async function updateSchema() {
   await updateTables()
-  await addTimeColumns()
+  await addLateColumns()
 }
 
 async function updateTables() {

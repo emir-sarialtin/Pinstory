@@ -113,4 +113,6 @@ ALTER TABLE participation ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NU
 -- optional hour of the memory, and the hour a time capsule opens (without it: midnight in Turkey)
 ALTER TABLE memories ADD COLUMN IF NOT EXISTS memory_time time;
 ALTER TABLE memories ADD COLUMN IF NOT EXISTS opens_time time;
+-- settings: false = friends can not send this user a time capsule
+ALTER TABLE users ADD COLUMN IF NOT EXISTS allow_capsules boolean NOT NULL DEFAULT true;
 COMMIT;

@@ -1,13 +1,13 @@
 const db = require('../config/db')
-const { PROFILE } = require('./userModel')
+const { PROFILE, TAKES_CAPSULES } = require('./userModel')
 
-// friends and open requests of a user. outgoing = the user sent the request
+// friends and open requests of a user. outgoing = the user sent the request.
+// takesCapsules: the form does not offer a friend who switched capsules off
 function getFriends(userId) {
   return db
     .query(
-      'SELECT ' +
-        PROFILE +
-        ',accepted,sender=$1 AS outgoing FROM friendships JOIN users ON id IN(sender,recipient) WHERE $1 IN(sender,recipient) AND id<>$1',
+      `SELECT ${PROFILE},accepted,sender=$1 AS outgoing,${TAKES_CAPSULES} AS "takesCapsules"
+       FROM friendships JOIN users ON id IN(sender,recipient) WHERE $1 IN(sender,recipient) AND id<>$1`,
       [userId],
     )
     .then((result) => result.rows)

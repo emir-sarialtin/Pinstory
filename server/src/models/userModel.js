@@ -3,8 +3,14 @@ const { DUE } = require('../utils')
 const shares = require('./shareModel')
 
 // the columns of a user that other people may see
-const PROFILE =
-  'id,username,COALESCE(display_name,username) AS name,bio,avatar_url AS "avatarKey",profile_color AS color'
+const PROFILE = 'id,username,COALESCE(display_name,username) AS name,bio,avatar_url AS "avatarKey"'
+
+// only for the user themselves: the background colour of the site and the switches of the settings
+const OWN = 'profile_color AS color,allow_sharing AS "allowSharing"'
+
+// may friends send this user a time capsule? the column was added later (updateSchema.js),
+// to_jsonb lets the query also work on a database that does not have it yet. then everyone takes capsules
+const TAKES_CAPSULES = "COALESCE((to_jsonb(users)->>'allow_capsules')::boolean, true)"
 
 // the first (and only) map of a user decides who can see the profile and the map
 const MAP_PRIVACY = '(SELECT privacy FROM maps WHERE owner_id=users.id ORDER BY id LIMIT 1) AS "mapPrivacy"'
@@ -67,7 +73,10 @@ function getUserByEmail(email) {
 // allowSharing: friends may ask to join the memories of this user ("ortak anı")
 function getProfile(userId) {
   return db
-    .query('SELECT ' + PROFILE + ',allow_sharing AS "allowSharing",' + MAP_PRIVACY + ' FROM users WHERE id=$1', [userId])
+    .query(
+      `SELECT ${PROFILE},${OWN},${TAKES_CAPSULES} AS "allowCapsules",${MAP_PRIVACY} FROM users WHERE id=$1`,
+      [userId],
+    )
     .then((result) => result.rows[0])
 }
 
@@ -95,10 +104,32 @@ function updateProfile(userId, { bio, avatarKey, name, username, color, allowSha
     .query(
       `UPDATE users SET bio=$2,avatar_url=$3,display_name=COALESCE($4,display_name),
          username=COALESCE($5,username),profile_color=$6,allow_sharing=COALESCE($7,allow_sharing)
-       WHERE id=$1 RETURNING ` + PROFILE + ',allow_sharing AS "allowSharing"',
+       WHERE id=$1 RETURNING ${PROFILE},${OWN},${TAKES_CAPSULES} AS "allowCapsules"`,
       [userId, bio, avatarKey, name, username, color, allowSharing],
     )
     .then((result) => result.rows[0])
+}
+
+// is the allow_capsules column there? (the database user of the live site may not be allowed to add it)
+let capsuleColumn = false
+async function hasCapsuleColumn() {
+  if (!capsuleColumn)
+    capsuleColumn = await db.query('SELECT allow_capsules FROM users WHERE false').then(
+      () => true,
+      () => false,
+    )
+  return capsuleColumn
+}
+
+function setAllowCapsules(userId, allowed) {
+  return db.query('UPDATE users SET allow_capsules=$2 WHERE id=$1', [userId, allowed])
+}
+
+// a capsule can only go to someone who did not switch them off
+function takesCapsules(userId) {
+  return db
+    .query(`SELECT ${TAKES_CAPSULES} AS takes FROM users WHERE id=$1`, [userId])
+    .then((result) => Boolean(result.rows[0]?.takes))
 }
 
 // the password hash is only read to compare it with what the user typed
@@ -171,12 +202,16 @@ function deleteUser(userId) {
 
 module.exports = {
   PROFILE,
+  TAKES_CAPSULES,
   searchUsers,
   createUser,
   getUserByEmail,
   getProfile,
   getStats,
   updateProfile,
+  hasCapsuleColumn,
+  setAllowCapsules,
+  takesCapsules,
   getPasswordHash,
   setPasswordHash,
   deleteAccount,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../services/api.js'
+import { applySiteColor } from '../profile/colors.js'
 import { updateMyProfile } from '../../services/socialApi.js'
 import { Tack } from '../layout/Logo.jsx'
 import '../memory/memoryCard.css'
@@ -73,6 +74,7 @@ function RegisterForm({ onRegistered, onLogin, onClose }) {
     api('auth/register', 'POST', data)
       .then((result) => {
         localStorage.setItem('token', result.token)
+        applySiteColor() // the colour of this account, not of whoever used the browser before
         // a photo can only be uploaded with an account, so it goes second.
         // if it fails the account is still fine
         if (!photo) return false

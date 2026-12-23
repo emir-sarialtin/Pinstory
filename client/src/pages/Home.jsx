@@ -27,7 +27,7 @@ import { useVisit } from '../components/visit/useVisit.js'
 import { mainPlace } from '../components/globe/globeMath.js'
 import NightSky from '../components/sky/NightSky.jsx'
 import SkyQuestion from '../components/sky/SkyQuestion.jsx'
-import { applySiteColor, siteStyle } from '../components/profile/colors.js'
+import { applySiteColor } from '../components/profile/colors.js'
 import { firstName } from '../components/visit/turkish.js'
 import { arriveFromList, leaveGlobe } from '../components/memoryList/handoff.js'
 import ThreadReturn from '../components/memoryList/ThreadReturn.jsx'
@@ -422,11 +422,8 @@ function Home() {
   const quiet = !mine || status !== 'ready' || firstPin || newUser
 
   return (
-    // on the map of a friend the sky has the colour that friend picked
-    <div
-      className="fixed inset-0 overflow-hidden bg-site font-sans"
-      style={theirs?.user.color === undefined ? undefined : siteStyle(theirs.user.color)}
-    >
+    // the sky always has our own colour, also on the map of a friend
+    <div className="fixed inset-0 overflow-hidden bg-site font-sans">
       <div className="absolute inset-x-0 bottom-0" style={{ top }}>
         {/* every memory of the map we look at is a star, also on the map of a friend */}
         {signedIn && <NightSky width={width} height={height - top} memories={pins} />}

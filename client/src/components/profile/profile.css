@@ -562,6 +562,10 @@ body:has(.pf-dialog[open]) {
   gap: 4px;
   width: 100%;
 }
+/* something that is shown in the settings but can not be changed there */
+.pf-readonly {
+  overflow-wrap: anywhere;
+}
 .pf-swatches {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

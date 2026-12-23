@@ -66,9 +66,11 @@ function CapsuleFields({ id, recipientId, onRecipient }) {
           onChange={(e) => onRecipient(e.target.value ? Number(e.target.value) : null)}
         >
           <option value="">Kendime</option>
+          {/* a friend who switched capsules off in the settings can not be picked */}
           {friends?.map((f) => (
-            <option key={f.id} value={f.id}>
+            <option key={f.id} value={f.id} disabled={f.takesCapsules === false}>
               {f.name}
+              {f.takesCapsules === false ? ' (kapsül almıyor)' : ''}
             </option>
           ))}
         </select>

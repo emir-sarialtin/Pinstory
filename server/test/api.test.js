@@ -401,10 +401,81 @@ test('Pinstory API', async (t) => {
     assert.equal(fromCem.locked, true)
     assert.equal((await call(d, 'GET', 'profile')).friendCount, 0)
 
-    // a map that was private before this version is open to friends after the next start
+    // a map that was closed before this version stays closed until its owner picks one of the two
     await engine.query("UPDATE maps SET privacy='private' WHERE owner_id=$1", [derya.id])
     await require('../src/config/updateSchema')()
+    assert.equal((await call(d, 'GET', 'profile')).mapPrivacy, 'private')
+    const [deryaMap] = await call(d, 'GET', 'maps')
+    await call(d, 'PATCH', 'maps/' + deryaMap.id, 200, { privacy: 'friends' })
     assert.equal((await call(d, 'GET', 'profile')).mapPrivacy, 'friends')
+  })
+  await t.test('own settings stay with the own account: colour, e-mail, username', async () => {
+    // deniz and burcu again: signing up is limited, also here
+    const deniz = await call(a, 'GET', 'profile')
+    const burcu = await call(b, 'GET', 'profile')
+    await call(b, 'POST', 'friends/' + deniz.id, 201)
+    await call(a, 'PATCH', 'friends/' + burcu.id, 204)
+
+    // the colour of one account never reaches another one, not even a friend
+    await call(a, 'PATCH', 'profile', 200, { color: 'murdum' })
+    assert.equal((await call(a, 'GET', 'profile')).color, 'murdum')
+    assert.equal((await call(b, 'GET', 'profile')).color, null)
+    assert.equal('color' in (await call(b, 'GET', 'users/' + deniz.id)), false)
+    assert.equal((await call(b, 'GET', 'friends')).some((u) => 'color' in u), false)
+
+    // the e-mail is only in the own profile
+    assert.equal(deniz.email, 'deniz@example.org')
+    assert.equal('email' in (await call(b, 'GET', 'users/' + deniz.id)), false)
+    assert.equal((await call(b, 'GET', 'users?q=deniz')).some((u) => 'email' in u), false)
+
+    // two people can have the same name, but not the same username. capital letters do not make it another one
+    await call(a, 'PATCH', 'profile', 200, { name: 'Aynı İsim' })
+    assert.equal((await call(b, 'PATCH', 'profile', 200, { name: 'Aynı İsim' })).name, 'Aynı İsim')
+    assert.equal((await call(b, 'PATCH', 'profile', 409, { username: 'Deniz' })).field, 'username')
+    await call(b, 'PATCH', 'profile', 200, { username: 'Burcu' }) // the own username in other letters is fine
+    await call(b, 'PATCH', 'profile', 200, { username: 'burcu', name: 'burcu' })
+  })
+  await t.test('a capsule for a friend: notification, and switching capsules off', async () => {
+    // deniz and burcu are friends since the test above
+    const deniz = await call(a, 'GET', 'profile')
+    const burcu = await call(b, 'GET', 'profile')
+    const gift = { ...pin, title: 'Secret', privacy: 'private', opensOn: '2099-01-01', recipientId: burcu.id }
+    const capsules = async (token) => (await call(token, 'GET', 'notifications')).capsules
+
+    // the friend hears who sent it and when it opens, nothing about what is inside
+    const sent = await call(a, 'POST', 'memories', 201, gift)
+    const [news] = await capsules(b)
+    assert.deepEqual(Object.keys(news).sort(), ['createdAt', 'id', 'memoryId', 'opensOn', 'seen', 'sender'])
+    assert.deepEqual([news.memoryId, news.opensOn, news.seen, news.sender.id], [sent.id, '2099-01-01', false, deniz.id])
+    assert.deepEqual(await capsules(a), []) // not for the sender
+    // it is not also listed as a new memory
+    assert.equal((await call(b, 'GET', 'notifications')).memories.some((n) => n.memoryId === sent.id), false)
+    await call(b, 'PATCH', 'notifications/seen', 204, { lastId: news.id })
+    assert.equal((await capsules(b))[0].seen, true)
+    // a capsule for yourself tells nobody
+    await call(a, 'POST', 'memories', 201, { ...gift, recipientId: undefined })
+    assert.equal((await capsules(b)).length, 1)
+    // taken off the map: the notification goes with it
+    await call(b, 'DELETE', 'memories/' + sent.id, 204)
+    assert.deepEqual(await capsules(b), [])
+
+    // switched off: friends can not send one any more, and their form knows it
+    assert.equal(burcu.allowCapsules, true)
+    await call(b, 'PATCH', 'profile', 400, { allowCapsules: 'no' })
+    assert.equal((await call(b, 'PATCH', 'profile', 200, { allowCapsules: false })).allowCapsules, false)
+    assert.equal((await call(b, 'PATCH', 'profile', 200, { bio: 'x' })).allowCapsules, false) // not sent = stays
+    assert.equal((await call(a, 'GET', 'friends'))[0].takesCapsules, false)
+    await call(a, 'POST', 'memories', 403, gift)
+    assert.deepEqual(await capsules(b), [])
+    // burcu can still send one himself, and switch it on again
+    await call(b, 'POST', 'memories', 201, { ...gift, recipientId: deniz.id })
+    assert.equal((await capsules(a)).length, 1)
+    await call(b, 'PATCH', 'profile', 200, { allowCapsules: true })
+    await call(a, 'POST', 'memories', 201, gift)
+    assert.equal((await capsules(b)).length, 1)
+    // friendship over: the capsule is not shown to the friend any more, so the notification is not either
+    await call(a, 'DELETE', 'friends/' + burcu.id, 204)
+    assert.deepEqual(await capsules(b), [])
   })
   await t.test('shared memories: request, approval, two views, privacy and leaving', async () => {
     const photos = require('../src/services/photos')

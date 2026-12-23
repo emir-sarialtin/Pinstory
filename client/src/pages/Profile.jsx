@@ -9,7 +9,7 @@ import CapsuleShelf from '../components/profile/CapsuleShelf.jsx'
 import ProfileCard from '../components/profile/ProfileCard.jsx'
 import ProfileStats from '../components/profile/ProfileStats.jsx'
 import Settings from '../components/profile/Settings.jsx'
-import { applySiteColor, siteStyle } from '../components/profile/colors.js'
+import { applySiteColor } from '../components/profile/colors.js'
 import SharedList from '../components/shared/SharedList.jsx'
 import { getUserProfile, savePhoto, signOut } from '../services/profile.js'
 import { acceptFriendRequest, getFriends, profileData, sendFriendRequest } from '../services/socialApi.js'
@@ -18,11 +18,10 @@ import '../components/profile/profile.css'
 // the photo window is only needed when a photo is picked
 const PhotoCropper = lazy(() => import('../components/profile/PhotoCropper.jsx'))
 
-// color: on the profile of somebody else the page takes the colour that person picked.
-// our own profile has the colour of the whole site
-function Page({ color, children }) {
+// the page has the colour we picked for the site, also on the profile of somebody else
+function Page({ children }) {
   return (
-    <div className="pf-page" style={color === undefined ? undefined : siteStyle(color)}>
+    <div className="pf-page">
       <Navbar />
       <main className="pf-main">{children}</main>
     </div>
@@ -165,7 +164,9 @@ function MyProfile() {
             <p className="pf-privacy-note">
               {profile.mapPrivacy === 'public'
                 ? 'Profilin ve haritan herkese açık.'
-                : 'Profilin ve haritan gizli, sadece arkadaşların görür.'}
+                : profile.mapPrivacy === 'private'
+                  ? 'Haritan herkese kapalı, arkadaşların da göremiyor. Ayarlardan değiştirebilirsin.'
+                  : 'Profilin ve haritan gizli, sadece arkadaşların görür.'}
             </p>
             {photoState.error && !cropFile && (
               <p role="alert" className="pf-problem">
@@ -301,7 +302,7 @@ function OtherProfile({ id }) {
   }
 
   return (
-    <Page color={profile.color}>
+    <Page>
       <div className="pf-columns">
         <ProfileCard profile={profile} />
         <div className="pf-rest">
