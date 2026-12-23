@@ -74,7 +74,7 @@ function CapsuleShelf({ capsules, onOpen }) {
       {full ? (
         <p className="pf-capsule-hint">En fazla {CAPSULE_MAX} kapalı kapsülün olabilir.</p>
       ) : (
-        <Link to="/add" state={{ behind: location, capsule: true }} className="btn btn-card btn-line pf-capsule-new">
+        <Link to="/add" state={{ behind: location, capsule: true }} className="pf-foot-button pf-capsule-new">
           {count === 0 ? 'İlk kapsülünü mühürle' : 'Yeni kapsül mühürle'}
         </Link>
       )}

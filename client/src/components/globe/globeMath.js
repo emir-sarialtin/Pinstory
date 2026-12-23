@@ -27,7 +27,7 @@ export function restingGlobe(width, height) {
   const centerY = height * 0.96
   const skyHeight = centerY - radius
   // the capsules fly this far above the brass ring, and the question sits above their path
-  const orbitGap = Math.min(Math.max(skyHeight * 0.34, 44), 100)
+  const orbitGap = Math.min(Math.max(skyHeight * 0.3, 44), 84)
   const textY = Math.min(skyHeight * 0.42, skyHeight - orbitGap - 70)
   return { radius, centerX: width / 2, centerY, skyHeight, orbitGap, textY }
 }
@@ -57,21 +57,67 @@ export function groupMemories(memories, gap) {
   return groups
 }
 
-// the thread between pins: goes from memory to memory in time order
-export function threadBetween(groups) {
-  const steps = groups
-    .flatMap((g) => g.memories.map((m) => ({ date: m.date, group: g })))
-    .sort((a, b) => a.date.localeCompare(b.date))
-  const arcs = new Map()
-  for (let i = 1; i < steps.length; i++) {
-    const a = steps[i - 1].group
-    const b = steps[i].group
-    if (a === b) continue
-    // going back and forth between two places is still one line
-    const key = [a.id, b.id].sort().join('-')
-    arcs.set(key, { startLat: a.lat, startLng: a.lng, endLat: b.lat, endLng: b.lng, length: distance(a, b) })
+// the point at share t (0 to 1) of the shortest way from a to b
+function pointBetween(a, b, t) {
+  const angle = distance(a, b) * DEG
+  if (angle < 0.0001) return { lat: a.lat, lng: a.lng }
+  const fromA = Math.sin((1 - t) * angle) / Math.sin(angle)
+  const fromB = Math.sin(t * angle) / Math.sin(angle)
+  // both places as x, y, z on a ball, mixed, and turned back into lat / lng
+  const x = fromA * Math.cos(a.lat * DEG) * Math.cos(a.lng * DEG) + fromB * Math.cos(b.lat * DEG) * Math.cos(b.lng * DEG)
+  const y = fromA * Math.cos(a.lat * DEG) * Math.sin(a.lng * DEG) + fromB * Math.cos(b.lat * DEG) * Math.sin(b.lng * DEG)
+  const z = fromA * Math.sin(a.lat * DEG) + fromB * Math.sin(b.lat * DEG)
+  return { lat: Math.atan2(z, Math.hypot(x, y)) / DEG, lng: Math.atan2(y, x) / DEG }
+}
+
+const PIECE = 6 // degrees, the longest piece of a line
+
+// globe.gl draws a line as one flat curve, so a long line dives under the globe in the middle
+// (that is why the lines were lost over the oceans). we cut it into short pieces that stay on top.
+// dash: how long one dash and its gap are together, in degrees
+function cutLine(a, b, dash) {
+  const length = distance(a, b)
+  const count = Math.max(1, Math.ceil(length / PIECE))
+  const dashes = Math.max(1, Math.round(length / count / dash))
+  const pieces = []
+  for (let i = 0; i < count; i++) {
+    const from = pointBetween(a, b, i / count)
+    const to = pointBetween(a, b, (i + 1) / count)
+    pieces.push({
+      startLat: from.lat,
+      startLng: from.lng,
+      endLat: to.lat,
+      endLng: to.lng,
+      length: length / count,
+      // every piece ends with a gap, so the dashes go on evenly over the cuts
+      dashLength: 0.55 / dashes,
+      dashGap: 0.45 / dashes,
+    })
   }
-  return [...arcs.values()]
+  return pieces
+}
+
+// the threads between pins: every emotion has its own thread, it goes through
+// the memories of that emotion in time order. a memory that is alone in its emotion,
+// or has no emotion, gets no thread
+export function threadBetween(groups, dash) {
+  const steps = groups
+    .flatMap((g) => g.memories.map((m) => ({ date: m.date, emotion: m.emotion, group: g })))
+    .filter((step) => step.emotion)
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const last = {} // the newest pin of each emotion so far
+  const lines = new Map()
+  steps.forEach(({ emotion, group }) => {
+    const before = last[emotion]
+    last[emotion] = group
+    if (!before || before === group) return
+    // going back and forth between two places is still one line
+    const key = emotion + '-' + [before.id, group.id].sort().join('-')
+    lines.set(key, { emotion, from: before, to: group })
+  })
+  return [...lines.values()].flatMap((line) =>
+    cutLine(line.from, line.to, dash).map((piece) => ({ ...piece, emotion: line.emotion })),
+  )
 }
 
 // where to look at first: the pin with the most memories

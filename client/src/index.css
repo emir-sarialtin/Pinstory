@@ -13,12 +13,24 @@
   --color-pin: #c2352b;
   --color-pin-dark: #a32a22;
   --color-note: #f6d56b;
+  --color-note-dark: #eac44a;
   --color-brass: #c9a65a;
   --color-edge: #7f7a62;
 
-  --font-sans: 'Figtree', system-ui, sans-serif;
-  --font-display: 'Young Serif', Georgia, serif;
+  --font-sans: 'polymath', 'Figtree', system-ui, sans-serif;
+  --font-display: 'polymath-display', 'polymath', 'Young Serif', Georgia, serif;
   --font-hand: 'Kalam', 'Segoe Print', cursive;
+}
+
+/* the background colour the user picked for the map, the list and the profile (components/profile/colors.js).
+   the top bar does not use it, it stays petrol */
+:root {
+  --site-bg: var(--color-deep);
+  --site-muted: #bcd3cf;
+}
+.bg-site {
+  background: var(--site-bg);
+  transition: background-color 0.3s;
 }
 
 body {
@@ -59,6 +71,14 @@ body {
 .btn-card {
   background: var(--color-card);
   color: var(--color-ink);
+}
+/* the yellow of the logo, for the buttons that lie on the map */
+.btn-note {
+  background: var(--color-note);
+  color: var(--color-ink);
+}
+.btn-note:hover {
+  background: var(--color-note-dark);
 }
 /* for a light button on a light background */
 .btn-line {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import Globe from 'react-globe.gl'
-import { createDraft, createNote } from './globeNote.js'
+import { THREAD, createDraft, createNote } from './globeNote.js'
 import OrbitCapsule from '../sky/OrbitCapsule.jsx'
 import { MAP_TILES } from '../../services/mapTiles.js'
 import { TILE_HEIGHT, createTiles } from './globeTiles.js'
@@ -21,6 +21,14 @@ const NOTE_GAP = 75 // px between two pins before they become one
 const TILE_ALTITUDE = 0.5 // map tiles are shown below this height
 const ADD_ALTITUDE = 0.15 // a click is exact enough to add a memory below this height
 const DIVE_ALTITUDE = 0.04 // how deep the login dive goes
+
+// how high the middle of a line piece must be so it does not go under the ground.
+// a piece of 6 degrees sinks about 0.0006 globe radiuses, a short one almost nothing
+function lineHeight(degrees) {
+  const half = (degrees * Math.PI) / 360
+  const sink = 1 - (Math.cos(half) + 3 * Math.cos(half / 2)) / 4
+  return TILE_HEIGHT * 3 + sink * 1.2
+}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
@@ -79,6 +87,7 @@ function takePicture(globe, stage) {
 // start: where to look first, onOpen(memories): a note was clicked, onAdd(place): "add a memory here"
 // (without onAdd nothing can be added, that is the map of a friend)
 // capsules: the closed time capsules, each one flies around the globe as a satellite. onCapsules(capsule): one was clicked or came down
+// sky: what is shown over the sky while the globe rests (the question), it goes away when we zoom in
 function AtlasGlobe({
   ref,
   width,
@@ -91,6 +100,7 @@ function AtlasGlobe({
   onAdd,
   onClose,
   onCapsules,
+  sky,
 }) {
   const globeRef = useRef()
   const stageRef = useRef()
@@ -404,7 +414,7 @@ function AtlasGlobe({
   const closer = Math.max(1, CLOSE_ALTITUDE / altitude)
   const gap = 2 ** (Math.round(Math.log2(NOTE_GAP / pxPerDegree / closer) * 2) / 2)
   const groups = useMemo(() => groupMemories(memories, gap), [memories, gap])
-  const thread = useMemo(() => threadBetween(groups), [groups])
+  const thread = useMemo(() => threadBetween(groups, gap * 0.2), [groups, gap])
 
   function openGroup(group) {
     setDraft(null)
@@ -448,16 +458,17 @@ function AtlasGlobe({
           spot.draft ? createDraft(() => onAdd({ lat: spot.lat, lng: spot.lng })) : createNote(spot, openGroup)
         }
         arcsData={spinning ? NOTHING : thread}
-        arcColor={() => '#c2352b'}
+        arcColor={(arc) => THREAD[arc.emotion]}
         arcStroke={gap * 0.045}
-        // flat when we are close, but always a little above the map tiles
+        // close to the ground, but always above the map tiles (see lineHeight)
         arcStartAltitude={TILE_HEIGHT * 1.5}
         arcEndAltitude={TILE_HEIGHT * 1.5}
-        arcAltitude={(arc) => Math.max(TILE_HEIGHT * 3, arc.length * clamp(gap / 6000, 0.00003, 0.001))}
-        arcDashLength={0.03}
-        arcDashGap={0.025}
+        arcAltitude={(arc) => lineHeight(arc.length)}
+        arcDashLength="dashLength"
+        arcDashGap="dashGap"
         arcsTransitionDuration={0}
       />
+      {!spinning && altitude > homeAltitude * 0.9 && sky}
       {/* the time capsules in orbit, they leave when we go down to the map */}
       {!spinning && capsules.length > 0 && altitude > CLOSE_ALTITUDE && (
         <OrbitCapsule

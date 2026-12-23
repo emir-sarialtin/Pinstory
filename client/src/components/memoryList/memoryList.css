@@ -9,20 +9,35 @@
   flex: 0 1 auto;
   min-width: 0;
   min-height: 46px;
-  padding: 8px 10px;
+  padding: 8px 14px;
   border: 1.5px solid var(--color-edge);
   border-radius: 6px;
-  background: var(--color-card);
+  /* a light tone of the logo yellow, pure white looked foreign on the site */
+  background-color: #fbeebb;
   cursor: pointer;
+}
+/* the browser draws its own arrow with its own space, so the box was wider on the right.
+   we draw the arrow ourselves: 14px from the text to the left edge, 14px from the arrow to the right edge */
+select.nl-select {
+  padding-right: 38px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2320323a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 8px;
 }
 .nl-tag {
   flex: 0 1 150px;
   cursor: text;
 }
 .nl-select.is-set {
-  border-color: var(--color-sea);
-  background: var(--color-shallow);
+  border-color: var(--color-ink);
+  background-color: var(--color-note);
   font-weight: 600;
+}
+.nl-search.nl-fill {
+  padding-inline: 14px;
+  background-color: #fbeebb;
 }
 @media (min-width: 768px) {
   .nl-search {
@@ -42,7 +57,7 @@
   width: fit-content;
   margin: 0 auto;
   padding: 6px 14px;
-  background: var(--color-deep); /* the line goes behind the year */
+  background: var(--site-bg); /* the line goes behind the year */
   color: var(--color-paper);
   font: 400 30px/1.2 var(--font-display);
 }
@@ -325,7 +340,7 @@
 /* ---------- from the list back to the globe (ThreadReturn) ---------- */
 /* the dark sea of the list stays for a moment, the globe comes out from under it */
 .nl-return {
-  background: var(--color-deep);
+  background: var(--site-bg);
   animation: nl-clear 0.5s 0.1s ease-out both;
 }
 @keyframes nl-clear {

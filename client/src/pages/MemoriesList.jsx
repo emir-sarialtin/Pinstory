@@ -154,7 +154,7 @@ function MemoriesList() {
   const ready = layout && layout.nodes.length > 0 && layout.nodes.length === visible.length
 
   return (
-    <div className="min-h-screen bg-deep pb-16 font-sans sm:pb-0">
+    <div className="min-h-screen bg-site pb-16 font-sans sm:pb-0">
       <div className="sticky -top-14 z-[1100] bg-card shadow-md sm:top-0">
         <Navbar />
         {memories?.length > 0 && (
