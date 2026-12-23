@@ -1,8 +1,10 @@
-/* profile page. --pf-bg, --pf-ink and --pf-muted come from the colour the user picked */
+/* profile page. the background is the site colour the user picked (always dark), so the text is light */
 .pf-page {
   min-height: 100dvh;
-  background: var(--pf-bg, var(--color-paper));
-  color: var(--pf-ink, var(--color-ink));
+  --pf-ink: var(--color-paper);
+  --pf-muted: var(--site-muted);
+  background: var(--site-bg);
+  color: var(--color-paper);
   font-family: var(--font-sans);
   transition: background-color 0.3s;
 }
@@ -151,21 +153,39 @@
 }
 
 /* the numbers */
+/* one framed strip, a thin line between the numbers (like a table in an old atlas).
+   on a phone two in a row, so a long emotion name has room */
 .pf-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5px;
+  align-self: stretch;
+  overflow: hidden;
+  margin-bottom: 6px;
+  border: 1.5px solid var(--pf-line);
+  border-radius: 6px;
+  background: var(--pf-line); /* shows through the gaps as the lines */
+  --pf-line: color-mix(in srgb, currentColor 28%, var(--site-bg));
+}
+.pf-stats > li {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 8px;
-  margin-bottom: 4px;
+  background: color-mix(in srgb, currentColor 7%, var(--site-bg));
+}
+/* three numbers (nobody has an emotion yet): the last one takes the whole row */
+.pf-stats > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .pf-stat {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
-  min-width: 84px;
-  padding: 6px 12px;
-  border-radius: 6px;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 10px;
   color: inherit;
+  text-align: center;
 }
 .pf-stat.is-button {
   cursor: pointer;
@@ -175,13 +195,15 @@
   text-underline-offset: 3px;
 }
 .pf-stat.is-button:hover {
-  background: #ffffff40;
+  background: #ffffff1f;
 }
 .pf-number {
+  color: var(--color-note);
   font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 400;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .pf-number-label {
   color: var(--pf-muted, var(--color-muted));
@@ -317,8 +339,28 @@ button.pf-capsule-button:hover .pf-capsule-svg {
 }
 .pf-foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 12px;
+}
+/* "Çıkış yap" and "Yönetim": framed like the settings button on top */
+.pf-foot-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pf-foot-button:hover {
+  background: #ffffff26;
+}
+.pf-foot-button svg {
+  width: 20px;
+  height: 20px;
 }
 .pf-quiet {
   min-height: 44px;
@@ -623,17 +665,21 @@ body:has(.pf-dialog[open]) {
     margin-top: 0;
     text-align: left;
   }
+  /* all the numbers in one row */
   .pf-stats {
-    justify-content: space-between;
-    margin: 0 -12px 6px;
-    padding-bottom: 18px;
-    border-bottom: 1.5px solid color-mix(in srgb, currentColor 20%, transparent);
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin-bottom: 10px;
+  }
+  .pf-stats > li:last-child:nth-child(odd) {
+    grid-column: auto;
   }
   .pf-stat {
-    align-items: flex-start;
+    padding: 16px 12px;
   }
   .pf-number {
-    font-size: 2.25rem;
+    font-size: 2rem;
   }
   .pf-facts .pf-problem {
     margin: 0;

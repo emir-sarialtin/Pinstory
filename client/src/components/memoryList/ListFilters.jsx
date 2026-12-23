@@ -30,7 +30,7 @@ function ListFilters({ options, filters, onChange, shown, total }) {
         onChange={(e) => set('name')(e.target.value)}
         placeholder="İsimle ara"
         aria-label="Anı ya da kişi adıyla ara"
-        className="field nl-search"
+        className="field nl-search nl-fill"
       />
       <button
         type="button"

@@ -9,7 +9,7 @@ import GlassCapsule from '../components/profile/GlassCapsule.jsx'
 import ProfileCard from '../components/profile/ProfileCard.jsx'
 import ProfileStats from '../components/profile/ProfileStats.jsx'
 import Settings from '../components/profile/Settings.jsx'
-import { colorOf } from '../components/profile/colors.js'
+import { applySiteColor, siteStyle } from '../components/profile/colors.js'
 import SharedList from '../components/shared/SharedList.jsx'
 import { getUserProfile, savePhoto, signOut } from '../services/profile.js'
 import { acceptFriendRequest, getFriends, profileData, sendFriendRequest } from '../services/socialApi.js'
@@ -18,11 +18,11 @@ import '../components/profile/profile.css'
 // the photo window is only needed when a photo is picked
 const PhotoCropper = lazy(() => import('../components/profile/PhotoCropper.jsx'))
 
-// the whole page takes the colour the owner of the profile picked
+// color: on the profile of somebody else the page takes the colour that person picked.
+// our own profile has the colour of the whole site
 function Page({ color, children }) {
-  const c = colorOf(color)
   return (
-    <div className="pf-page" style={{ '--pf-bg': c.bg, '--pf-ink': c.ink, '--pf-muted': c.muted }}>
+    <div className="pf-page" style={color === undefined ? undefined : siteStyle(color)}>
       <Navbar />
       <main className="pf-main">{children}</main>
     </div>
@@ -61,7 +61,11 @@ function MyProfile() {
   useEffect(() => {
     let ignore = false
     profileData()
-      .then((result) => !ignore && setData(result))
+      .then((result) => {
+        if (ignore) return
+        setData(result)
+        applySiteColor(result.profile.color) // in case it was changed on another device
+      })
       .catch((err) => !ignore && setError(err.message))
     return () => {
       ignore = true
@@ -142,7 +146,7 @@ function MyProfile() {
   const pickPhoto = () => fileInput.current.click()
 
   return (
-    <Page color={profile.color}>
+    <Page>
       <div className="pf-top">
         <button type="button" className="pf-settings" onClick={() => setWindow('settings')}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -200,11 +204,15 @@ function MyProfile() {
 
       <div className="pf-foot">
         {profile.role === 'admin' && (
-          <Link className="pf-link" to="/admin">
+          <Link className="pf-foot-button" to="/admin">
             Yönetim
           </Link>
         )}
-        <button type="button" className="pf-link" onClick={signOut}>
+        <button type="button" className="pf-foot-button" onClick={signOut}>
+          {/* a door with an arrow going out */}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />
+          </svg>
           Çıkış yap
         </button>
       </div>

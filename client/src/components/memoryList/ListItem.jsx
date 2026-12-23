@@ -1,4 +1,4 @@
-import { PAPER } from '../globe/globeNote.js'
+import { paperOf } from '../globe/globeNote.js'
 import { emotionOf } from '../yearReview/emotions.js'
 import { currentUserId, formatDate, tagLabel } from '../memory/memoryUtils.js'
 import { faceOf, otherName } from '../shared/sharedUtils.js'
@@ -24,7 +24,7 @@ function ListItem({ memory: whole, index, link, active, onActive, onOpen }) {
       <button
         type="button"
         className={'nl-card' + (memory.photoUrl ? ' nl-polaroid' : '')}
-        style={memory.photoUrl ? undefined : { background: PAPER[memory.emotion] || PAPER.mutluluk }}
+        style={memory.photoUrl ? undefined : { background: paperOf(memory.emotion) }}
         onPointerEnter={(e) => e.pointerType === 'mouse' && onActive(memory.id)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && onActive(null)}
         onFocus={(e) => e.target.matches(':focus-visible') && onActive(memory.id)}

@@ -3,8 +3,12 @@ const users = require('../models/userModel')
 const photos = require('../services/photos')
 const { check, id, str, username: validName, password: validPassword, found } = require('../utils')
 
-// the background colours a profile can have. the frontend has the same names (components/profile/colors.js)
-const COLORS = ['kagit', 'deniz', 'kum', 'gul', 'adacayi', 'gece']
+// the background colours of the site. the frontend has the same names (components/profile/colors.js).
+// the second row are the old profile colours, an account may still have one of them saved
+const COLORS = [
+  'petrol', 'lacivert', 'murdum', 'orman', 'kahve',
+  'kagit', 'deniz', 'kum', 'gul', 'adacayi', 'gece',
+]
 
 // database row -> what the frontend gets, with a link to the photo instead of its key
 async function toUserJson({ avatarKey, ...user }) {
