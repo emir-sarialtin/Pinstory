@@ -197,7 +197,7 @@ uses sample data from `server/src/data/demoMemories.js`, so it works without a d
 
 ## Logo
 
-The PinStory logo was designed specially for this project: a pushpin on a yellow note, with the dashed route lines of the map.
+The PinStory logo was designed specially for this project: a pushpin on a yellow note, with the dashed route lines of the map. Designed by Emir Sarıaltın.
 
 ![PinStory logo board](docs/logo/pinstory-logoboard.png)
 
