@@ -1,5 +1,5 @@
 // one memory: list, read, create, edit, delete (issue #3). Needs a signed-in user.
-import { api, getMemories, uploadPhoto } from './api.js'
+import { api, getMemories, uploadPhoto, uploadVideo } from './api.js'
 
 // own memories (and approved shared ones), newest first.
 // Time capsules that are still closed are left out here, the globe shows them.
@@ -17,10 +17,12 @@ export function getMemory(id) {
   return api('memories/' + encodeURIComponent(id))
 }
 
-// fields: what MemoryForm gives. file: a new photo, removePhoto: drop the old one
-async function withPhoto(fields, { file, removePhoto } = {}) {
+// fields: what MemoryForm gives. file: a new photo, video: a new video instead of it ({ file, poster }),
+// removePhoto: drop the old one
+async function withPhoto(fields, { file, video, removePhoto } = {}) {
   const data = { ...fields }
-  if (file) data.photoKey = await uploadPhoto(file)
+  if (video) data.photoKey = await uploadVideo(video)
+  else if (file) data.photoKey = await uploadPhoto(file)
   else if (removePhoto) data.photoKey = null
   return data
 }

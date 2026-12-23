@@ -31,7 +31,12 @@ function ListItem({ memory: whole, index, link, active, onActive, onOpen }) {
         onBlur={() => onActive(null)}
         onClick={() => onOpen(whole)}
       >
-        {memory.photoUrl && <img src={memory.photoUrl} alt="" loading="lazy" className="nl-photo" />}
+        {memory.photoUrl && (
+          // a memory with a video shows a still picture of it here, with a small play mark
+          <span className={'nl-media' + (memory.videoUrl ? ' is-video' : '')}>
+            <img src={memory.photoUrl} alt="" loading="lazy" className="nl-photo" />
+          </span>
+        )}
         <span className="nl-title">{memory.title}</span>
         <span className="nl-meta">
           <time dateTime={memory.date}>{formatDate(memory.date)}</time>

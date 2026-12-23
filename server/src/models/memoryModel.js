@@ -1,4 +1,5 @@
 const photos = require('../services/photos')
+const videos = require('../services/videos')
 const db = require('../config/db')
 const { TODAY, DUE } = require('../utils')
 
@@ -35,7 +36,11 @@ function getMemoriesOfYear(userId, year) {
     .query(sql, [userId, year])
     .then((result) =>
       Promise.all(
-        result.rows.map(async (row) => ({ ...row, photo_url: await photos.sign(row.photo_url) })),
+        result.rows.map(async (row) => ({
+          ...row,
+          photo_url: await photos.sign(row.photo_url),
+          video_url: await videos.sign(row.photo_url),
+        })),
       ),
     )
 }
@@ -157,6 +162,13 @@ function countCapsules(ownerId) {
     .then((result) => result.rows[0].count)
 }
 
+// memories of this user that have a video instead of a photo
+function countVideos(ownerId) {
+  return db
+    .query("SELECT count(*)::int AS count FROM memories WHERE owner_id=$1 AND photo_url ~ '[.](mp4|webm)$'", [ownerId])
+    .then((result) => result.rows[0].count)
+}
+
 // a capsule has two seals: one for the owner and one for the friend who got it
 function openCapsule(memoryId, forRecipient) {
   const side = forRecipient ? 'recipient_opened' : 'owner_opened'
@@ -175,7 +187,7 @@ function removeGift(memoryId, recipientId) {
 
 function deleteMemory(memoryId, ownerId) {
   return db
-    .query('DELETE FROM memories WHERE id=$1 AND owner_id=$2 RETURNING id', [memoryId, ownerId])
+    .query('DELETE FROM memories WHERE id=$1 AND owner_id=$2 RETURNING id, photo_url', [memoryId, ownerId])
     .then((result) => result.rows[0])
 }
 
@@ -188,6 +200,7 @@ module.exports = {
   saveMemory,
   hasTimeColumns,
   countCapsules,
+  countVideos,
   openCapsule,
   removeGift,
   deleteMemory,

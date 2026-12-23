@@ -19,8 +19,11 @@ function key(value, owner) {
   )
   return value
 }
+// a memory with a video keeps the key of the video here (see videos.js).
+// its still picture has the same name in this bucket, so every page that shows a photo just works
 async function sign(path) {
   if (!path) return null
+  path = path.replace(/\.(mp4|webm)$/, '.jpg')
   const { data, error } = await storage().createSignedUrl(path, 300)
   check(!error, 502, 'Photo unavailable')
   return data.signedUrl

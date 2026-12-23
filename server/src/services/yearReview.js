@@ -242,6 +242,7 @@ function buildYearReview(memories, year) {
           city: m.city,
           emotion: m.emotion,
           photoUrl: m.photo_url,
+          videoUrl: m.video_url || null,
           musicUrl: m.music_url,
           people: m.people || [],
         },

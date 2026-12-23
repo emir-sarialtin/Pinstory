@@ -355,3 +355,22 @@ body:has(.mp-dialog[open]) {
     animation: none;
   }
 }
+
+/* the chosen photo in the form. a video shows one frame with a play mark on it */
+.mp-media {
+  position: relative;
+  flex: none;
+}
+.mp-media.is-video::after,
+.nl-media.is-video::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 30px;
+  height: 30px;
+  margin: auto;
+  border-radius: 50%;
+  background: #fffcf3e6
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2320323a' d='M8 5l12 7-12 7z'/%3E%3C/svg%3E")
+    center / 16px no-repeat;
+}

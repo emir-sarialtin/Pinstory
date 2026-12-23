@@ -28,6 +28,7 @@ export function viewsOf(memory) {
       name: memory.ownerName,
       note: memory.note,
       photoUrl: memory.photoUrl,
+      videoUrl: memory.videoUrl,
       musicUrl: memory.musicUrl,
       emotion: memory.emotion,
     },
@@ -40,7 +41,7 @@ export function faceOf(memory, userId) {
   const view = memory.shared?.views?.find((v) => v.userId === userId)
   if (!view || view.userId === memory.ownerId) return memory
   const { note, photoUrl, musicUrl, emotion } = view
-  return { ...memory, note, photoUrl, musicUrl, emotion }
+  return { ...memory, note, photoUrl, videoUrl: view.videoUrl || null, musicUrl, emotion }
 }
 
 // ["Ali", "Ayşe", "Can"] -> "Ali, Ayşe ve Can"

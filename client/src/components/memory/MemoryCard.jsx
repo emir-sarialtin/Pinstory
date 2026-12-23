@@ -7,6 +7,7 @@ import { emotionOf } from '../yearReview/emotions.js'
 import Atmosphere from './Atmosphere.jsx'
 import EditMemory from './EditMemory.jsx'
 import EmotionAnimation from './EmotionAnimation.jsx'
+import MemoryVideo from './MemoryVideo.jsx'
 import OwnerActions from './OwnerActions.jsx'
 import SongPlayer from './SongPlayer.jsx'
 import { useCrumple } from '../transitions/useCrumple.js'
@@ -17,15 +18,27 @@ import './memoryCard.css'
 // one side of the card: the polaroid (or the note paper) with the text of one person.
 // a normal memory has one side. title, place and date are the same on every side.
 // order: 0 for the owner's side, 1, 2, ... for the partners, each one writes on a paper of another colour.
-// children: the song and the buttons, only the side that is shown gets them
-function Paper({ memory, view, shown, order, children }) {
+// children: the song and the buttons, only the side that is shown gets them.
+// sound, onSound: the sound of the video, if this side has one instead of a photo
+function Paper({ memory, view, shown, order, sound, onSound, children }) {
   const place = placeOf(memory)
   const friend = capsuleFriend(memory)
   const ownerSide = view.userId === memory.ownerId
   return (
     <article className={'oc-paper' + (view.photoUrl ? ' oc-polaroid' : ' oc-note') + (order ? ' oc-second oc-side-' + (((order - 1) % 5) + 1) : '')}>
       <span className="mc-tack" style={{ '--pin-color': emotionOf(view.emotion).color }} aria-hidden="true" />
-      {view.photoUrl && <img className="oc-photo" src={view.photoUrl} alt={memory.title} />}
+      {view.videoUrl ? (
+        <MemoryVideo
+          src={view.videoUrl}
+          poster={view.photoUrl}
+          title={memory.title}
+          active={shown}
+          sound={shown && sound}
+          onSound={onSound}
+        />
+      ) : (
+        view.photoUrl && <img className="oc-photo" src={view.photoUrl} alt={memory.title} />
+      )}
 
       <h2 id={shown ? 'oc-title' : undefined} className="oc-title">
         {memory.title}
@@ -60,6 +73,8 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
   const dialog = useRef()
   const [playKey, setPlayKey] = useState(0)
   const [editing, setEditing] = useState(false)
+  // the video of a memory plays without sound until the user switches it on. then the song waits
+  const [videoSound, setVideoSound] = useState(false)
   // after a delete the paper is crumpled first, then onDeleted runs
   const [crumpled, crumple] = useCrumple(onDeleted)
   const me = currentUserId()
@@ -88,7 +103,8 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
   useEffect(() => {
     if (turned.current) setPlayKey((key) => key + 1)
     turned.current = true
-  }, [side])
+    setVideoSound(false)
+  }, [side, memory.id])
 
   // showModal keeps the keyboard inside the card, close gives the focus back to the pin
   useLayoutEffect(() => {
@@ -105,11 +121,18 @@ function MemoryCard({ memory, fromCapsule, guest, firstView, onClose, onChanged,
   function renderSide(sideView, index) {
     const shown = index === side
     return (
-      <Paper memory={memory} view={sideView} shown={shown} order={index}>
+      <Paper
+        memory={memory}
+        view={sideView}
+        shown={shown}
+        order={index}
+        sound={videoSound}
+        onSound={setVideoSound}
+      >
         {/* only one song plays. the key starts it again when another memory or side is opened */}
         {shown && sideView.musicUrl && (
           <div className="oc-song">
-            <SongPlayer key={memory.id + '-' + index} url={sideView.musicUrl} autoPlay />
+            <SongPlayer key={memory.id + '-' + index} url={sideView.musicUrl} autoPlay={!videoSound} />
           </div>
         )}
         {/* the owner changes the memory itself, so these are on their own side */}

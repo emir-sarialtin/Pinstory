@@ -32,7 +32,12 @@ export function MemoryScene({ scene, phase }) {
         <EmotionAnimation emotion={m.emotion}>
           <article className={'oc-paper' + (m.photoUrl ? ' oc-polaroid' : ' oc-note')}>
             <span className="mc-tack" style={{ '--pin-color': emotionOf(m.emotion).color }} aria-hidden="true" />
-            {m.photoUrl && <img className="oc-photo" src={m.photoUrl} alt="" />}
+            {/* a video plays without its sound here, the film has its own music */}
+            {m.videoUrl ? (
+              <video className="oc-photo" src={m.videoUrl} poster={m.photoUrl} muted loop playsInline autoPlay />
+            ) : (
+              m.photoUrl && <img className="oc-photo" src={m.photoUrl} alt="" />
+            )}
             <h2 className="oc-title">{m.title}</h2>
             {m.note && <p className="oc-text">{m.note}</p>}
             {m.people.length > 0 && <p className="oc-small">Birlikte: {m.people.join(', ')}</p>}

@@ -81,3 +81,24 @@ export async function uploadPhoto(file) {
   const result = await api('photos', 'POST', data)
   return result.photoKey
 }
+
+// a short video and a still picture of it (see components/memory/videoFile.js).
+// the key that comes back is saved as the photoKey of the memory
+export async function uploadVideo({ file, poster }) {
+  const data = new FormData()
+  data.append('video', file)
+  data.append('poster', poster, 'poster.jpg')
+  try {
+    const result = await api('videos', 'POST', data)
+    return result.photoKey
+  } catch (err) {
+    // the texts of api() are about photos
+    throw new Error(
+      {
+        409: 'En fazla 10 anına video ekleyebilirsin. Yenisi için eski videolardan birini kaldır.',
+        413: 'Video en fazla 25 MB olabilir.',
+        415: 'MP4, MOV ya da WebM video seç.',
+      }[err.status] || 'Video yüklenemedi. Tekrar dene.',
+    )
+  }
+}
