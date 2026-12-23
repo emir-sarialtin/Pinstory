@@ -17,7 +17,7 @@ import {
 import MemoryFilters from '../components/memoryMap/MemoryFilters.jsx'
 import ReelButton from '../components/yearReview/ReelButton.jsx'
 import CapsuleWindow from '../components/capsule/CapsuleWindow.jsx'
-import { soonestFirst } from '../components/capsule/capsuleText.js'
+import { isReady, soonestFirst } from '../components/capsule/capsuleText.js'
 import MemoryCard from '../components/memory/MemoryCard.jsx'
 import { currentUserId } from '../components/memory/memoryUtils.js'
 import JoinActions from '../components/shared/JoinActions.jsx'
@@ -46,6 +46,7 @@ const SPIN_TIME = 2800 // ms, how long the globe turns after signing up
 const VISIT_TIME = 2200 // ms, the turn to the map of a friend and back
 const DIVE_TIME = 750 // ms, the dive into the globe after a login (dive-in in transitions.css)
 const RISE_TIME = 700 // ms, coming back up over our own memories (dive-out)
+const CAPSULE_CHECK = 15000 // ms, how often we ask if a capsule that opens soon is ready now
 
 function lessMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -165,6 +166,7 @@ function Home() {
   const [unsealedId, setUnsealedId] = useState(null) // the memory that just came out of its envelope
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [emptyClosed, setEmptyClosed] = useState(false) // the "Haritan seni bekliyor" note was put away
   const globe = useRef()
   const navigate = useNavigate()
   const location = useLocation()
@@ -227,6 +229,19 @@ function Home() {
       ignore = true
     }
   }, [signedIn, demo, newUser, tries])
+
+  // a capsule that opens today or tomorrow can get ready while the page is open.
+  // only the server knows the time, so we ask it again until the capsule is ready
+  const opensSoon = capsules.some((c) => !isReady(c) && c.daysLeft <= 1)
+  useEffect(() => {
+    if (!signedIn || demo || !opensSoon) return
+    const timer = setInterval(() => {
+      getMemories({ token: localStorage.getItem('token') })
+        .then((list) => setCapsules(soonestFirst(list.filter((m) => m.locked))))
+        .catch(() => {})
+    }, CAPSULE_CHECK)
+    return () => clearInterval(timer)
+  }, [signedIn, demo, opensSoon])
 
   // the sky asks its question by name, and the site takes the colour of the profile.
   // without them it still works, so a failed request is fine
@@ -412,6 +427,8 @@ function Home() {
   // after a change the map is loaded again, so show the new version of the open memory
   const fresh = theirs ? theirs.memories : memories
   const openedNow = opened.map((o) => fresh.find((m) => m.id === o.id) || o)
+  // the same for the capsule window, its countdown can turn into "ready" while it is open
+  const capsulesNow = openedCapsules.map((o) => capsules.find((c) => c.id === o.id) || o)
   const mine = !visitId // everything that belongs to our own map only
   // the clicked capsule comes first, "Sonraki" goes on to the others
   const openCapsules = useCallback(
@@ -492,7 +509,7 @@ function Home() {
             <FirstPin {...newUser} onClose={() => setFirstPin(false)} />
           )}
 
-          {mine && status === 'ready' && !newUser && memories.length === 0 && capsules.length === 0 && (
+          {mine && status === 'ready' && !newUser && !emptyClosed && memories.length === 0 && capsules.length === 0 && (
             <div className="absolute inset-x-4 top-1/2 mx-auto grid max-w-sm gap-4 rounded-md bg-card p-6 text-center shadow-xl">
               <p className="font-display text-2xl">Haritan seni bekliyor</p>
               <p className="text-muted">İlk anını ekle, raptiyesi burada belirsin.</p>
@@ -504,6 +521,12 @@ function Home() {
                 onClick={() => setDemo(true)}
               >
                 Örnek anılarla göster
+              </button>
+              <button
+                className="min-h-11 cursor-pointer text-sea underline underline-offset-4"
+                onClick={() => setEmptyClosed(true)}
+              >
+                Önce küreye bakayım
               </button>
             </div>
           )}
@@ -596,9 +619,9 @@ function Home() {
 
           {mine && openedCapsules.length > 0 && (
             <CapsuleWindow
-              key={openedCapsules[0].id}
-              capsule={openedCapsules[0]}
-              fresh={openedCapsules[0].id === sealedId}
+              key={capsulesNow[0].id}
+              capsule={capsulesNow[0]}
+              fresh={capsulesNow[0].id === sealedId}
               onClose={closeCapsule}
               onOpened={capsuleOpened}
               onDeleted={capsuleDeleted}

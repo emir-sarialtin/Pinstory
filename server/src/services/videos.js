@@ -104,6 +104,12 @@ async function remove(videoKey) {
   }
 }
 
+// shared memories ended (rows from shareModel). a side that was kept as a memory still needs its video,
+// the video of a request that never became a side is not used any more
+async function removeUnused(rows) {
+  for (const row of rows) if (!row.kept) await remove(row.photo_url)
+}
+
 // when an account is deleted its videos go too (photos.removeAll takes the still pictures)
 async function removeAll(userId) {
   try {
@@ -115,4 +121,4 @@ async function removeAll(userId) {
   }
 }
 
-module.exports = { MAX_BYTES, MAX_PER_USER, isVideo, posterOf, key, sign, upload, remove, removeAll }
+module.exports = { MAX_BYTES, MAX_PER_USER, isVideo, posterOf, key, sign, upload, remove, removeUnused, removeAll }

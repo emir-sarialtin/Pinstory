@@ -162,10 +162,15 @@ function countCapsules(ownerId) {
     .then((result) => result.rows[0].count)
 }
 
-// memories of this user that have a video instead of a photo
+// memories of this user that have a video instead of a photo,
+// and the videos on their own side of a shared memory
 function countVideos(ownerId) {
   return db
-    .query("SELECT count(*)::int AS count FROM memories WHERE owner_id=$1 AND photo_url ~ '[.](mp4|webm)$'", [ownerId])
+    .query(
+      `SELECT (SELECT count(*) FROM memories WHERE owner_id=$1 AND photo_url ~ '[.](mp4|webm)$')::int
+            + (SELECT count(*) FROM participation WHERE user_id=$1 AND kind='shared' AND photo_url ~ '[.](mp4|webm)$')::int AS count`,
+      [ownerId],
+    )
     .then((result) => result.rows[0].count)
 }
 

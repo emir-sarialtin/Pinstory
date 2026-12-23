@@ -8,9 +8,8 @@ const videos = require('../services/videos')
 const geo = require('../services/geocode')
 const users = require('../models/userModel')
 const { tellFriends, tellRecipient } = require('./notificationController')
-const { check, id, str, privacy, found, today } = require('../utils')
+const { NOTE_MAX, check, id, str, privacy, found, today } = require('../utils')
 
-const NOTE_MAX = 500 // letters in the text of a memory, more does not fit on the card
 const CAPSULE_MAX = 20 // closed capsules one user can have in orbit
 const OLDEST_YEARS = 100 // a memory can not be older than this
 
@@ -115,6 +114,7 @@ async function toSharedJson(m, ownerPhoto, viewerId) {
         name: p.name,
         note: p.note,
         photoUrl: await photos.sign(p.photo),
+        videoUrl: await videos.sign(p.photo),
         musicUrl: p.music || null,
         emotion: p.emotion,
       })
@@ -290,7 +290,7 @@ async function deleteMemory(req, res) {
   const gift = await memories.removeGift(mid, req.user.id)
   if (!gift) {
     // a partner who wrote their own side keeps it as a memory of their own
-    await shares.endOfMemory(mid, req.user.id)
+    await videos.removeUnused(await shares.endOfMemory(mid, req.user.id))
     const gone = found(await memories.deleteMemory(mid, req.user.id))
     await videos.remove(gone.photo_url)
   }

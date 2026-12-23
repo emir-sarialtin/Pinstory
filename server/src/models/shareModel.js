@@ -38,6 +38,14 @@ function approve(ownerId, memoryId, userId) {
        RETURNING p.user_id`,
       [ownerId, memoryId, userId, MAX_PARTNERS],
     )
+    // the memory is full now: the friends who still wait can not join it any more, so their requests go away
+    if (result.rows[0])
+      await client.query(
+        `DELETE FROM participation p WHERE p.memory_id=$1 AND p.kind='shared' AND NOT p.approved
+           AND (SELECT count(*) FROM participation o WHERE o.memory_id=$1 AND o.kind='shared' AND o.approved
+                AND o.user_id<>(SELECT owner_id FROM memories WHERE id=$1)) >= $2`,
+        [memoryId, MAX_PARTNERS],
+      )
     return result.rows[0]
   })
 }
@@ -58,7 +66,7 @@ function savePart(memoryId, userId, part) {
 function getShare(memoryId, userId) {
   return db
     .query(
-      `SELECT m.owner_id, p.user_id, p.approved FROM participation p JOIN memories m ON m.id=p.memory_id
+      `SELECT m.owner_id, p.user_id, p.approved, p.note, p.photo_url FROM participation p JOIN memories m ON m.id=p.memory_id
        WHERE p.memory_id=$1 AND p.user_id=$2 AND p.kind='shared' AND p.user_id<>m.owner_id`,
       [memoryId, userId],
     )
@@ -67,7 +75,8 @@ function getShare(memoryId, userId) {
 
 // ends shared memories (and open requests). m = memory, p = the partner's row.
 // a partner who told the memory in their own words keeps that side: it becomes a normal memory
-// on their own map, only for them, with the same title, place and date
+// on their own map, only for them, with the same title, place and date.
+// gives the rows that ended: { user_id, photo_url, kept }. kept = it lives on as that memory
 async function end(where, params, client) {
   await client.query(
     `INSERT INTO memories(map_id,owner_id,title,note,memory_date,lat,lng,place_name,district,city,emotion,photo_url,music_url,privacy)
@@ -78,7 +87,8 @@ async function end(where, params, client) {
     params,
   )
   const result = await client.query(
-    `DELETE FROM participation p USING memories m WHERE m.id=p.memory_id AND p.kind='shared' AND ${where} RETURNING p.user_id`,
+    `DELETE FROM participation p USING memories m WHERE m.id=p.memory_id AND p.kind='shared' AND ${where}
+     RETURNING p.user_id, p.photo_url, (p.approved AND p.own_view) AS kept`,
     params,
   )
   return result.rows
