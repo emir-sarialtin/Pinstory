@@ -1,7 +1,8 @@
 // filter helpers for the memory map and the list (plain functions, no react)
 import { normalizeTag, plainText } from '../memory/memoryUtils.js'
 
-export const EMPTY_FILTERS = { name: '', year: '', month: '', emotion: '', person: '', tag: '' }
+// shared: 'yes' = only shared memories ("ortak anı"), 'no' = only the ones that are not shared
+export const EMPTY_FILTERS = { name: '', year: '', month: '', emotion: '', person: '', tag: '', shared: '' }
 
 export const MONTHS = [
   'Ocak',
@@ -59,7 +60,8 @@ export function filterMemories(memories, filters) {
       (!filters.month || m.date.slice(5, 7) === filters.month) &&
       (!normalizeTag(filters.tag) || hasTag(m, filters.tag)) &&
       (!filters.emotion || m.emotion === filters.emotion) &&
-      (!filters.person || m.people.includes(filters.person))
+      (!filters.person || m.people.includes(filters.person)) &&
+      (!filters.shared || Boolean(m.shared) === (filters.shared === 'yes'))
   )
 }
 

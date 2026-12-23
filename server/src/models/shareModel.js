@@ -22,27 +22,27 @@ function request(memoryId, userId, part) {
   )
 }
 
-// only the owner can approve, and a memory has one partner at most.
-// the other requests for the same memory are dropped
+// how many friends can join one memory. with the owner that is six people on one card
+const MAX_PARTNERS = 5
+
+// only the owner can approve. the memory is locked for a moment, so two approvals
+// at the same time can not go over the limit
 function approve(ownerId, memoryId, userId) {
   return db.transaction(async (client) => {
+    await client.query('SELECT id FROM memories WHERE id=$1 AND owner_id=$2 FOR UPDATE', [memoryId, ownerId])
     const result = await client.query(
-      `UPDATE participation p SET approved=true, answer_seen=false FROM memories m
+      `UPDATE participation p SET approved=true, answer_seen=false, created_at=now() FROM memories m
        WHERE p.memory_id=m.id AND m.owner_id=$1 AND m.id=$2 AND p.user_id=$3 AND p.kind='shared' AND NOT p.approved
          AND p.user_id<>m.owner_id AND (m.opens_on IS NULL OR ${DUE})
-         AND NOT EXISTS (SELECT 1 FROM participation o WHERE o.memory_id=m.id AND o.kind='shared' AND o.approved AND o.user_id<>m.owner_id)
+         AND (SELECT count(*) FROM participation o WHERE o.memory_id=m.id AND o.kind='shared' AND o.approved AND o.user_id<>m.owner_id) < $4
        RETURNING p.user_id`,
-      [ownerId, memoryId, userId],
+      [ownerId, memoryId, userId, MAX_PARTNERS],
     )
-    if (result.rows[0])
-      await client.query("DELETE FROM participation WHERE memory_id=$1 AND kind='shared' AND NOT approved", [
-        memoryId,
-      ])
     return result.rows[0]
   })
 }
 
-// the partner writes (or changes) their own side. this also turns a "same view" into "two views"
+// a partner writes (or changes) their own side. this also turns their "same view" into a view of their own
 function savePart(memoryId, userId, part) {
   return db
     .query(
@@ -144,6 +144,7 @@ function markAnswersSeen(userId) {
 }
 
 module.exports = {
+  MAX_PARTNERS,
   request,
   approve,
   savePart,

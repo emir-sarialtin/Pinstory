@@ -1,18 +1,19 @@
 import { Link } from 'react-router-dom'
 import { currentUserId, formatDate } from '../memory/memoryUtils.js'
 import { newestFirst } from '../../services/memories.js'
-import { faceOf, otherName } from './sharedUtils.js'
+import { faceOf, otherNames } from './sharedUtils.js'
 import './shared.css'
 
 // the shared memories of the signed-in user on the profile page, as small pinned papers.
-// a click opens the memory on the map
-function SharedList({ memories }) {
+// a click opens the memory on the map.
+// on the profile of a friend the same list shows only the ones we have together (title says so)
+function SharedList({ memories, title = 'Ortak anılar' }) {
   const me = currentUserId()
 
   return (
     <section className="sh-list" aria-labelledby="sh-list-title">
       <h2 id="sh-list-title" className="font-display text-2xl">
-        Ortak anılar
+        {title}
       </h2>
       {memories.length === 0 ? (
         <p className="sh-list-empty">
@@ -32,10 +33,10 @@ function SharedList({ memories }) {
                   <span className="mc-tack" aria-hidden="true" />
                   {memory.photoUrl && <img src={memory.photoUrl} alt="" loading="lazy" />}
                   <span className="sh-paper-title">{memory.title}</span>
-                  <span className="sh-paper-meta">{otherName(memory, me)} ile</span>
+                  <span className="sh-paper-meta">{otherNames(memory, me)} ile</span>
                   <span className="sh-paper-meta">
                     {formatDate(memory.date)}
-                    {memory.shared.ownView && ', iki gözden'}
+                    {memory.shared.views && ', ' + memory.shared.views.length + ' gözden'}
                   </span>
                 </Link>
               </li>

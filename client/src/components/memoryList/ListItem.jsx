@@ -1,12 +1,12 @@
 import { paperOf } from '../globe/globeNote.js'
 import { emotionOf } from '../yearReview/emotions.js'
 import { currentUserId, formatDate, tagLabel } from '../memory/memoryUtils.js'
-import { faceOf, otherName } from '../shared/sharedUtils.js'
+import { faceOf, otherNames } from '../shared/sharedUtils.js'
 
 // one memory on the nerve line: the same note / polaroid as on the globe, just opened.
 // link: what it shares with the memory under the mouse (or undefined)
 function ListItem({ memory: whole, index, link, active, onActive, onOpen }) {
-  // a shared memory with two sides shows our own side in the list
+  // a shared memory with more than one side shows our own side in the list
   const me = currentUserId()
   const memory = faceOf(whole, me)
   const place = memory.placeName || memory.city
@@ -41,7 +41,7 @@ function ListItem({ memory: whole, index, link, active, onActive, onOpen }) {
         {(memory.people.length > 0 || memory.tags.length > 0) && (
           <span className="nl-meta">{[...memory.people, ...memory.tags.map(tagLabel)].join('  ')}</span>
         )}
-        {memory.shared && <span className="nl-meta nl-shared">{otherName(memory, me)} ile ortak anı</span>}
+        {memory.shared && <span className="nl-meta nl-shared">{otherNames(memory, me)} ile ortak anı</span>}
       </button>
       {reasons && <span className={'nl-why nl-' + link.kind}>{reasons.join(', ')}</span>}
     </li>

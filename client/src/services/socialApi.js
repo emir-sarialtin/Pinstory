@@ -1,4 +1,5 @@
 import { soonestFirst } from '../components/capsule/capsuleText.js'
+import { sharedWith } from '../components/shared/sharedUtils.js'
 import { api, uploadPhoto } from './api.js'
 
 function relation(friend) {
@@ -44,6 +45,12 @@ export async function profileData() {
     // shared memories from both sides: our own that a friend joined, and the ones we joined
     shared: own.filter((m) => !m.locked && m.shared),
   }
+}
+// the shared memories we have together with this user. they are all on our own map already,
+// so nothing new is asked from the server and nobody sees a memory they could not see before
+export async function sharedWithUser(userId) {
+  const own = await api('memories')
+  return own.filter((m) => !m.locked && sharedWith(m, userId))
 }
 export async function getUserMap(userId) {
   const [me, user, friends, memories] = await Promise.all([

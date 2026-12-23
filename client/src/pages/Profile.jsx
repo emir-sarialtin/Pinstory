@@ -11,8 +11,15 @@ import ProfileStats from '../components/profile/ProfileStats.jsx'
 import Settings from '../components/profile/Settings.jsx'
 import { applySiteColor } from '../components/profile/colors.js'
 import SharedList from '../components/shared/SharedList.jsx'
+import { firstName } from '../components/visit/turkish.js'
 import { getUserProfile, savePhoto, signOut } from '../services/profile.js'
-import { acceptFriendRequest, getFriends, profileData, sendFriendRequest } from '../services/socialApi.js'
+import {
+  acceptFriendRequest,
+  getFriends,
+  profileData,
+  sendFriendRequest,
+  sharedWithUser,
+} from '../services/socialApi.js'
 import '../components/profile/profile.css'
 
 // the photo window is only needed when a photo is picked
@@ -250,15 +257,17 @@ function MyProfile() {
 function OtherProfile({ id }) {
   const [profile, setProfile] = useState(null)
   const [relation, setRelation] = useState('none') // none | sent | received | friends
+  const [together, setTogether] = useState([]) // the shared memories we have with this person
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let ignore = false
-    Promise.all([getUserProfile(id), getFriends()])
-      .then(([user, mine]) => {
+    Promise.all([getUserProfile(id), getFriends(), sharedWithUser(id)])
+      .then(([user, mine, shared]) => {
         if (ignore) return
         setProfile(user)
+        setTogether(shared)
         setRelation(
           mine.friends.some((f) => f.id === id)
             ? 'friends'
@@ -279,7 +288,11 @@ function OtherProfile({ id }) {
   useEffect(() => {
     const reload = () => setVersion((v) => v + 1)
     window.addEventListener('friends-changed', reload)
-    return () => window.removeEventListener('friends-changed', reload)
+    window.addEventListener('shares-changed', reload)
+    return () => {
+      window.removeEventListener('friends-changed', reload)
+      window.removeEventListener('shares-changed', reload)
+    }
   }, [])
 
   function act(action) {
@@ -336,6 +349,10 @@ function OtherProfile({ id }) {
                 </p>
               )}
           </div>
+          {/* only when there is one: the memories the two of us share */}
+          {together.length > 0 && (
+            <SharedList memories={together} title={firstName(profile.name) + ' ile ortak anılarınız'} />
+          )}
         </div>
       </div>
     </Page>

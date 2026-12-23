@@ -719,6 +719,10 @@ body:has(.pf-dialog[open]) {
   .pf-rest:has(> .pf-facts:only-child) {
     align-self: center;
   }
+  /* on someone else's profile there are no capsules next to the shared memories, so they get the whole width */
+  .pf-rest > .pf-facts + .sh-list {
+    grid-column: 1 / -1;
+  }
   .pf-foot {
     margin-top: 12px;
   }

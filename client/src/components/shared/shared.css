@@ -1,6 +1,6 @@
-/* shared memories ("ortak anı"): the two sides of a card and the windows around joining */
+/* shared memories ("ortak anı"): the sides of a card and the windows around joining */
 
-/* how much of the first side is shown: 1 = all of it, 0 = all of the second side.
+/* how much of the left paper is shown: 1 = all of it, 0 = all of the right paper.
    registered as a number, so the thread can slide to its place */
 @property --shown {
   syntax: '<number>';
@@ -19,6 +19,7 @@
 /* "Ali'nin gözünden / Ayşe'nin gözünden" above the card */
 .sh-names {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
   margin-bottom: 26px;
@@ -64,13 +65,40 @@
 .oc-paper.oc-second {
   transform: rotate(1.1deg);
 }
-/* the second person writes on another paper, so the two sides can be told apart */
+/* every partner writes on a paper of another colour, so the sides can be told apart */
 .oc-note.oc-second {
-  background: #cfe3dc;
+  --paper: #cfe3dc;
+  --fold: #9fc0b7;
+  --fold-light: #e3f0eb;
+  background: var(--paper);
 }
 .oc-note.oc-second::after {
-  background: linear-gradient(135deg, #9fc0b7, #e3f0eb 55%);
+  background: linear-gradient(135deg, var(--fold), var(--fold-light) 55%);
   box-shadow: -2px -2px 4px #2c6a7030;
+}
+.oc-note.oc-side-2 {
+  --paper: #f3cfc4;
+  --fold: #d9a394;
+  --fold-light: #f9e4dd;
+}
+.oc-note.oc-side-3 {
+  --paper: #d9d3ea;
+  --fold: #aea4cc;
+  --fold-light: #ebe7f5;
+}
+.oc-note.oc-side-4 {
+  --paper: #f1ddb4;
+  --fold: #d3b676;
+  --fold-light: #f8ecd2;
+}
+.oc-note.oc-side-5 {
+  --paper: #cfdcec;
+  --fold: #9fb5cf;
+  --fold-light: #e4ecf5;
+}
+.oc-paper.oc-side-2,
+.oc-paper.oc-side-4 {
+  transform: rotate(-0.6deg);
 }
 
 .sh-thread {

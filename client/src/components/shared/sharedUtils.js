@@ -1,7 +1,25 @@
 import { firstName, ownerForm } from '../visit/turkish.js'
 
+// the friends who joined a shared memory, in the order they joined: [{ id, name, ownView }]
+export function partnersOf(memory) {
+  const { shared } = memory
+  if (!shared) return []
+  // an answer from before more than one friend could join only has the one partner
+  return shared.partners || [{ id: shared.partnerId, name: shared.partnerName, ownView: shared.ownView }]
+}
+
+// everyone of a shared memory, the owner first
+function everyone(memory) {
+  return [{ id: memory.ownerId, name: memory.ownerName }, ...partnersOf(memory)]
+}
+
+// is this user the owner or one of the partners of this shared memory
+export function sharedWith(memory, userId) {
+  return Boolean(memory.shared) && everyone(memory).some((person) => person.id === userId)
+}
+
 // the sides of a memory: one for a normal memory or a "same view" shared memory,
-// two when the partner told it in their own words. the owner's side is always the first
+// one more for every partner who told it in their own words. the owner's side is always the first
 export function viewsOf(memory) {
   if (memory.shared?.views) return memory.shared.views
   return [
@@ -25,10 +43,17 @@ export function faceOf(memory, userId) {
   return { ...memory, note, photoUrl, musicUrl, emotion }
 }
 
-// "Ali ve Ayşe’nin ortak anısı"
+// ["Ali", "Ayşe", "Can"] -> "Ali, Ayşe ve Can"
+function listNames(names) {
+  if (names.length < 2) return names.join('')
+  return names.slice(0, -1).join(', ') + ' ve ' + names.at(-1)
+}
+
+// "Ali ve Ayşe’nin ortak anısı", "Ali, Ayşe ve Can’ın ortak anısı"
 export function sharedTitle(memory) {
   if (!memory.shared || !memory.ownerName) return ''
-  return firstName(memory.ownerName) + ' ve ' + ownerForm(firstName(memory.shared.partnerName)) + ' ortak anısı'
+  const names = everyone(memory).map((person) => firstName(person.name))
+  return listNames([...names.slice(0, -1), ownerForm(names.at(-1))]) + ' ortak anısı'
 }
 
 // "Ali’nin gözünden", or "Senin gözünden" for the signed-in user
@@ -36,7 +61,11 @@ export function viewTitle(view, me) {
   return (view.userId === me ? 'Senin' : ownerForm(firstName(view.name))) + ' gözünden'
 }
 
-// the other person of a shared memory, seen from this user
-export function otherName(memory, me) {
-  return firstName(memory.ownerId === me ? memory.shared.partnerName : memory.ownerName)
+// the other people of a shared memory, seen from this user: "Burcu", "Burcu ve Can"
+export function otherNames(memory, me) {
+  return listNames(
+    everyone(memory)
+      .filter((person) => person.id !== me)
+      .map((person) => firstName(person.name)),
+  )
 }
