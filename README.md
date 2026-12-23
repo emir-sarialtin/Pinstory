@@ -195,6 +195,15 @@ uses sample data from `server/src/data/demoMemories.js`, so it works without a d
 - Tables it needs (emotion, district, tagged people): `server/db/schema.sql`.
 - `server/src/services/geocode.js` fills district/city from lat/lng; call it when a memory is saved.
 
+## Logo
+
+The PinStory logo was designed specially for this project: a pushpin on a yellow note, with the dashed route lines of the map. Designed by Emir Sarıaltın.
+
+![PinStory logo board](docs/logo/pinstory-logoboard.png)
+
+- The site uses the yellow logo on the petrol colour (`logo-dark-bg.svg`) and the symbol with the red lines as the tab icon (`icon-original.svg`).
+- All versions (SVG and PNG) and the design board (`pinstory-logoboard.pdf`) are in `docs/logo/`.
+
 ## Rules for us
 
 - Never push `.env` files, only `.env.example`.
