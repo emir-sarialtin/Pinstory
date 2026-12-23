@@ -301,3 +301,7 @@ body:has(.oc-dialog[open]) {
   outline: 3px solid var(--color-pin);
   outline-offset: 2px;
 }
+.oc-video-note {
+  margin-top: 6px;
+  font: 500 14px/1.4 var(--font-sans);
+}
